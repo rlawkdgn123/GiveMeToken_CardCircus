@@ -67,12 +67,14 @@ namespace Game.Core.Shop
         private SixSidedDie[] dice;
         private ProductPool[] pools;
         private ShopOffer[] offers;
+        private ShopCardOffer[] cardOffers;
         private BigInteger rerolls;
 
         public int VisitNumber { get; }
         public int PhaseIndex { get; }
         public IReadOnlyList<SixSidedDie> Dice { get; private set; }
         public IReadOnlyList<ShopOffer> Offers { get; private set; }
+        public IReadOnlyList<ShopCardOffer> CardOffers { get; private set; }
         public BigInteger NextRerollCost => settings.RerollPriceStep * (rerolls + 1);
         public BigInteger MinimumPurchaseCost => GetMinimumPurchaseCost(GetPools());
 
@@ -93,7 +95,7 @@ namespace Game.Core.Shop
                 throw new ArgumentException("These settings have no eligible product for at least one slot target.",
                     nameof(settings));
 
-            SetOffers(GenerateOffers(marketPools));
+            SetOffers(GenerateOffers(marketPools), GenerateCardOffers());
         }
 
         public IReadOnlyList<ShopPurchaseOption> GetPurchaseOptions()
@@ -167,12 +169,30 @@ namespace Game.Core.Shop
                 return false;
 
             var replacement = GenerateOffers(marketPools);
+            var cardReplacement = GenerateCardOffers();
             foreach (var oldOffer in offers)
                 oldOffer.IsAvailable = false;
+            foreach (var oldOffer in cardOffers)
+                oldOffer.IsAvailable = false;
 
-            SetOffers(replacement);
+            SetOffers(replacement, cardReplacement);
             rerolls++;
             remainingBalance -= cost;
+            return true;
+        }
+
+        public bool TryPurchaseCard(ShopCardOffer offer, BigInteger balance, out ShopCardPurchaseResult result)
+        {
+            result = null;
+            if (offer == null || !offer.IsAvailable || offer.SlotIndex >= cardOffers.Length
+                || !ReferenceEquals(cardOffers[offer.SlotIndex], offer) || !offer.Cost.HasValue
+                || balance < offer.Cost.Value)
+                return false;
+
+            int cost = offer.Cost.Value;
+            result = new ShopCardPurchaseResult(offer, cost, balance - cost);
+            offer.IsSold = true;
+            offer.IsAvailable = false;
             return true;
         }
 
@@ -191,10 +211,12 @@ namespace Game.Core.Shop
             return Array.Exists(dice, die => DiceModification.IsEligible(offer.Product.Id, die));
         }
 
-        private void SetOffers(ShopOffer[] replacement)
+        private void SetOffers(ShopOffer[] replacement, ShopCardOffer[] cardReplacement)
         {
             offers = replacement;
             Offers = Array.AsReadOnly(offers);
+            cardOffers = cardReplacement;
+            CardOffers = Array.AsReadOnly(cardOffers);
         }
 
         private BigInteger GetProductCost(ShopProduct product, bool chooseTarget)
@@ -292,6 +314,21 @@ namespace Game.Core.Shop
             for (int slot = 0; slot < selections.Length; slot++)
                 result[slot] = new ShopOffer(slot, selections[slot].product, selections[slot].target);
 
+            return result;
+        }
+
+        private ShopCardOffer[] GenerateCardOffers()
+        {
+            var cards = settings.Cards;
+            if (cards == null || cards.SlotCount == 0)
+                return Array.Empty<ShopCardOffer>();
+
+            var result = new ShopCardOffer[cards.SlotCount];
+            for (int slot = 0; slot < result.Length; slot++)
+            {
+                var product = cards.Products.Count == 0 ? null : cards.Products[random.Next(cards.Products.Count)];
+                result[slot] = new ShopCardOffer(slot, product, product == null ? (int?)null : cards.Price(product.Tier));
+            }
             return result;
         }
 

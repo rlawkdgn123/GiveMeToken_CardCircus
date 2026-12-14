@@ -1,0 +1,106 @@
+using System;
+using System.Linq;
+using Game.Core.Combat;
+using Game.Core.Dice;
+using Game.Core.Shop;
+using NUnit.Framework;
+
+namespace Game.Project.Tests
+{
+    public sealed class CardShopTests
+    {
+        [Test]
+        public void EmptyCardPoolShowsThreeSlotsAndPreservesTheModificationRandomSequence()
+        {
+            var emptyCardRow = new ShopCardSettings(3, 6, 10, Array.Empty<ShopCardProduct>());
+            var settings = Settings(emptyCardRow);
+            var shop = Open(settings);
+            var modificationOnly = Open(Settings());
+
+            Assert.That(settings.SlotCount, Is.EqualTo(6));
+            Assert.That(settings.TotalSlotCount, Is.EqualTo(9));
+            Assert.That(shop.CardOffers.Select(offer => offer.SlotIndex), Is.EqualTo(new[] { 0, 1, 2 }));
+            Assert.That(shop.CardOffers.All(offer => offer.Product == null && !offer.Cost.HasValue
+                && !offer.IsAvailable && !offer.IsSold), Is.True);
+            Assert.That(shop.TryPurchaseCard(shop.CardOffers[0], 20, out _), Is.False);
+            Assert.That(ModificationStock(shop), Is.EqualTo(ModificationStock(modificationOnly)));
+
+            Assert.That(shop.TryReroll(20, out var balance), Is.True);
+            Assert.That(modificationOnly.TryReroll(20, out var legacyBalance), Is.True);
+            Assert.That(balance == legacyBalance, Is.True);
+            Assert.That(ModificationStock(shop), Is.EqualTo(ModificationStock(modificationOnly)));
+            Assert.That(shop.CardOffers.Count, Is.EqualTo(3));
+            Assert.That(shop.CardOffers.All(offer => !offer.IsAvailable), Is.True);
+        }
+
+        [TestCase(ShopCardTier.Normal, 6)]
+        [TestCase(ShopCardTier.Strong, 10)]
+        public void CardsUseTheirSaleTierAndMayAppearRepeatedlyButBasicCardsAreExcluded(ShopCardTier tier, int price)
+        {
+            var fixture = new ShopCardProduct(new CardDefinition("fixture", 2), tier);
+            var basic = new ShopCardProduct(new CardDefinition("basic", 3), ShopCardTier.Normal, isBasic: true);
+            var shop = Open(Settings(new ShopCardSettings(3, 6, 10, new[] { basic, fixture })));
+            var offer = shop.CardOffers[0];
+            var diceBefore = shop.Dice;
+
+            Assert.That(shop.Offers.Count, Is.EqualTo(6));
+            Assert.That(shop.CardOffers.Count, Is.EqualTo(3));
+            Assert.That(shop.CardOffers.All(item => item.Product == fixture && item.Cost == price && item.IsAvailable),
+                Is.True);
+            Assert.That(shop.TryPurchaseCard(offer, price - 1, out _), Is.False);
+            Assert.That(offer.IsAvailable, Is.True);
+            Assert.That(shop.TryPurchaseCard(offer, price, out var receipt), Is.True);
+            Assert.That(receipt.Card, Is.SameAs(fixture.Card));
+            Assert.That(receipt.Cost, Is.EqualTo(price));
+            Assert.That(receipt.RemainingBalance.IsZero, Is.True);
+            Assert.That(shop.CardOffers[0], Is.SameAs(offer));
+            Assert.That(offer.IsSold, Is.True);
+            Assert.That(offer.IsAvailable, Is.False);
+            Assert.That(shop.TryPurchaseCard(offer, 20, out _), Is.False);
+            Assert.That(shop.CardOffers.Skip(1).All(item => item.IsAvailable), Is.True);
+            Assert.That(shop.Dice, Is.SameAs(diceBefore));
+        }
+
+        [Test]
+        public void RerollReplacesBothRowsForOnePriceAndRejectsPreviousOffers()
+        {
+            var product = new ShopCardProduct(new CardDefinition("fixture", 2), ShopCardTier.Normal);
+            var shop = Open(Settings(new ShopCardSettings(3, 6, 10, new[] { product })));
+            var originalMods = shop.Offers;
+            var originalCards = shop.CardOffers;
+            var oldModOption = shop.GetPurchaseOptions()[0];
+            Assert.That(shop.TryPurchaseCard(originalCards[0], 10, out _), Is.True);
+
+            Assert.That(shop.TryReroll(2, out var rejectedBalance), Is.False);
+            Assert.That(rejectedBalance == 2, Is.True);
+            Assert.That(shop.Offers, Is.SameAs(originalMods));
+            Assert.That(shop.CardOffers, Is.SameAs(originalCards));
+
+            Assert.That(shop.TryReroll(10, out var balance), Is.True);
+            Assert.That(balance == 7 && shop.NextRerollCost == 6, Is.True);
+            Assert.That(shop.Offers, Is.Not.SameAs(originalMods));
+            Assert.That(shop.CardOffers, Is.Not.SameAs(originalCards));
+            Assert.That(shop.Offers.Count + shop.CardOffers.Count, Is.EqualTo(9));
+            Assert.That(shop.CardOffers.All(offer => offer.IsAvailable && !offer.IsSold), Is.True);
+            Assert.That(shop.TryPurchase(oldModOption, 20, out _), Is.False);
+            Assert.That(shop.TryPurchaseCard(originalCards[1], 20, out _), Is.False);
+        }
+
+        private static ShopSettings Settings(ShopCardSettings cards = null)
+        {
+            return new ShopSettings(6, 5, 1, 3, 1, 1,
+                new[] { new ShopProduct(1, ShopTier.Low), new ShopProduct(2, ShopTier.Low) },
+                new[] { 2, 4, 6, 8, 6 }, new[] { 92, 3, 5 },
+                new[] { new[] { 60, 30, 10 } }, cards);
+        }
+
+        private static ShopState Open(ShopSettings settings)
+        {
+            var dice = Enumerable.Repeat(new SixSidedDie(1, 2, 3, 4, 5, 6), 4).ToArray();
+            return new ShopState(settings, 1, dice, new Random(19));
+        }
+
+        private static (int, int?)[] ModificationStock(ShopState shop) =>
+            shop.Offers.Select(offer => (offer.Product.Id, offer.AssignedTargetIndex)).ToArray();
+    }
+}

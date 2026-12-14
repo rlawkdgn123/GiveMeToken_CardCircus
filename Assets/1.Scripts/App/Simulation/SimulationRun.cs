@@ -98,29 +98,47 @@ namespace Game.App.Simulation
     public sealed class SimulationAction
     {
         private SimulationAction(SimulationActionKind kind, BigInteger cost, IReadOnlyList<DisplayedProduct> offers,
-            ShopPurchaseResult purchase)
+            IReadOnlyList<DisplayedCard> cards, ShopPurchaseResult purchase)
         {
             Kind = kind;
             Cost = cost;
             Offers = offers;
+            Cards = cards;
             PurchaseResult = purchase;
         }
 
         public SimulationActionKind Kind { get; }
         public BigInteger Cost { get; }
         public IReadOnlyList<DisplayedProduct> Offers { get; }
+        public IReadOnlyList<DisplayedCard> Cards { get; }
         public ShopPurchaseResult PurchaseResult { get; }
 
-        internal static SimulationAction Display(IEnumerable<ShopOffer> offers, BigInteger cost = default)
+        internal static SimulationAction Display(ShopState shop, BigInteger cost = default)
         {
             return new SimulationAction(cost == 0 ? SimulationActionKind.Display : SimulationActionKind.Reroll,
-                cost, Array.AsReadOnly(offers.Select(offer => new DisplayedProduct(offer)).ToArray()), null);
+                cost, Array.AsReadOnly(shop.Offers.Select(offer => new DisplayedProduct(offer)).ToArray()),
+                Array.AsReadOnly(shop.CardOffers.Select(offer => new DisplayedCard(offer)).ToArray()), null);
         }
 
         internal static SimulationAction Purchase(ShopPurchaseResult result)
         {
-            return new SimulationAction(SimulationActionKind.Purchase, result.Cost, Array.Empty<DisplayedProduct>(), result);
+            return new SimulationAction(SimulationActionKind.Purchase, result.Cost, Array.Empty<DisplayedProduct>(),
+                Array.Empty<DisplayedCard>(), result);
         }
+    }
+
+    public sealed class DisplayedCard
+    {
+        internal DisplayedCard(ShopCardOffer offer)
+        {
+            SlotIndex = offer.SlotIndex;
+            CardId = offer.Product?.Card.Id;
+            Cost = offer.Cost;
+        }
+
+        public int SlotIndex { get; }
+        public string CardId { get; }
+        public int? Cost { get; }
     }
 
     public sealed class DisplayedProduct

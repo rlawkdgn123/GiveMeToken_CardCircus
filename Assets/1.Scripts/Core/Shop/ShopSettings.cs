@@ -40,6 +40,8 @@ namespace Game.Core.Shop
         public int FixedTargetSlots { get; }
         public int ChoiceTargetSlots { get; }
         public int SlotCount { get; }
+        public int TotalSlotCount { get; }
+        public ShopCardSettings Cards { get; }
         public int RerollPriceStep { get; }
         public int DieChoiceSurcharge { get; }
         public int FaceChoiceSurcharge { get; }
@@ -48,7 +50,7 @@ namespace Game.Core.Shop
         public ShopSettings(int phaseSize, int fixedTargetSlots, int choiceTargetSlots, int rerollPriceStep,
             int dieChoiceSurcharge, int faceChoiceSurcharge, IEnumerable<ShopProduct> products,
             IReadOnlyList<int> tierPrices, IReadOnlyList<int> rarityWeights,
-            IEnumerable<IReadOnlyList<int>> phasePriceWeights)
+            IEnumerable<IReadOnlyList<int>> phasePriceWeights, ShopCardSettings cards = null)
         {
             if (phaseSize <= 0)
                 throw new ArgumentOutOfRangeException(nameof(phaseSize));
@@ -85,6 +87,8 @@ namespace Game.Core.Shop
             FixedTargetSlots = fixedTargetSlots;
             ChoiceTargetSlots = choiceTargetSlots;
             SlotCount = checked(fixedTargetSlots + choiceTargetSlots);
+            Cards = cards;
+            TotalSlotCount = checked(SlotCount + (cards?.SlotCount ?? 0));
             RerollPriceStep = rerollPriceStep;
             DieChoiceSurcharge = dieChoiceSurcharge;
             FaceChoiceSurcharge = faceChoiceSurcharge;

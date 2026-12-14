@@ -45,6 +45,13 @@ namespace Game.Core.Combat
             return ScaleAndRoundUp(unscaledDamage, leverageTenths);
         }
 
+        public bool IsValidLeverage(int leverageTenths)
+        {
+            return leverageTenths >= MinimumLeverageTenths &&
+                leverageTenths <= MaximumLeverageTenths &&
+                (leverageTenths - MinimumLeverageTenths) % LeverageStepTenths == 0;
+        }
+
         public BigInteger VictoryReward(BigInteger initialEnemyManpower, BigInteger manpowerBeforeFinishingHit,
             BigInteger finishingDamage, int leverageTenths)
         {
@@ -64,8 +71,7 @@ namespace Game.Core.Combat
 
         private BigInteger ScaleAndRoundUp(BigInteger value, int leverageTenths)
         {
-            if (leverageTenths < MinimumLeverageTenths || leverageTenths > MaximumLeverageTenths ||
-                (leverageTenths - MinimumLeverageTenths) % LeverageStepTenths != 0)
+            if (!IsValidLeverage(leverageTenths))
                 throw new ArgumentOutOfRangeException(nameof(leverageTenths));
 
             return (value * leverageTenths + TenthsPerUnit - 1) / TenthsPerUnit;

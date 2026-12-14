@@ -59,6 +59,27 @@ namespace Game.Rules.Tests
         }
 
         [Test]
+        public void DefaultShopDisplaysThreeEmptyCardSlotsAlongsideTheSixDiceOffers()
+        {
+            var data = SimulationDataLoader.LoadDefault();
+            var run = new BalanceSimulation(data.Settings).Run(SimulationMode.IndependentBudgets,
+                InvestmentStrategy.Equal, 413, data.StartingDice("basic"), 30);
+            var displays = run.Visits.SelectMany(visit => visit.Actions)
+                .Where(action => action.Kind != SimulationActionKind.Purchase).ToArray();
+
+            Assert.That(data.Settings.Shop.TotalSlotCount, Is.EqualTo(9));
+            Assert.That(data.Settings.Shop.Cards.NormalPrice, Is.EqualTo(6));
+            Assert.That(data.Settings.Shop.Cards.StrongPrice, Is.EqualTo(10));
+            Assert.That(displays, Is.Not.Empty);
+            foreach (var display in displays)
+            {
+                Assert.That(display.Offers.Count, Is.EqualTo(6));
+                Assert.That(display.Cards.Count, Is.EqualTo(3));
+                Assert.That(display.Cards.All(card => card.CardId == null && card.Cost == null), Is.True);
+            }
+        }
+
+        [Test]
         public void ReachingZeroHealthEndsTheRunBeforeAVisit()
         {
             var data = SimulationDataLoader.LoadDefault();

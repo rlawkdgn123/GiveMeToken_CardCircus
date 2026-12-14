@@ -3,6 +3,12 @@
   "fixedTargetSlots": 5,
   "choiceTargetSlots": 1,
   "rerollPriceStep": 3,
+  "cards": {
+    "slotCount": 3,
+    "normalPrice": 6,
+    "strongPrice": 10,
+    "products": []
+  },
   "dieChoiceSurcharge": 1,
   "faceChoiceSurcharge": 1,
   "rarityWeights": [92, 3, 5],

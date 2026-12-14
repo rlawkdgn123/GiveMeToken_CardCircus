@@ -3,9 +3,11 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using Game.Core.Combat;
 using Game.Core.Dice;
 using Game.Core.Shop;
 using Game.Core.Simulation;
+using Game.Data.Combat;
 using UnityEngine;
 
 namespace Game.Data.Simulation
@@ -68,7 +70,7 @@ namespace Game.Data.Simulation
                     data.rerollPriceStep, data.dieChoiceSurcharge, data.faceChoiceSurcharge,
                     data.tiers.SelectMany((tier, index) => tier.productIds.Select(id => new ShopProduct(id, (ShopTier)index))),
                     data.tiers.Select(tier => tier.price).ToArray(), data.rarityWeights,
-                    data.phases.Select(phase => phase.commonWeights));
+                    data.phases.Select(phase => phase.commonWeights), LoadCards(data.cards));
                 var settings = new SimulationSettings(shop,
                     data.phases.SelectMany(phase => phase.independentBudgets),
                     data.phases.Select(phase => phase.reserveHealth));
@@ -91,6 +93,27 @@ namespace Game.Data.Simulation
             }
         }
 
+        private static ShopCardSettings LoadCards(CardRow row)
+        {
+            if (row == null)
+                return null;
+            if (row.products == null || row.products.Any(product => product == null))
+                throw new InvalidDataException("The card row requires an explicit product list.");
+
+            if (row.products.Length == 0)
+                return new ShopCardSettings(row.slotCount, row.normalPrice, row.strongPrice, Array.Empty<ShopCardProduct>());
+
+            string baseCardId = CombatDataLoader.LoadDefault().BaseCard.Id;
+            var products = row.products.Select(product =>
+            {
+                if (!Enum.TryParse(product.tier, out ShopCardTier tier) || !Enum.IsDefined(typeof(ShopCardTier), tier))
+                    throw new InvalidDataException($"Invalid shop tier for card '{product.id}'.");
+                var card = new CardDefinition(product.id, product.playCost, product.artKey);
+                return new ShopCardProduct(card, tier, string.Equals(card.Id, baseCardId, StringComparison.Ordinal));
+            });
+            return new ShopCardSettings(row.slotCount, row.normalPrice, row.strongPrice, products);
+        }
+
         [Serializable]
         private sealed class Configuration
         {
@@ -98,6 +121,7 @@ namespace Game.Data.Simulation
             public int fixedTargetSlots;
             public int choiceTargetSlots;
             public int rerollPriceStep;
+            public CardRow cards;
             public int dieChoiceSurcharge;
             public int faceChoiceSurcharge;
             public int[] rarityWeights;
@@ -105,6 +129,24 @@ namespace Game.Data.Simulation
             public Phase[] phases;
             public StartingSet[] startingSets;
             public IncomeProfile[] incomeProfiles;
+        }
+
+        [Serializable]
+        private sealed class CardRow
+        {
+            public int slotCount;
+            public int normalPrice;
+            public int strongPrice;
+            public CardProduct[] products;
+        }
+
+        [Serializable]
+        private sealed class CardProduct
+        {
+            public string id;
+            public string tier;
+            public int playCost;
+            public string artKey;
         }
 
         [Serializable]

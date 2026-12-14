@@ -28,12 +28,14 @@ namespace Game.Data.Combat
                 throw new ArgumentException($"Combat balance asset '{asset.name}' is incomplete.", nameof(asset));
 
             var rules = data.combatRules;
+            var setup = data.battleSetup;
             return new CombatData(
                 new CombatRules(rules.startingHealth, rules.minimumLeverageTenths, rules.maximumLeverageTenths,
                     rules.leverageStepTenths, rules.overkillReward, rules.bossFaceBonus),
                 new EnemyCatalog(data.enemies.Select(ToEnemy), data.generalBattleOrder.Select(ParseTier)),
                 new CardDefinition(data.baseCard.id, data.baseCard.cost, data.baseCard.artKey,
-                    data.baseCard.effects?.Select(ToEffect)));
+                    data.baseCard.effects?.Select(ToEffect)),
+                setup == null ? null : new BattleSetup(setup.startingDeckCount, setup.openingHandCount));
         }
 
         private static EnemyDefinition ToEnemy(EnemyData enemy)
@@ -70,6 +72,14 @@ namespace Game.Data.Combat
             public string[] generalBattleOrder;
             public EnemyData[] enemies;
             public CardData baseCard;
+            public SetupData battleSetup;
+        }
+
+        [Serializable]
+        private sealed class SetupData
+        {
+            public int startingDeckCount;
+            public int openingHandCount;
         }
 
         [Serializable]

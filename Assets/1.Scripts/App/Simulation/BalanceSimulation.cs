@@ -59,7 +59,7 @@ namespace Game.App.Simulation
                 }
 
                 var shop = new ShopState(settings.Shop, number, dice, shopRandom);
-                var actions = new List<SimulationAction> { SimulationAction.Display(shop.Offers) };
+                var actions = new List<SimulationAction> { SimulationAction.Display(shop) };
                 BigInteger balance = ShopUntilDone(shop, budget, strategy, focus, strategyRandom, actions);
                 dice = Array.AsReadOnly(shop.Dice.ToArray());
                 BigInteger spent = budget - balance;
@@ -96,7 +96,7 @@ namespace Game.App.Simulation
                     return balance;
 
                 balance = remaining;
-                actions.Add(SimulationAction.Display(shop.Offers, rerollCost));
+                actions.Add(SimulationAction.Display(shop, rerollCost));
             }
         }
 
