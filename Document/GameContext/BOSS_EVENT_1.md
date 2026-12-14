@@ -182,3 +182,27 @@ T51 재검증: 보스 기준 10/12 충족. 챕터 2 보스는 66 / [3,4,4,5,5,6]
 | E6 | B | goal_cards(느슨) | reward_card |
 
 교환 이벤트(E5)에서 결제 뒤 체력이 0 이하가 되면 사망 경고를 띄운다(T53·T56).
+
+## 9. 적 이름 임시 문구 (한국어·영어, T62)
+
+적 이름은 컨셉 이후이므로 지금은 **챕터와 구분만** 적는 임시 이름이다. 키는 `enemy.<id>.name` 형식이고 `<id>`는 `CombatBalance.json`의 적 id와 같다. 이름 키가 없으면 화면은 「(이름 미정)」으로 표시한다.
+
+| id | 이름 (한국어) | Name (English) |
+|---|---|---|
+| chapter-1-easy | 챕터 1 쉬운 적 | Chapter 1 Easy Foe |
+| chapter-1-medium | 챕터 1 보통 적 | Chapter 1 Medium Foe |
+| chapter-1-hard | 챕터 1 어려운 적 | Chapter 1 Hard Foe |
+| chapter-1-elite | 챕터 1 엘리트 | Chapter 1 Elite |
+| chapter-1-boss | 챕터 1 보스 | Chapter 1 Boss |
+| chapter-2-easy | 챕터 2 쉬운 적 | Chapter 2 Easy Foe |
+| chapter-2-medium | 챕터 2 보통 적 | Chapter 2 Medium Foe |
+| chapter-2-hard | 챕터 2 어려운 적 | Chapter 2 Hard Foe |
+| chapter-2-elite | 챕터 2 엘리트 | Chapter 2 Elite |
+| chapter-2-boss | 챕터 2 보스 | Chapter 2 Boss |
+| chapter-3-easy | 챕터 3 쉬운 적 | Chapter 3 Easy Foe |
+| chapter-3-medium | 챕터 3 보통 적 | Chapter 3 Medium Foe |
+| chapter-3-hard | 챕터 3 어려운 적 | Chapter 3 Hard Foe |
+| chapter-3-elite | 챕터 3 엘리트 | Chapter 3 Elite |
+| chapter-3-boss | 챕터 3 보스 | Chapter 3 Boss |
+
+이벤트 전투의 적은 해당 챕터 「중간」 행(T42)이므로 위 「보통 적」 이름을 그대로 쓴다. 적이 늘면 같은 형식으로 행을 추가한다.

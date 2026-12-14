@@ -130,7 +130,7 @@ N7을 뺀 9종 모두 목표 구간(1.8~2.2) 부근이다. 2.3대는 모형의 �
 | N4 | 짝수 증폭 | Even Boost | 4번 주사위가 짝수면 4번 주사위 ×2. 피해: 4번 주사위의 눈. | If die 4 is even, die 4 ×2. Damage: die 4. |
 | N5 | 첫째 증폭 | First Boost | 1번 주사위가 홀수면 1번 주사위 ×2. 피해: 1번 주사위의 눈. | If die 1 is odd, die 1 ×2. Damage: die 1. |
 | N6 | 둘째 증폭 | Second Boost | 2번 주사위가 짝수면 2번 주사위 ×2. 피해: 2번 주사위의 눈. | If die 2 is even, die 2 ×2. Damage: die 2. |
-| N7 | 합 절반 | Half Sum | 피해: 네 주사위 눈의 합의 절반(내림). | Damage: half the sum of all four dice (rounded down). |
+| N7 | 합 절반 | Half Sum | 피해: 네 주사위 눈의 합 × 0.5(내림). | Damage: sum of all four dice × 0.5 (rounded down). |
 | S1 | 전체 증폭 | Full Boost | 1번 주사위가 홀수면 2·3·4번 주사위 ×2. 피해: 네 주사위 눈의 합 × 0.6(내림). | If die 1 is odd, dice 2, 3 and 4 ×2. Damage: sum of all four dice × 0.6 (rounded down). |
 | S2 | 양면 연결 | Dual Link | 1번 주사위가 홀수면 2번 주사위 ×2. 3번 주사위가 짝수면 4번 주사위 ×2. 피해: (2번 + 4번 주사위의 눈) × 0.75(내림). | If die 1 is odd, die 2 ×2. If die 3 is even, die 4 ×2. Damage: (die 2 + die 4) × 0.75 (rounded down). |
 | S3 | 앞 둘 증폭 | Front Two Boost | 1번 주사위가 홀수면 2번 주사위 ×2. 피해: 1번 + 2번 주사위의 눈. | If die 1 is odd, die 2 ×2. Damage: die 1 + die 2. |
@@ -139,3 +139,5 @@ N7을 뺀 9종 모두 목표 구간(1.8~2.2) 부근이다. 2.3대는 모형의 �
 - **효과 순서:** 문구에 적힌 순서(조건 → 결과 → 피해)가 처리 순서(1절, T29)와 같다. 문구 순서를 바꾸지 않는다.
 - **S1·S2의 배율**은 JSON `factor`(0.6, 0.75)와 같은 값이다.
 - 확인 방법: 문구의 숫자(×2, 0.6, 0.75)와 주사위 번호가 3절 JSON(`value`, `factor`, `src`, `target`, `dice`)과 같은지 대조하는 테스트를 프로그래밍이 추가할 수 있다(필수 아님).
+
+**피해 배율 표기(T61, 아트 표시와 맞춤):** 화면의 계산식 줄은 분수가 아닌 소수로 쓰고(3/5 → 0.6, 1/2 → 0.5, 3/4 → 0.75, 소수로 딱 떨어지는 경우만), 분모에 2와 5 외 소인수가 있으면 분수로 둔다. 배율이 1 미만이거나 소수 결과가 나올 수 있으면 「(내림)」을 붙인다. 위 표는 이 표기를 따른다(N7은 「합의 절반」 대신 「합 × 0.5(내림)」). 새 카드 문구도 같은 표기로 쓴다.
