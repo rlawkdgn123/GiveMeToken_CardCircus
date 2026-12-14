@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Numerics;
 
@@ -48,11 +49,16 @@ namespace Game.Core.Combat
         public bool EnemyAttacked { get; }
         public BigInteger EnemyDamage { get; }
         public BigInteger VictoryReward { get; }
+        public bool DidOverkill { get; }
+        public IReadOnlyList<DieReroll> Rerolls { get; }
+        public BossPhaseTransition PhaseTransition { get; }
         public BattleStatus Status { get; }
 
         internal BattleActionResult(BattleCard card, IReadOnlyList<BigInteger> playerRolls,
             BigInteger cardDamage, bool enemyAttacked, BigInteger enemyDamage, BigInteger victoryReward,
-            BattleStatus status, IReadOnlyList<BigInteger> adjustedPlayerRolls = null)
+            BattleStatus status, IReadOnlyList<BigInteger> adjustedPlayerRolls = null,
+            IReadOnlyList<DieReroll> rerolls = null, BossPhaseTransition phaseTransition = null,
+            bool didOverkill = false)
         {
             Card = card;
             PlayerRolls = playerRolls;
@@ -61,7 +67,48 @@ namespace Game.Core.Combat
             EnemyAttacked = enemyAttacked;
             EnemyDamage = enemyDamage;
             VictoryReward = victoryReward;
+            DidOverkill = didOverkill;
+            Rerolls = rerolls ?? Array.Empty<DieReroll>();
+            PhaseTransition = phaseTransition;
             Status = status;
+        }
+    }
+
+    public readonly struct DieReroll
+    {
+        public int DieNumber { get; }
+        public BigInteger InitialFace { get; }
+        public BigInteger FinalFace { get; }
+        public int StacksBefore { get; }
+        public int StacksAfter { get; }
+
+        internal DieReroll(int dieNumber, BigInteger initialFace, BigInteger finalFace, int stacksBefore, int stacksAfter)
+        {
+            DieNumber = dieNumber;
+            InitialFace = initialFace;
+            FinalFace = finalFace;
+            StacksBefore = stacksBefore;
+            StacksAfter = stacksAfter;
+        }
+    }
+
+    public sealed class BossPhaseTransition
+    {
+        public int PreviousCardsPerAction { get; }
+        public int CurrentCardsPerAction { get; }
+        public int PreviousAttackDiceCount { get; }
+        public int CurrentAttackDiceCount { get; }
+        public int PreviousRemainingCount { get; }
+        public int CurrentRemainingCount { get; }
+
+        internal BossPhaseTransition(EnemyDefinition enemy, BossPhase phase, int previousRemainingCount, int currentRemainingCount)
+        {
+            PreviousCardsPerAction = enemy.CardsPerAction;
+            CurrentCardsPerAction = phase.CardsPerAction;
+            PreviousAttackDiceCount = enemy.AttackDiceCount;
+            CurrentAttackDiceCount = phase.AttackDiceCount;
+            PreviousRemainingCount = previousRemainingCount;
+            CurrentRemainingCount = currentRemainingCount;
         }
     }
 }

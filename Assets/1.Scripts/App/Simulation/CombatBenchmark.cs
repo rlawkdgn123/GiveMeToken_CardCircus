@@ -13,7 +13,7 @@ namespace Game.App.Simulation
 
         public CombatBenchmarkResult Measure(CombatData balance, EnemyDefinition enemy, int leverageTenths,
             IReadOnlyList<CombatBuildSnapshot> snapshots, int trials, int seed, BigInteger? startingHealth = null,
-            BigInteger? baseCardFaceBonus = null, int maxCardsPerTrial = 2000)
+            BigInteger? baseCardFaceBonus = null, int maxCardsPerTrial = 2000, Func<BattleState, bool> victoryObjective = null)
         {
             if (balance == null)
                 throw new ArgumentNullException(nameof(balance));
@@ -55,7 +55,7 @@ namespace Game.App.Simulation
                 Shuffle(deck, new Random(deckSeed));
                 var battle = BattleState.Start(balance, enemy, snapshot.Dice, new Random(battleSeed), leverageTenths,
                     health, bonus, deck);
-                results[trial] = PlayBattle(battle, policy, health, maxCardsPerTrial);
+                results[trial] = PlayBattle(battle, policy, health, maxCardsPerTrial, victoryObjective);
             }
 
             return new CombatBenchmarkResult(results);
@@ -74,7 +74,7 @@ namespace Game.App.Simulation
         }
 
         private static CombatBenchmarkTrial PlayBattle(BattleState battle, CombatBenchmarkPolicy policy,
-            BigInteger startingHealth, int maxCardsPerTrial)
+            BigInteger startingHealth, int maxCardsPerTrial, Func<BattleState, bool> victoryObjective)
         {
             var trial = new CombatBenchmarkTrial();
             while (battle.Status == BattleStatus.Ongoing && trial.CardsSubmitted < maxCardsPerTrial)
@@ -91,6 +91,8 @@ namespace Game.App.Simulation
 
             trial.Status = battle.Status;
             trial.NetHealthDelta = battle.PlayerHealth - startingHealth;
+            trial.PhaseChanged = battle.IsBossPhaseActive;
+            trial.ObjectiveMet = trial.Status == BattleStatus.Won && victoryObjective?.Invoke(battle) == true;
             return trial;
         }
 

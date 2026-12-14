@@ -1,0 +1,219 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Numerics;
+using Game.Core.Combat;
+using Game.Core.Events;
+using Game.Core.Shop;
+
+namespace Game.App.Runs
+{
+    public sealed partial class RunProgression
+    {
+        private readonly InnovationDefinition[] innovationPool;
+        private readonly List<InnovationDefinition> ownedInnovations = new List<InnovationDefinition>();
+        private Queue<EventDefinition> pendingEvents = new Queue<EventDefinition>();
+        private EventOption eventOption;
+        private BigInteger healthBeforeEventBattle;
+        private int rerollStacks;
+
+        public BigInteger BaseCardFaceBonus { get; private set; }
+        public int RerollStacks => Battle?.RemainingRerollStacks ?? rerollStacks;
+        public BigInteger LastBossHealthReward { get; private set; }
+        public IReadOnlyList<InnovationDefinition> OwnedInnovations { get; }
+        public IReadOnlyList<InnovationDefinition> InnovationChoices { get; private set; } = Array.Empty<InnovationDefinition>();
+        public EventDefinition CurrentEvent { get; private set; }
+        public bool? LastEventGoalMet { get; private set; }
+        public IReadOnlyList<CardDefinition> EventCardChoices { get; private set; } = Array.Empty<CardDefinition>();
+        public IReadOnlyList<ShopProduct> EventModificationChoices { get; private set; } = Array.Empty<ShopProduct>();
+
+        public void CompleteUnconfiguredEvent()
+        {
+            RequirePhase(RunPhase.Event);
+            if (events != null)
+                throw new InvalidOperationException("Select a configured event option.");
+            FinishEvent();
+        }
+
+        public bool TryChooseEventOption(int index)
+        {
+            RequirePhase(RunPhase.Event);
+            if (CurrentEvent == null)
+                throw new InvalidOperationException("This run has no configured event content.");
+            if (index < 0 || index >= CurrentEvent.Options.Count)
+                throw new ArgumentOutOfRangeException(nameof(index));
+
+            var option = CurrentEvent.Options[index];
+            if (option.Kind == EventOptionKind.Battle)
+            {
+                healthBeforeEventBattle = Health;
+                pendingEnemy = combat.Enemies.Get(Chapter, EnemyTier.Medium);
+                StartPendingBattle(events.LeverageTenths);
+                eventOption = option;
+                return true;
+            }
+
+            if (!run.TryPayEventCost(events.GetChapter(Chapter).TradeCost))
+                return false;
+            CheckDeath();
+            if (Phase != RunPhase.Dead)
+                OpenEventReward(option.Reward);
+            return true;
+        }
+
+        public void ChooseEventCard(int index)
+        {
+            RequirePhase(RunPhase.EventReward);
+            if (index < 0 || index >= EventCardChoices.Count)
+                throw new ArgumentOutOfRangeException(nameof(index));
+            run.AddEventCard(EventCardChoices[index]);
+            FinishEvent();
+        }
+
+        public IReadOnlyList<EventModificationTarget> GetEventModificationTargets(int index)
+        {
+            RequirePhase(RunPhase.EventReward);
+            if (index < 0 || index >= EventModificationChoices.Count)
+                throw new ArgumentOutOfRangeException(nameof(index));
+            return EventRewards.GetModificationTargets(EventModificationChoices[index], Dice);
+        }
+
+        public bool TryChooseEventModification(int index, int dieIndex, int? faceIndex)
+        {
+            RequirePhase(RunPhase.EventReward);
+            if (index < 0 || index >= EventModificationChoices.Count)
+                throw new ArgumentOutOfRangeException(nameof(index));
+            if (!EventRewards.TryApplyModification(EventModificationChoices[index], Dice, dieIndex, faceIndex,
+                    rewardRandom, out var upgraded))
+                return false;
+
+            run.ReplaceEventDice(upgraded);
+            FinishEvent();
+            return true;
+        }
+
+        public void ContinueBossReward()
+        {
+            RequirePhase(RunPhase.BossReward);
+            if (InnovationChoices.Count > 0)
+                throw new InvalidOperationException("Choose one of the offered innovations.");
+            FinishBossReward();
+        }
+
+        public void ChooseInnovation(string id)
+        {
+            RequirePhase(RunPhase.BossReward);
+            var innovation = InnovationChoices.FirstOrDefault(choice => choice.Id == id);
+            if (innovation == null)
+                throw new ArgumentException("The innovation was not offered.", nameof(id));
+            ownedInnovations.Add(innovation);
+            FinishBossReward();
+        }
+
+        private void CompleteEventBattle(BattleState battle)
+        {
+            var option = eventOption;
+            var tally = events.GetChapter(Chapter);
+            LastEventGoalMet = EventRules.MeetsGoals(option, tally, battle.CardsSubmitted, battle.IncomingDamage, battle.DidOverkill);
+            run.FinishBattleWithoutShop(healthBeforeEventBattle);
+            if (LastEventGoalMet.Value)
+                OpenEventReward(option.Reward);
+            else
+                FinishEvent();
+        }
+
+        private void OpenEventReward(string reward)
+        {
+            int? healthReward = EventRules.HealthReward(reward, events.GetChapter(Chapter));
+            if (healthReward.HasValue)
+            {
+                run.AddEventHealth(healthReward.Value);
+                FinishEvent();
+                return;
+            }
+
+            switch (reward)
+            {
+                case EventRewardKind.Card:
+                case EventRewardKind.StrongCard:
+                    EventCardChoices = EventRewards.DrawCards(shopSettings.Cards, events.RewardChoiceCount,
+                        reward == EventRewardKind.StrongCard, rewardRandom);
+                    break;
+                case EventRewardKind.Modification:
+                    EventModificationChoices = EventRewards.DrawModifications(shopSettings, Dice, events.RewardChoiceCount, rewardRandom);
+                    break;
+                default:
+                    throw new InvalidOperationException($"Event reward '{reward}' cannot be executed.");
+            }
+
+            if (EventCardChoices.Count != 0 || EventModificationChoices.Count != 0)
+                Phase = RunPhase.EventReward;
+            else
+                FinishEvent();
+        }
+
+        private void FinishEvent()
+        {
+            CurrentEvent = null;
+            eventOption = null;
+            pendingEnemy = null;
+            EventCardChoices = Array.Empty<CardDefinition>();
+            EventModificationChoices = Array.Empty<ShopProduct>();
+            CompleteNodeCard();
+            AdvanceNodes();
+        }
+
+        private void OpenBossReward(BattleState battle)
+        {
+            int offerCount = combat.BossRewards?.InnovationChoices ?? 0;
+            var candidates = innovationPool.Where(innovation => innovation.MinBossIndex <= Chapter &&
+                !ownedInnovations.Any(owned => owned.Id == innovation.Id)).ToList();
+            var choices = new List<InnovationDefinition>();
+            while (choices.Count < offerCount && candidates.Count > 0)
+            {
+                int index = rewardRandom.Next(candidates.Count);
+                choices.Add(candidates[index]);
+                candidates.RemoveAt(index);
+            }
+
+            LastBossHealthReward = battle.VictoryReward;
+            run.FinishBattleWithoutShop(battle.PlayerHealth);
+            BaseCardFaceBonus += combat.Rules.BossFaceBonus;
+            rerollStacks += combat.BossRewards?.RerollStacks ?? 0;
+            InnovationChoices = choices.AsReadOnly();
+            pendingEnemy = null;
+            Phase = RunPhase.BossReward;
+        }
+
+        private void FinishBossReward()
+        {
+            InnovationChoices = Array.Empty<InnovationDefinition>();
+            Phase = Chapter == LastChapter ? RunPhase.Cleared : RunPhase.ChapterSelect;
+        }
+    }
+
+    public sealed class InnovationDefinition
+    {
+        public string Id { get; }
+        public string Name { get; }
+        public string Description { get; }
+        public string Kind { get; }
+        public string Parameters { get; }
+        public int MinBossIndex { get; }
+
+        public InnovationDefinition(string id, string name, string description, string kind, string parameters,
+            int minBossIndex)
+        {
+            if (string.IsNullOrWhiteSpace(id))
+                throw new ArgumentException("An innovation ID is required.", nameof(id));
+            if (minBossIndex <= 0)
+                throw new ArgumentOutOfRangeException(nameof(minBossIndex));
+            Id = id;
+            Name = name;
+            Description = description;
+            Kind = kind;
+            Parameters = parameters;
+            MinBossIndex = minBossIndex;
+        }
+    }
+}

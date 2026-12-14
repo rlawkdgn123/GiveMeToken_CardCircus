@@ -10,6 +10,8 @@ namespace Game.App.Simulation
         public int Trials { get; }
         public int Wins { get; }
         public int WinWithinTwoCards { get; }
+        public int PhaseTransitions { get; }
+        public int ObjectiveSuccesses { get; }
         public int Defeats { get; }
         public int Capped { get; }
         public int Stalled { get; }
@@ -54,6 +56,10 @@ namespace Game.App.Simulation
                 else
                     Capped++;
 
+                if (trial.PhaseChanged)
+                    PhaseTransitions++;
+                if (trial.ObjectiveMet)
+                    ObjectiveSuccesses++;
                 TotalCardsSubmitted += trial.CardsSubmitted;
                 TotalCardsResolved += trial.CardsResolved;
                 TotalIncomingDamage += trial.IncomingDamage;
@@ -95,6 +101,8 @@ namespace Game.App.Simulation
     {
         public BattleStatus Status;
         public bool Stalled;
+        public bool PhaseChanged;
+        public bool ObjectiveMet;
         public int CardsSubmitted;
         public int CardsResolved;
         public BigInteger IncomingDamage;

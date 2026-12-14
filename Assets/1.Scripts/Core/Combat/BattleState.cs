@@ -21,6 +21,14 @@ namespace Game.Core.Combat
         public BigInteger PlayerHealth { get; private set; }
         public BigInteger EnemyManpower { get; private set; }
         public int RemainingEnemyCount { get; private set; }
+        public int CurrentCardsPerAction => IsBossPhaseActive ? Enemy.BossPhase.CardsPerAction : Enemy.CardsPerAction;
+        public int CurrentAttackDiceCount => IsBossPhaseActive ? Enemy.BossPhase.AttackDiceCount : Enemy.AttackDiceCount;
+        public int RemainingRerollStacks { get; private set; }
+        public int CardsSubmitted { get; private set; }
+        public BigInteger IncomingDamage { get; private set; }
+        public BigInteger VictoryReward { get; private set; }
+        public bool DidOverkill { get; private set; }
+        public bool IsBossPhaseActive { get; private set; }
         public BattleStatus Status { get; private set; }
         public IReadOnlyList<BattleCard> Hand { get; }
         public IReadOnlyList<BattleCard> DiscardPile { get; }
@@ -28,14 +36,15 @@ namespace Game.Core.Combat
 
         public static BattleState Start(CombatData balance, EnemyDefinition enemy, IEnumerable<SixSidedDie> dice,
             Random random, int leverageTenths, BigInteger? startingHealth = null,
-            BigInteger baseCardFaceBonus = default, IEnumerable<CardDefinition> deck = null)
+            BigInteger baseCardFaceBonus = default, IEnumerable<CardDefinition> deck = null, int startingRerollStacks = 0)
         {
-            return new BattleState(balance, enemy, dice, random, leverageTenths, startingHealth, baseCardFaceBonus, deck);
+            return new BattleState(balance, enemy, dice, random, leverageTenths, startingHealth, baseCardFaceBonus, deck,
+                startingRerollStacks);
         }
 
         private BattleState(CombatData balance, EnemyDefinition enemy, IEnumerable<SixSidedDie> dice,
             Random random, int leverageTenths, BigInteger? startingHealth,
-            BigInteger baseCardFaceBonus, IEnumerable<CardDefinition> deck)
+            BigInteger baseCardFaceBonus, IEnumerable<CardDefinition> deck, int startingRerollStacks)
         {
             this.balance = balance ?? throw new ArgumentNullException(nameof(balance));
             var setup = balance.BattleSetup ?? throw new InvalidOperationException("Battle setup data is missing.");
@@ -50,9 +59,12 @@ namespace Game.Core.Combat
                 throw new ArgumentOutOfRangeException(nameof(startingHealth));
             if (baseCardFaceBonus < 0)
                 throw new ArgumentOutOfRangeException(nameof(baseCardFaceBonus));
+            if (startingRerollStacks < 0)
+                throw new ArgumentOutOfRangeException(nameof(startingRerollStacks));
 
             LeverageTenths = leverageTenths;
             PlayerHealth = startingHealth ?? balance.Rules.StartingHealth;
+            RemainingRerollStacks = startingRerollStacks;
             this.baseCardFaceBonus = baseCardFaceBonus;
             EnemyManpower = Enemy.Manpower;
             RemainingEnemyCount = Enemy.CardsPerAction;
@@ -89,6 +101,7 @@ namespace Game.Core.Combat
             if (!preview.HasSupportedEffect)
                 throw new NotSupportedException($"Card '{preview.Card.Definition.Id}' has no implemented effect.");
 
+            CardsSubmitted++;
             PlayerHealth = preview.HealthAfterPayment;
             if (PlayerHealth <= 0)
             {
@@ -97,22 +110,24 @@ namespace Game.Core.Combat
             }
 
             bool isBaseCard = ReferenceEquals(preview.Card.Definition, balance.BaseCard);
-            var evaluation = CardEvaluator.Evaluate(preview.Card.Definition, index => dice[index].Roll(random), isBaseCard);
+            var rerolls = RemainingRerollStacks > 0 ? new List<DieReroll>() : null;
+            var evaluation = CardEvaluator.Evaluate(preview.Card.Definition, index => RollPlayerDie(index, rerolls), isBaseCard);
             BigInteger damage = evaluation.Damage + (isBaseCard ? baseCardFaceBonus : BigInteger.Zero);
             BigInteger previousManpower = EnemyManpower;
             EnemyManpower -= damage;
             hand.RemoveAt(handIndex);
             discardPile.Add(preview.Card);
             DrawOne();
+            var phaseTransition = CheckBossPhase();
             RemainingEnemyCount--;
 
-            BigInteger reward = BigInteger.Zero;
             bool enemyAttacked = false;
             BigInteger enemyDamage = BigInteger.Zero;
             if (EnemyManpower <= 0)
             {
-                reward = balance.Rules.VictoryReward(Enemy.Manpower, previousManpower, damage, LeverageTenths);
-                PlayerHealth += reward;
+                DidOverkill = damage > previousManpower;
+                VictoryReward = balance.Rules.VictoryReward(Enemy.Manpower, previousManpower, damage, LeverageTenths);
+                PlayerHealth += VictoryReward;
                 Status = BattleStatus.Won;
             }
             else if (RemainingEnemyCount == 0)
@@ -122,7 +137,7 @@ namespace Game.Core.Combat
             }
 
             return new BattleActionResult(preview.Card, evaluation.RawRolls, damage, enemyAttacked,
-                enemyDamage, reward, Status, evaluation.AdjustedRolls);
+                enemyDamage, VictoryReward, Status, evaluation.AdjustedRolls, rerolls?.AsReadOnly(), phaseTransition, DidOverkill);
         }
 
         public BattleActionResult Pass()
@@ -134,13 +149,40 @@ namespace Game.Core.Combat
 
         private BigInteger DoEnemyAttack()
         {
-            BigInteger damage = balance.Rules.ScaleEnemyAttack(Enemy.RollAttack(random), LeverageTenths);
+            BigInteger damage = balance.Rules.ScaleEnemyAttack(Enemy.RollAttack(random, CurrentAttackDiceCount), LeverageTenths);
             PlayerHealth -= damage;
-            RemainingEnemyCount = Enemy.CardsPerAction;
+            IncomingDamage += damage;
+            RemainingEnemyCount = CurrentCardsPerAction;
             if (PlayerHealth <= 0)
                 Status = BattleStatus.Dead;
 
             return damage;
+        }
+
+        private BigInteger RollPlayerDie(int zeroBasedIndex, List<DieReroll> rerolls)
+        {
+            var die = dice[zeroBasedIndex];
+            BigInteger initial = die.Roll(random);
+            if (RemainingRerollStacks == 0 || initial != die[0])
+                return initial;
+
+            int before = RemainingRerollStacks--;
+            BigInteger final = die.Roll(random);
+            rerolls.Add(new DieReroll(zeroBasedIndex + 1, initial, final, before, RemainingRerollStacks));
+            return final;
+        }
+
+        private BossPhaseTransition CheckBossPhase()
+        {
+            var phase = Enemy.BossPhase;
+            if (phase == null || IsBossPhaseActive || EnemyManpower <= 0 ||
+                EnemyManpower * 100 > (BigInteger)Enemy.Manpower * phase.HealthThresholdPercent)
+                return null;
+
+            int previousRemainingCount = RemainingEnemyCount;
+            RemainingEnemyCount = Math.Min(previousRemainingCount, phase.CardsPerAction);
+            IsBossPhaseActive = true;
+            return new BossPhaseTransition(Enemy, phase, previousRemainingCount, RemainingEnemyCount);
         }
 
         private void DrawOne()

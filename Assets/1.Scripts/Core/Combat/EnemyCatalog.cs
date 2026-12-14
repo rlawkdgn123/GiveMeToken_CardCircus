@@ -13,6 +13,27 @@ namespace Game.Core.Combat
         Boss
     }
 
+    public sealed class BossPhase
+    {
+        public int HealthThresholdPercent { get; }
+        public int CardsPerAction { get; }
+        public int AttackDiceCount { get; }
+
+        public BossPhase(int healthThresholdPercent, int cardsPerAction, int attackDiceCount)
+        {
+            if (healthThresholdPercent <= 0 || healthThresholdPercent > 100)
+                throw new ArgumentOutOfRangeException(nameof(healthThresholdPercent));
+            if (cardsPerAction <= 0)
+                throw new ArgumentOutOfRangeException(nameof(cardsPerAction));
+            if (attackDiceCount <= 0)
+                throw new ArgumentOutOfRangeException(nameof(attackDiceCount));
+
+            HealthThresholdPercent = healthThresholdPercent;
+            CardsPerAction = cardsPerAction;
+            AttackDiceCount = attackDiceCount;
+        }
+    }
+
     public sealed class EnemyDefinition
     {
         private const int FacesPerDie = 6;
@@ -25,9 +46,10 @@ namespace Game.Core.Combat
         public int AttackDiceCount { get; }
         public IReadOnlyList<int> AttackFaces { get; }
         public string ArtKey { get; }
+        public BossPhase BossPhase { get; }
 
         public EnemyDefinition(string id, int chapter, EnemyTier tier, int manpower, int cardsPerAction,
-            int attackDiceCount, IEnumerable<int> attackFaces, string artKey = null)
+            int attackDiceCount, IEnumerable<int> attackFaces, string artKey = null, BossPhase bossPhase = null)
         {
             if (string.IsNullOrWhiteSpace(id))
                 throw new ArgumentException("An enemy ID is required.", nameof(id));
@@ -41,6 +63,8 @@ namespace Game.Core.Combat
                 throw new ArgumentOutOfRangeException(nameof(cardsPerAction));
             if (attackDiceCount <= 0)
                 throw new ArgumentOutOfRangeException(nameof(attackDiceCount));
+            if (bossPhase != null && tier != EnemyTier.Boss)
+                throw new ArgumentException("Only a boss can have a second combat phase.", nameof(bossPhase));
 
             var faces = new List<int>(attackFaces ?? throw new ArgumentNullException(nameof(attackFaces)));
             if (faces.Count != FacesPerDie || faces.Exists(face => face < 0))
@@ -54,6 +78,7 @@ namespace Game.Core.Combat
             AttackDiceCount = attackDiceCount;
             AttackFaces = faces.AsReadOnly();
             ArtKey = artKey;
+            BossPhase = bossPhase;
         }
 
         public bool IsActionDueAfterCard(int totalCardsPlayed)
@@ -66,11 +91,16 @@ namespace Game.Core.Combat
 
         public BigInteger RollAttack(Random random)
         {
+            return RollAttack(random, AttackDiceCount);
+        }
+
+        internal BigInteger RollAttack(Random random, int diceCount)
+        {
             if (random == null)
                 throw new ArgumentNullException(nameof(random));
 
             BigInteger total = BigInteger.Zero;
-            for (int index = 0; index < AttackDiceCount; index++)
+            for (int index = 0; index < diceCount; index++)
                 total += AttackFaces[random.Next(AttackFaces.Count)];
 
             return total;

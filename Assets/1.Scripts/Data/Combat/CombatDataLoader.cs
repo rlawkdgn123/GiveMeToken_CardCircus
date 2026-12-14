@@ -29,19 +29,26 @@ namespace Game.Data.Combat
 
             var rules = data.combatRules;
             var setup = data.battleSetup;
+            var rewards = data.bossRewards;
             return new CombatData(
                 new CombatRules(rules.startingHealth, rules.minimumLeverageTenths, rules.maximumLeverageTenths,
                     rules.leverageStepTenths, rules.overkillReward, rules.bossFaceBonus),
                 new EnemyCatalog(data.enemies.Select(ToEnemy), data.generalBattleOrder.Select(ParseTier)),
                 new CardDefinition(data.baseCard.id, data.baseCard.cost, data.baseCard.artKey,
                     data.baseCard.effects?.Select(ToEffect)),
-                setup == null ? null : new BattleSetup(setup.startingDeckCount, setup.openingHandCount));
+                setup == null ? null : new BattleSetup(setup.startingDeckCount, setup.openingHandCount),
+                rewards == null ? null : new BossRewardSettings(rewards.rerollStacks, rewards.innovationChoices));
         }
 
         private static EnemyDefinition ToEnemy(EnemyData enemy)
         {
+            var phase = enemy.bossPhase;
+            // JsonUtility can materialize an omitted nested object with all fields set to zero.
+            var hasPhase = phase != null &&
+                (phase.healthThresholdPercent != 0 || phase.cardsPerAction != 0 || phase.attackDiceCount != 0);
             return new EnemyDefinition(enemy.id, enemy.chapter, ParseTier(enemy.tier), enemy.manpower,
-                enemy.cardsPerAction, enemy.attackDiceCount, enemy.attackFaces, enemy.artKey);
+                enemy.cardsPerAction, enemy.attackDiceCount, enemy.attackFaces, enemy.artKey,
+                hasPhase ? new BossPhase(phase.healthThresholdPercent, phase.cardsPerAction, phase.attackDiceCount) : null);
         }
 
         private static EnemyTier ParseTier(string tier)
@@ -73,6 +80,7 @@ namespace Game.Data.Combat
             public EnemyData[] enemies;
             public CardData baseCard;
             public SetupData battleSetup;
+            public BossRewardsData bossRewards;
         }
 
         [Serializable]
@@ -80,6 +88,13 @@ namespace Game.Data.Combat
         {
             public int startingDeckCount;
             public int openingHandCount;
+        }
+
+        [Serializable]
+        private sealed class BossRewardsData
+        {
+            public int rerollStacks;
+            public int innovationChoices;
         }
 
         [Serializable]
@@ -104,6 +119,15 @@ namespace Game.Data.Combat
             public int attackDiceCount;
             public int[] attackFaces;
             public string artKey;
+            public BossPhaseData bossPhase;
+        }
+
+        [Serializable]
+        private sealed class BossPhaseData
+        {
+            public int healthThresholdPercent;
+            public int cardsPerAction;
+            public int attackDiceCount;
         }
 
         [Serializable]

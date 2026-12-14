@@ -37,7 +37,7 @@ namespace Game.App.Runs
         }
 
         public BattleState StartBattle(EnemyDefinition enemy, Random random, int leverageTenths,
-            BigInteger baseCardFaceBonus = default)
+            BigInteger baseCardFaceBonus = default, int startingRerollStacks = 0)
         {
             if (Health <= 0)
                 throw new InvalidOperationException("A dead run cannot start another battle.");
@@ -48,7 +48,7 @@ namespace Game.App.Runs
 
             var nextDice = Dice;
             var nextBattle = BattleState.Start(balance, enemy, nextDice, random, leverageTenths, Health,
-                baseCardFaceBonus, deck);
+                baseCardFaceBonus, deck, startingRerollStacks);
             dice = nextDice;
             shop = null;
             Battle = nextBattle;
@@ -101,5 +101,37 @@ namespace Game.App.Runs
             health = remainingHealth;
             return true;
         }
+
+        internal void LeaveShop()
+        {
+            if (shop == null)
+                throw new InvalidOperationException("There is no open shop.");
+            dice = shop.Dice;
+            shop = null;
+        }
+
+        internal void FinishBattleWithoutShop(BigInteger endingHealth)
+        {
+            if (Battle?.Status != BattleStatus.Won || endingHealth <= 0)
+                throw new InvalidOperationException("Only a living victor can continue without a shop.");
+            health = endingHealth;
+            Battle = null;
+        }
+
+        internal bool TryPayEventCost(int cost)
+        {
+            if (cost < 0)
+                throw new ArgumentOutOfRangeException(nameof(cost));
+            if (health <= 0 || health < cost)
+                return false;
+            health -= cost;
+            return true;
+        }
+
+        internal void AddEventHealth(int amount) => health += amount;
+
+        internal void AddEventCard(CardDefinition card) => deck.Add(card);
+
+        internal void ReplaceEventDice(IReadOnlyList<SixSidedDie> updatedDice) => dice = updatedDice;
     }
 }
