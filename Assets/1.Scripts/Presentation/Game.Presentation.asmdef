@@ -1,5 +1,5 @@
 {
   "name": "Game.Presentation",
   "rootNamespace": "Game.Presentation",
-  "references": ["Game.App", "Game.Core", "Game.Data"]
+  "references": ["Game.App", "Game.Core", "Game.Data", "Unity.TextMeshPro"]
 }
