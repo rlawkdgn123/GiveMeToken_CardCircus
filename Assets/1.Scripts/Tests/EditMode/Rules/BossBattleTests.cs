@@ -22,7 +22,8 @@ namespace Game.Rules.Tests
             Assert.That(balance.Enemies.Get(1, EnemyTier.Boss).BossPhase, Is.Null);
 
             var second = balance.Enemies.Get(2, EnemyTier.Boss);
-            Assert.That(second.Manpower, Is.EqualTo(66));
+            Assert.That(second.Manpower, Is.EqualTo(72));
+            Assert.That(second.AttackFaces, Is.EqualTo(new[] { 4, 5, 5, 6, 6, 7 }));
             Assert.That(second.CardsPerAction, Is.EqualTo(2));
             Assert.That(second.AttackDiceCount, Is.EqualTo(2));
             Assert.That(second.BossPhase.HealthThresholdPercent, Is.EqualTo(50));
@@ -30,7 +31,8 @@ namespace Game.Rules.Tests
             Assert.That(second.BossPhase.AttackDiceCount, Is.EqualTo(3));
 
             var third = balance.Enemies.Get(3, EnemyTier.Boss);
-            Assert.That(third.Manpower, Is.EqualTo(100));
+            Assert.That(third.Manpower, Is.EqualTo(120));
+            Assert.That(third.AttackFaces, Is.EqualTo(new[] { 5, 6, 6, 7, 7, 8 }));
             Assert.That(third.CardsPerAction, Is.EqualTo(2));
             Assert.That(third.AttackDiceCount, Is.EqualTo(2));
             Assert.That(third.BossPhase.HealthThresholdPercent, Is.EqualTo(50));
@@ -44,7 +46,7 @@ namespace Game.Rules.Tests
             var balance = CombatDataLoader.LoadDefault();
             var enemy = balance.Enemies.Get(2, EnemyTier.Boss);
             var random = new ScriptedRandom(Enumerable.Repeat(0, 11).ToArray());
-            var battle = BattleState.Start(balance, enemy, FlatDice(17, 0, 0, 0), random, 10);
+            var battle = BattleState.Start(balance, enemy, FlatDice(18, 0, 0, 0), random, 10);
 
             var beforeThreshold = battle.PlayCard(0);
             Assert.That(beforeThreshold.PhaseTransition, Is.Null);
@@ -59,10 +61,10 @@ namespace Game.Rules.Tests
             Assert.That(phase.PreviousAttackDiceCount, Is.EqualTo(2));
             Assert.That(phase.CurrentAttackDiceCount, Is.EqualTo(3));
             Assert.That(throughThreshold.EnemyAttacked, Is.True);
-            Assert.That(throughThreshold.EnemyDamage, Is.EqualTo(new BigInteger(9)));
+            Assert.That(throughThreshold.EnemyDamage, Is.EqualTo(new BigInteger(12)));
             Assert.That(battle.RemainingEnemyCount, Is.EqualTo(2));
             Assert.That(battle.IsBossPhaseActive, Is.True);
-            Assert.That(battle.IncomingDamage, Is.EqualTo(new BigInteger(9)));
+            Assert.That(battle.IncomingDamage, Is.EqualTo(new BigInteger(12)));
             Assert.That(random.Remaining, Is.Zero);
         }
 
@@ -72,24 +74,24 @@ namespace Game.Rules.Tests
             var balance = CombatDataLoader.LoadDefault();
             var enemy = balance.Enemies.Get(3, EnemyTier.Boss);
             var dice = FlatDice(0, 0, 0, 0);
-            dice[0] = new SixSidedDie(new[] { 20, 30, 50, 51, 52, 53 });
+            dice[0] = new SixSidedDie(new[] { 20, 30, 60, 61, 62, 63 });
             var random = new ScriptedRandom(2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
             var battle = BattleState.Start(balance, enemy, dice, random, 10);
 
             var first = battle.PlayCard(0);
-            Assert.That(battle.EnemyManpower, Is.EqualTo(new BigInteger(50)));
+            Assert.That(battle.EnemyManpower, Is.EqualTo(new BigInteger(60)));
             Assert.That(first.PhaseTransition.PreviousRemainingCount, Is.EqualTo(2));
             Assert.That(first.PhaseTransition.CurrentRemainingCount, Is.EqualTo(1));
-            Assert.That(first.EnemyDamage, Is.EqualTo(new BigInteger(8)));
+            Assert.That(first.EnemyDamage, Is.EqualTo(new BigInteger(10)));
             Assert.That(battle.CurrentCardsPerAction, Is.EqualTo(1));
             Assert.That(battle.RemainingEnemyCount, Is.EqualTo(1));
 
             var second = battle.PlayCard(0);
             Assert.That(second.PhaseTransition, Is.Null);
             Assert.That(second.EnemyAttacked, Is.True);
-            Assert.That(second.EnemyDamage, Is.EqualTo(new BigInteger(8)));
+            Assert.That(second.EnemyDamage, Is.EqualTo(new BigInteger(10)));
             Assert.That(battle.CardsSubmitted, Is.EqualTo(2));
-            Assert.That(battle.IncomingDamage, Is.EqualTo(new BigInteger(16)));
+            Assert.That(battle.IncomingDamage, Is.EqualTo(new BigInteger(20)));
             Assert.That(random.Remaining, Is.Zero);
         }
 
@@ -99,13 +101,13 @@ namespace Game.Rules.Tests
             var balance = CombatDataLoader.LoadDefault();
             var enemy = balance.Enemies.Get(2, EnemyTier.Boss);
             var random = new ScriptedRandom(0, 0, 0, 0);
-            var battle = BattleState.Start(balance, enemy, FlatDice(67, 0, 0, 0), random, 10);
+            var battle = BattleState.Start(balance, enemy, FlatDice(73, 0, 0, 0), random, 10);
             var result = battle.PlayCard(0);
 
             Assert.That(result.PhaseTransition, Is.Null);
             Assert.That(result.EnemyAttacked, Is.False);
             Assert.That(result.DidOverkill, Is.True);
-            Assert.That(result.VictoryReward, Is.EqualTo(new BigInteger(71)));
+            Assert.That(result.VictoryReward, Is.EqualTo(new BigInteger(77)));
             Assert.That(battle.VictoryReward, Is.EqualTo(result.VictoryReward));
             Assert.That(battle.Status, Is.EqualTo(BattleStatus.Won));
             Assert.That(battle.CardsSubmitted, Is.EqualTo(1));

@@ -32,18 +32,18 @@ namespace Game.Project.Tests
             Assert.That(catalog.RewardChoiceCount, Is.EqualTo(3));
         }
 
-        [TestCase(1, 6, 4, 6, 10, 20, 12)]
-        [TestCase(2, 5, 3, 10, 16, 32, 20)]
-        [TestCase(3, 5, 3, 14, 24, 48, 30)]
+        [TestCase(1, 6, 4, 4, 2, 10, 20, 12)]
+        [TestCase(2, 5, 3, 8, 0, 16, 32, 20)]
+        [TestCase(3, 5, 3, 8, 0, 24, 48, 30)]
         public void ChapterThresholdsAndRewardsLoadWithoutScaling(int chapterIndex, int looseCards,
-            int tightCards, int looseDamage, int smallHealth, int largeHealth, int tradeCost)
+            int tightCards, int looseDamage, int tightDamage, int smallHealth, int largeHealth, int tradeCost)
         {
             var catalog = EventDataLoader.LoadDefault();
             var chapter = catalog.GetChapter(chapterIndex);
             Assert.That(chapter.LooseCardLimit, Is.EqualTo(looseCards));
             Assert.That(chapter.TightCardLimit, Is.EqualTo(tightCards));
             Assert.That(chapter.LooseDamageLimit, Is.EqualTo(looseDamage));
-            Assert.That(chapter.TightDamageLimit, Is.Zero);
+            Assert.That(chapter.TightDamageLimit, Is.EqualTo(tightDamage));
             Assert.That(EventRules.HealthReward(EventRewardKind.HealthSmall, chapter), Is.EqualTo(smallHealth));
             Assert.That(EventRules.HealthReward(EventRewardKind.HealthLarge, chapter), Is.EqualTo(largeHealth));
             Assert.That(EventRules.HealthReward(EventRewardKind.Card, chapter), Is.Null);
@@ -64,8 +64,8 @@ namespace Game.Project.Tests
             Assert.That(EventRules.MeetsGoals(overkillOption, chapter, 4, 4, true), Is.False);
             Assert.That(EventRules.MeetsGoals(damageOption, chapter, 3, 0, false), Is.True);
             Assert.That(EventRules.MeetsGoals(damageOption, chapter, 3, 1, true), Is.False);
-            Assert.That(EventRules.MeetsGoals(looseDamage, chapter, 4, 10, false), Is.True);
-            Assert.That(EventRules.MeetsGoals(looseDamage, chapter, 4, 11, false), Is.False);
+            Assert.That(EventRules.MeetsGoals(looseDamage, chapter, 4, 8, false), Is.True);
+            Assert.That(EventRules.MeetsGoals(looseDamage, chapter, 4, 9, false), Is.False);
         }
 
         [Test]

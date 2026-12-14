@@ -59,8 +59,8 @@
       "cardsPerAction": 2, "attackDiceCount": 2, "attackFaces": [3, 4, 4, 5, 5, 6]
     },
     {
-      "id": "chapter-2-boss", "chapter": 2, "tier": "Boss", "manpower": 66,
-      "cardsPerAction": 2, "attackDiceCount": 2, "attackFaces": [3, 4, 4, 5, 5, 6],
+      "id": "chapter-2-boss", "chapter": 2, "tier": "Boss", "manpower": 72,
+      "cardsPerAction": 2, "attackDiceCount": 2, "attackFaces": [4, 5, 5, 6, 6, 7],
       "bossPhase": { "healthThresholdPercent": 50, "cardsPerAction": 2, "attackDiceCount": 3 }
     },
     {
@@ -80,8 +80,8 @@
       "cardsPerAction": 2, "attackDiceCount": 2, "attackFaces": [4, 5, 5, 6, 6, 7]
     },
     {
-      "id": "chapter-3-boss", "chapter": 3, "tier": "Boss", "manpower": 100,
-      "cardsPerAction": 2, "attackDiceCount": 2, "attackFaces": [4, 5, 5, 6, 6, 7],
+      "id": "chapter-3-boss", "chapter": 3, "tier": "Boss", "manpower": 120,
+      "cardsPerAction": 2, "attackDiceCount": 2, "attackFaces": [5, 6, 6, 7, 7, 8],
       "bossPhase": { "healthThresholdPercent": 50, "cardsPerAction": 1, "attackDiceCount": 2 }
     }
   ]
