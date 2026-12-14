@@ -36,6 +36,7 @@ namespace Game.App.Simulation
             var seedSource = new Random(seed);
             var shopRandom = new Random(seedSource.Next());
             var strategyRandom = new Random(seedSource.Next());
+            var cardRandom = new Random(seedSource.Next());
             var focus = ChooseFocus(strategy, startingDice.Count, strategyRandom);
             IReadOnlyList<SixSidedDie> dice = Array.AsReadOnly(startingDice.ToArray());
             decimal? health = mode == SimulationMode.HealthFlow ? startingHealth : (decimal?)null;
@@ -58,7 +59,7 @@ namespace Game.App.Simulation
                     budget = new BigInteger(Math.Max(0, healthBeforeShopping.Value - settings.ReserveHealth[phase]));
                 }
 
-                var shop = new ShopState(settings.Shop, number, dice, shopRandom);
+                var shop = new ShopState(settings.Shop, number, dice, shopRandom, cardRandom);
                 var actions = new List<SimulationAction> { SimulationAction.Display(shop) };
                 BigInteger balance = ShopUntilDone(shop, budget, strategy, focus, strategyRandom, actions);
                 dice = Array.AsReadOnly(shop.Dice.ToArray());

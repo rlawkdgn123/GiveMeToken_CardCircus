@@ -7,7 +7,9 @@
     "slotCount": 3,
     "normalPrice": 6,
     "strongPrice": 10,
-    "products": []
+    "normalWeight": 80,
+    "strongWeight": 20,
+    "catalogResource": "CardCircus/CardSet1"
   },
   "dieChoiceSurcharge": 1,
   "faceChoiceSurcharge": 1,

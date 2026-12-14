@@ -59,7 +59,7 @@ namespace Game.Rules.Tests
         }
 
         [Test]
-        public void DefaultShopDisplaysThreeEmptyCardSlotsAlongsideTheSixDiceOffers()
+        public void DefaultShopDisplaysThreePricedCardsAlongsideTheSixDiceOffers()
         {
             var data = SimulationDataLoader.LoadDefault();
             var run = new BalanceSimulation(data.Settings).Run(SimulationMode.IndependentBudgets,
@@ -75,7 +75,8 @@ namespace Game.Rules.Tests
             {
                 Assert.That(display.Offers.Count, Is.EqualTo(6));
                 Assert.That(display.Cards.Count, Is.EqualTo(3));
-                Assert.That(display.Cards.All(card => card.CardId == null && card.Cost == null), Is.True);
+                Assert.That(display.Cards.All(card => card.CardId != null &&
+                    card.Cost == (card.CardId.StartsWith("N", System.StringComparison.Ordinal) ? 6 : 10)), Is.True);
             }
         }
 

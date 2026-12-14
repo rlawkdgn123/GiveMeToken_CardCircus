@@ -23,9 +23,10 @@ TMP 기본 글꼴과 전역 한글 폴백은 Noto Sans KR Regular SDF다. Bold�
 ## 전투·개조·상점 규칙
 
 - `Game.Core.Dice`가 [DiceDB](../GameContext/DiceDB.md)의 개조 64종을 맡는다. 개조 전 상태로 계산한 변경을 함께 적용하고 면을 오름차순 정렬한다. 면 값은 `BigInteger`다. `Game.Core.Shop`은 고정 순서에 따른 주사위 인덱스로 상품의 대상을 보관하고, 구매 직전 유효성과 잔액을 재확인한다. 미리보기는 난수를 소비하지 않는다. 구매 확정 이후 무작위 개조를 추첨한다. [시뮬레이션 원본 명세](../GameContext/simulation-spec.md)
-- 시작 체력, 레버리지 범위·단위, 오버킬, 기본 카드 비용, +2 보스 강화 수치, 적 15행과 일반전 A안은 [CombatBalance.json](../../Assets/3.Resources/Balance/Combat/Resources/CardCircus/CombatBalance.json)에 있다. 보스는 참고 수치다. 카드와 적 데이터에 표시용 `ArtKey`를 둘 수 있고, 카드 조건·결과는 타입과 인자를 저장하는 구조만 마련했다. [2차 수치 표](../GameContext/NUMBERS_DRAFT_1.md)
+- 시작 체력, 레버리지 범위·단위, 오버킬, 기본 카드 비용, +2 보스 강화 수치, 적 15행과 일반전 A안은 [CombatBalance.json](../../Assets/3.Resources/Balance/Combat/Resources/CardCircus/CombatBalance.json)에 있다. 보스는 참고 수치다. 카드와 적 데이터에 표시용 `ArtKey`를 둘 수 있다. [2차 수치 표](../GameContext/NUMBERS_DRAFT_1.md)
 - `Game.Core.Combat.BattleState`에서 시작 덱과 손패, 체력 비용, 네 주사위 순차 굴림, 기본 카드 피해, 버림·드로우, 패스와 적 공격, 승패·오버킬 보상을 처리한다. 손패 크기와 기본 카드 시작 수는 전투 설정에서 읽는다. 적 인력·카운트·공격 면과 수는 표의 상수를 사용한다. [전투 규칙](../GameContext/GAME_CONTEXT.md#5-전투)
 - 상점 가격·확률·방문 구간과 시뮬레이션 기본 설정은 [ShopSimulation.json](../../Assets/3.Resources/Balance/Shop/Resources/CardCircus/ShopSimulation.json)에 있다. 모드 A는 18회 방문의 예산을 독립 지급한다. 모드 B는 순이익과 상점 지출을 체력에 반영하고 단계별 예비 체력을 남긴다. 기본 순이익 프로필은 수치 표 4-2절의 기대값이며, 단계 내 방문 순서는 수치 표의 근사 모델을 따른다. 호출자가 방문별 순이익을 공급할 수도 있다.
-- 상점에는 주사위 6칸과 카드 3칸이 있으며 한 번의 리롤로 두 줄을 갱신한다. 설정의 카드 가격은 일반 6, 강한 카드 10이다. 기본 카드가 상품 풀에 입력되면 제외한다. 현재 게임 데이터의 카드 풀은 비어 있어 카드 3칸은 빈 슬롯으로 나타난다. 시뮬레이션은 진열·리롤 기록에 카드 줄을 담고 구매 전략은 주사위 개조를 평가한다.
+- 첫 판매 카드 10종은 [CardSet1.json](../../Assets/3.Resources/Balance/Combat/Resources/CardCircus/CardSet1.json)에서 읽는다. `CardEvaluator`는 주사위 1→4번을 굴리며 예약 보정과 같은 출처의 규칙을 순서대로 적용한다. `after_all`은 출처보다 뒤의 주사위를 뜻한다. 피해 배율은 JSON의 소수 문자열을 유리수로 읽어 합에 한 번 곱한 뒤 내림한다. 조건·연산은 `CardRuleRegistry`에 추가할 수 있다. 시작 덱에는 기본 카드만 들어간다. [카드 첫 세트 명세](../GameContext/CARD_SET_1.md)
+- 상점에는 주사위 6칸과 카드 3칸이 있으며 한 번의 리롤로 두 줄을 갱신한다. 카드 칸마다 일반 80·강한 20 가중치로 등급을 뽑고 등급 안에서 균등 추첨한다. 가격은 일반 6, 강한 10이며 상점 설정에 둔다. 기본 카드는 상품 풀에서 제외한다. 시뮬레이션은 별도 카드 난수로 진열·리롤 기록을 남기고 구매 전략은 주사위 개조를 평가한다.
 
-Editor 메뉴 `CardCircus/Simulate Shop Baseline` 또는 배치 모드의 `-executeMethod Game.Editor.BalanceSimulationMenu.RunBaseline`으로 기본 두 모드와 네 가지 구매 전략을 돌릴 수 있다. `BalanceSimulation.Run`은 시드, 구매·리롤 기록, 방문별 지출·체력·주사위 상태와 최종 분포를 반환한다. 전투·상점 화면, 추가 카드 효과와 카드 구매의 런 덱 연결, 보스·이벤트 전용 보상은 후속 범위다.
+Editor 메뉴 `CardCircus/Simulate Shop Baseline` 또는 배치 모드의 `-executeMethod Game.Editor.BalanceSimulationMenu.RunBaseline`으로 기본 두 모드와 네 가지 구매 전략을 돌릴 수 있다. `BalanceSimulation.Run`은 시드, 구매·리롤 기록, 방문별 지출·체력·주사위 상태와 최종 분포를 반환한다. 전투·상점 화면, 카드 구매의 런 덱 연결, 보스·이벤트 전용 보상은 후속 범위다.

@@ -97,21 +97,31 @@ namespace Game.Data.Simulation
         {
             if (row == null)
                 return null;
+            if (!string.IsNullOrWhiteSpace(row.catalogResource))
+            {
+                if (row.products != null && row.products.Length != 0)
+                    throw new InvalidDataException("Use a card catalog resource or inline products in one card row.");
+                string baseCardId = CombatDataLoader.LoadDefault().BaseCard.Id;
+                var catalog = CardCatalogLoader.Load(row.catalogResource, baseCardId);
+                return new ShopCardSettings(row.slotCount, row.normalPrice, row.strongPrice, catalog,
+                    row.normalWeight, row.strongWeight);
+            }
+
             if (row.products == null || row.products.Any(product => product == null))
-                throw new InvalidDataException("The card row requires an explicit product list.");
+                throw new InvalidDataException("The card row requires an explicit product list or catalog resource.");
 
-            if (row.products.Length == 0)
-                return new ShopCardSettings(row.slotCount, row.normalPrice, row.strongPrice, Array.Empty<ShopCardProduct>());
-
-            string baseCardId = CombatDataLoader.LoadDefault().BaseCard.Id;
+            string inlineBaseCardId = row.products.Length == 0 ? null : CombatDataLoader.LoadDefault().BaseCard.Id;
             var products = row.products.Select(product =>
             {
                 if (!Enum.TryParse(product.tier, out ShopCardTier tier) || !Enum.IsDefined(typeof(ShopCardTier), tier))
                     throw new InvalidDataException($"Invalid shop tier for card '{product.id}'.");
                 var card = new CardDefinition(product.id, product.playCost, product.artKey);
-                return new ShopCardProduct(card, tier, string.Equals(card.Id, baseCardId, StringComparison.Ordinal));
+                return new ShopCardProduct(card, tier, string.Equals(card.Id, inlineBaseCardId, StringComparison.Ordinal));
             });
-            return new ShopCardSettings(row.slotCount, row.normalPrice, row.strongPrice, products);
+            return row.normalWeight == 0 && row.strongWeight == 0
+                ? new ShopCardSettings(row.slotCount, row.normalPrice, row.strongPrice, products)
+                : new ShopCardSettings(row.slotCount, row.normalPrice, row.strongPrice, products,
+                    row.normalWeight, row.strongWeight);
         }
 
         [Serializable]
@@ -137,6 +147,9 @@ namespace Game.Data.Simulation
             public int slotCount;
             public int normalPrice;
             public int strongPrice;
+            public int normalWeight;
+            public int strongWeight;
+            public string catalogResource;
             public CardProduct[] products;
         }
 

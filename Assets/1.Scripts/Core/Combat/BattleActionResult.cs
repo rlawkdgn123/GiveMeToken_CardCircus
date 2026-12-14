@@ -43,6 +43,7 @@ namespace Game.Core.Combat
         public BattleCard Card { get; }
         public int PaidCost => Card?.Definition.Cost ?? 0;
         public IReadOnlyList<BigInteger> PlayerRolls { get; }
+        public IReadOnlyList<BigInteger> AdjustedPlayerRolls { get; }
         public BigInteger CardDamage { get; }
         public bool EnemyAttacked { get; }
         public BigInteger EnemyDamage { get; }
@@ -51,10 +52,11 @@ namespace Game.Core.Combat
 
         internal BattleActionResult(BattleCard card, IReadOnlyList<BigInteger> playerRolls,
             BigInteger cardDamage, bool enemyAttacked, BigInteger enemyDamage, BigInteger victoryReward,
-            BattleStatus status)
+            BattleStatus status, IReadOnlyList<BigInteger> adjustedPlayerRolls = null)
         {
             Card = card;
             PlayerRolls = playerRolls;
+            AdjustedPlayerRolls = adjustedPlayerRolls ?? playerRolls;
             CardDamage = cardDamage;
             EnemyAttacked = enemyAttacked;
             EnemyDamage = enemyDamage;

@@ -1,0 +1,14 @@
+{
+  "cards": [
+    { "id": "N1", "name": "홀수 연결", "tier": "normal", "cost": 3, "rules": [{ "src": 1, "cond": "odd", "target": "2", "op": "mul", "value": 2 }], "damage": { "dice": [2], "factor": "1" } },
+    { "id": "N2", "name": "짝수 연결", "tier": "normal", "cost": 3, "rules": [{ "src": 1, "cond": "even", "target": "2", "op": "mul", "value": 2 }], "damage": { "dice": [2], "factor": "1" } },
+    { "id": "N3", "name": "홀수 증폭", "tier": "normal", "cost": 3, "rules": [{ "src": 3, "cond": "odd", "target": "self", "op": "mul", "value": 2 }], "damage": { "dice": [3], "factor": "1" } },
+    { "id": "N4", "name": "짝수 증폭", "tier": "normal", "cost": 3, "rules": [{ "src": 4, "cond": "even", "target": "self", "op": "mul", "value": 2 }], "damage": { "dice": [4], "factor": "1" } },
+    { "id": "N5", "name": "첫째 증폭", "tier": "normal", "cost": 3, "rules": [{ "src": 1, "cond": "odd", "target": "self", "op": "mul", "value": 2 }], "damage": { "dice": [1], "factor": "1" } },
+    { "id": "N6", "name": "둘째 증폭", "tier": "normal", "cost": 3, "rules": [{ "src": 2, "cond": "even", "target": "self", "op": "mul", "value": 2 }], "damage": { "dice": [2], "factor": "1" } },
+    { "id": "N7", "name": "합 절반", "tier": "normal", "cost": 3, "rules": [], "damage": { "dice": [1, 2, 3, 4], "factor": "0.5" } },
+    { "id": "S1", "name": "전체 증폭", "tier": "strong", "cost": 4, "rules": [{ "src": 1, "cond": "odd", "target": "after_all", "op": "mul", "value": 2 }], "damage": { "dice": [1, 2, 3, 4], "factor": "0.6" } },
+    { "id": "S2", "name": "양면 연결", "tier": "strong", "cost": 4, "rules": [{ "src": 1, "cond": "odd", "target": "2", "op": "mul", "value": 2 }, { "src": 3, "cond": "even", "target": "4", "op": "mul", "value": 2 }], "damage": { "dice": [2, 4], "factor": "0.75" } },
+    { "id": "S3", "name": "앞 둘 증폭", "tier": "strong", "cost": 4, "rules": [{ "src": 1, "cond": "odd", "target": "2", "op": "mul", "value": 2 }], "damage": { "dice": [1, 2], "factor": "1" } }
+  ]
+}

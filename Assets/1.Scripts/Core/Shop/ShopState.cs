@@ -64,6 +64,7 @@ namespace Game.Core.Shop
     {
         private readonly ShopSettings settings;
         private readonly Random random;
+        private readonly Random cardRandom;
         private SixSidedDie[] dice;
         private ProductPool[] pools;
         private ShopOffer[] offers;
@@ -78,10 +79,12 @@ namespace Game.Core.Shop
         public BigInteger NextRerollCost => settings.RerollPriceStep * (rerolls + 1);
         public BigInteger MinimumPurchaseCost => GetMinimumPurchaseCost(GetPools());
 
-        public ShopState(ShopSettings settings, int visitNumber, IReadOnlyList<SixSidedDie> dice, Random random)
+        public ShopState(ShopSettings settings, int visitNumber, IReadOnlyList<SixSidedDie> dice, Random random,
+            Random cardRandom = null)
         {
             this.settings = settings ?? throw new ArgumentNullException(nameof(settings));
             this.random = random ?? throw new ArgumentNullException(nameof(random));
+            this.cardRandom = cardRandom ?? this.random;
             if (dice == null || dice.Count != 4 || dice.Any(die => die == null))
                 throw new ArgumentException("A shop needs the four dice in their fixed order.", nameof(dice));
 
@@ -326,7 +329,7 @@ namespace Game.Core.Shop
             var result = new ShopCardOffer[cards.SlotCount];
             for (int slot = 0; slot < result.Length; slot++)
             {
-                var product = cards.Products.Count == 0 ? null : cards.Products[random.Next(cards.Products.Count)];
+                var product = cards.Draw(cardRandom);
                 result[slot] = new ShopCardOffer(slot, product, product == null ? (int?)null : cards.Price(product.Tier));
             }
             return result;

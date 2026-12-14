@@ -8,8 +8,6 @@ namespace Game.Core.Combat
 {
     public sealed class BattleState
     {
-        private const int PlayerDiceCount = 4;
-
         private readonly CombatData balance;
         private readonly SixSidedDie[] dice;
         private readonly Random random;
@@ -43,7 +41,7 @@ namespace Game.Core.Combat
             var setup = balance.BattleSetup ?? throw new InvalidOperationException("Battle setup data is missing.");
             Enemy = enemy ?? throw new ArgumentNullException(nameof(enemy));
             this.dice = (dice ?? throw new ArgumentNullException(nameof(dice))).ToArray();
-            if (this.dice.Length != PlayerDiceCount || this.dice.Any(die => die == null))
+            if (this.dice.Length != CardEvaluator.DiceCount || this.dice.Any(die => die == null))
                 throw new ArgumentException("Combat requires four dice in fixed order.", nameof(dice));
             this.random = random ?? throw new ArgumentNullException(nameof(random));
             if (!balance.Rules.IsValidLeverage(leverageTenths))
@@ -81,7 +79,8 @@ namespace Game.Core.Combat
                 throw new ArgumentOutOfRangeException(nameof(handIndex));
 
             var card = hand[handIndex];
-            return new CardPlayPreview(card, PlayerHealth, ReferenceEquals(card.Definition, balance.BaseCard));
+            return new CardPlayPreview(card, PlayerHealth,
+                ReferenceEquals(card.Definition, balance.BaseCard) || card.Definition.Damage != null);
         }
 
         public BattleActionResult PlayCard(int handIndex)
@@ -97,11 +96,9 @@ namespace Game.Core.Combat
                 return new BattleActionResult(preview.Card, Array.Empty<BigInteger>(), 0, false, 0, 0, Status);
             }
 
-            var rolls = new BigInteger[dice.Length];
-            for (int index = 0; index < dice.Length; index++)
-                rolls[index] = dice[index].Roll(random);
-
-            BigInteger damage = rolls[0] + baseCardFaceBonus;
+            bool isBaseCard = ReferenceEquals(preview.Card.Definition, balance.BaseCard);
+            var evaluation = CardEvaluator.Evaluate(preview.Card.Definition, index => dice[index].Roll(random), isBaseCard);
+            BigInteger damage = evaluation.Damage + (isBaseCard ? baseCardFaceBonus : BigInteger.Zero);
             BigInteger previousManpower = EnemyManpower;
             EnemyManpower -= damage;
             hand.RemoveAt(handIndex);
@@ -124,8 +121,8 @@ namespace Game.Core.Combat
                 enemyDamage = DoEnemyAttack();
             }
 
-            return new BattleActionResult(preview.Card, Array.AsReadOnly(rolls), damage, enemyAttacked,
-                enemyDamage, reward, Status);
+            return new BattleActionResult(preview.Card, evaluation.RawRolls, damage, enemyAttacked,
+                enemyDamage, reward, Status, evaluation.AdjustedRolls);
         }
 
         public BattleActionResult Pass()

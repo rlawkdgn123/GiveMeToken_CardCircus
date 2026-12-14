@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Game.Core.Combat;
 using Game.Core.Dice;
@@ -12,7 +13,7 @@ namespace Game.Project.Tests
         [Test]
         public void EmptyCardPoolShowsThreeSlotsAndPreservesTheModificationRandomSequence()
         {
-            var emptyCardRow = new ShopCardSettings(3, 6, 10, Array.Empty<ShopCardProduct>());
+            var emptyCardRow = new ShopCardSettings(3, 6, 10, Array.Empty<ShopCardProduct>(), 80, 20);
             var settings = Settings(emptyCardRow);
             var shop = Open(settings);
             var modificationOnly = Open(Settings());
@@ -86,6 +87,65 @@ namespace Game.Project.Tests
             Assert.That(shop.TryPurchaseCard(originalCards[1], 20, out _), Is.False);
         }
 
+        [Test]
+        public void CardSlotsDrawTheConfiguredTierBeforeTheUniformProduct()
+        {
+            var products = new[]
+            {
+                new ShopCardProduct(new CardDefinition("normal-a", 3), ShopCardTier.Normal),
+                new ShopCardProduct(new CardDefinition("normal-b", 3), ShopCardTier.Normal),
+                new ShopCardProduct(new CardDefinition("normal-c", 3), ShopCardTier.Normal),
+                new ShopCardProduct(new CardDefinition("strong", 4), ShopCardTier.Strong)
+            };
+            var cardRandom = new ScriptedCardRandom((100, 79), (3, 2), (100, 80), (1, 0), (100, 0), (3, 0),
+                (100, 99), (1, 0), (100, 42), (3, 1), (100, 99), (1, 0));
+            var shop = Open(Settings(new ShopCardSettings(3, 6, 10, products, 80, 20)), cardRandom);
+            var modificationOnly = Open(Settings());
+
+            Assert.That(shop.CardOffers.Select(offer => offer.Product.Card.Id),
+                Is.EqualTo(new[] { "normal-c", "strong", "normal-a" }));
+            Assert.That(ModificationStock(shop), Is.EqualTo(ModificationStock(modificationOnly)));
+
+            Assert.That(shop.TryReroll(20, out _), Is.True);
+            Assert.That(modificationOnly.TryReroll(20, out _), Is.True);
+            Assert.That(shop.CardOffers.Select(offer => offer.Product.Card.Id),
+                Is.EqualTo(new[] { "strong", "normal-b", "strong" }));
+            Assert.That(ModificationStock(shop), Is.EqualTo(ModificationStock(modificationOnly)));
+            Assert.That(cardRandom.Remaining, Is.Zero);
+        }
+
+        [TestCase(ShopCardTier.Normal)]
+        [TestCase(ShopCardTier.Strong)]
+        public void WeightedCardSlotsRenormalizeWhenOnlyOneTierHasStock(ShopCardTier tier)
+        {
+            var available = new ShopCardProduct(new CardDefinition("fixture", 3), tier);
+            var otherTier = tier == ShopCardTier.Normal ? ShopCardTier.Strong : ShopCardTier.Normal;
+            var excluded = new ShopCardProduct(new CardDefinition("basic", 3), otherTier, isBasic: true);
+            var cardRandom = new ScriptedCardRandom((1, 0), (1, 0), (1, 0));
+            var shop = Open(Settings(new ShopCardSettings(3, 6, 10, new[] { available, excluded }, 80, 20)),
+                cardRandom);
+
+            Assert.That(shop.CardOffers.All(offer => offer.Product == available), Is.True);
+            Assert.That(cardRandom.Remaining, Is.Zero);
+        }
+
+        [Test]
+        public void OmittedTierWeightsPreserveTheFlatProductDraw()
+        {
+            var products = new[]
+            {
+                new ShopCardProduct(new CardDefinition("normal-a", 3), ShopCardTier.Normal),
+                new ShopCardProduct(new CardDefinition("normal-b", 3), ShopCardTier.Normal),
+                new ShopCardProduct(new CardDefinition("strong", 4), ShopCardTier.Strong)
+            };
+            var cardRandom = new ScriptedCardRandom((3, 2), (3, 1), (3, 0));
+            var shop = Open(Settings(new ShopCardSettings(3, 6, 10, products)), cardRandom);
+
+            Assert.That(shop.CardOffers.Select(offer => offer.Product.Card.Id),
+                Is.EqualTo(new[] { "strong", "normal-b", "normal-a" }));
+            Assert.That(cardRandom.Remaining, Is.Zero);
+        }
+
         private static ShopSettings Settings(ShopCardSettings cards = null)
         {
             return new ShopSettings(6, 5, 1, 3, 1, 1,
@@ -94,13 +154,30 @@ namespace Game.Project.Tests
                 new[] { new[] { 60, 30, 10 } }, cards);
         }
 
-        private static ShopState Open(ShopSettings settings)
+        private static ShopState Open(ShopSettings settings, Random cardRandom = null)
         {
             var dice = Enumerable.Repeat(new SixSidedDie(1, 2, 3, 4, 5, 6), 4).ToArray();
-            return new ShopState(settings, 1, dice, new Random(19));
+            return new ShopState(settings, 1, dice, new Random(19), cardRandom);
         }
 
         private static (int, int?)[] ModificationStock(ShopState shop) =>
             shop.Offers.Select(offer => (offer.Product.Id, offer.AssignedTargetIndex)).ToArray();
+
+        private sealed class ScriptedCardRandom : Random
+        {
+            private readonly Queue<(int Maximum, int Value)> draws;
+
+            public int Remaining => draws.Count;
+
+            public ScriptedCardRandom(params (int Maximum, int Value)[] draws) =>
+                this.draws = new Queue<(int Maximum, int Value)>(draws);
+
+            public override int Next(int maxValue)
+            {
+                var draw = draws.Dequeue();
+                Assert.That(maxValue, Is.EqualTo(draw.Maximum));
+                return draw.Value;
+            }
+        }
     }
 }
