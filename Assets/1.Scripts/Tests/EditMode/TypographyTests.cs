@@ -4,6 +4,7 @@ using UnityEditor;
 using UnityEditor.Localization;
 using UnityEngine;
 using UnityEngine.Localization.Tables;
+using UnityEngine.TextCore.LowLevel;
 
 namespace Game.Project.Tests
 {
@@ -55,6 +56,43 @@ namespace Game.Project.Tests
             Assert.That(PlayerSettings.productName, Is.EqualTo("Cardice Circus"));
             Assert.That(english.GetEntry("game.title")?.LocalizedValue, Is.EqualTo(PlayerSettings.productName));
             Assert.That(korean.GetEntry("game.title")?.LocalizedValue, Is.EqualTo(PlayerSettings.productName));
+        }
+
+        [Test]
+        public void KoreanStringTablesHaveGlyphsInThePackagedFont()
+        {
+            var font = TMP_Settings.defaultFontAsset;
+            FontEngine.InitializeFontEngine();
+            Assert.That(FontEngine.LoadFontFace(font.sourceFontFile), Is.EqualTo(FontEngineError.Success));
+
+            int entriesChecked = 0;
+            foreach (var collection in LocalizationEditorSettings.GetStringTableCollections())
+            {
+                foreach (var table in collection.StringTables)
+                {
+                    if (table.LocaleIdentifier.Code != "ko")
+                        continue;
+
+                    foreach (var entry in table.Values)
+                    {
+                        entriesChecked++;
+                        string value = entry.LocalizedValue ?? string.Empty;
+                        for (int index = 0; index < value.Length; index++)
+                        {
+                            if (char.IsControl(value[index]))
+                                continue;
+
+                            bool hasSurrogatePair = char.IsHighSurrogate(value[index]);
+                            uint character = hasSurrogatePair ? (uint)char.ConvertToUtf32(value, index) : value[index];
+                            Assert.That(FontEngine.TryGetGlyphWithUnicodeValue(character, GlyphLoadFlags.LOAD_DEFAULT, out _), Is.True,
+                                $"{collection.TableCollectionName}/{entry.Key} (ko) is missing glyph U+{character:X4}.");
+                            if (hasSurrogatePair)
+                                index++;
+                        }
+                    }
+                }
+            }
+            Assert.That(entriesChecked, Is.Positive, "No Korean localization entries were checked.");
         }
 
         private static void AssertHangulUses(TextMeshPro text, TMP_FontAsset expectedFont)
