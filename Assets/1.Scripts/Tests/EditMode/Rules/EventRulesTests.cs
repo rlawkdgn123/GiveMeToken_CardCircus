@@ -33,8 +33,8 @@ namespace Game.Project.Tests
         }
 
         [TestCase(1, 6, 4, 4, 2, 10, 20, 12)]
-        [TestCase(2, 5, 3, 8, 0, 16, 32, 20)]
-        [TestCase(3, 5, 3, 8, 0, 24, 48, 30)]
+        [TestCase(2, 5, 3, 7, 0, 16, 32, 20)]
+        [TestCase(3, 5, 3, 12, 0, 24, 48, 30)]
         public void ChapterThresholdsAndRewardsLoadWithoutScaling(int chapterIndex, int looseCards,
             int tightCards, int looseDamage, int tightDamage, int smallHealth, int largeHealth, int tradeCost)
         {
@@ -62,10 +62,11 @@ namespace Game.Project.Tests
             Assert.That(EventRules.MeetsGoals(overkillOption, chapter, 3, 4, true), Is.True);
             Assert.That(EventRules.MeetsGoals(overkillOption, chapter, 3, 4, false), Is.False);
             Assert.That(EventRules.MeetsGoals(overkillOption, chapter, 4, 4, true), Is.False);
-            Assert.That(EventRules.MeetsGoals(damageOption, chapter, 3, 0, false), Is.True);
-            Assert.That(EventRules.MeetsGoals(damageOption, chapter, 3, 1, true), Is.False);
-            Assert.That(EventRules.MeetsGoals(looseDamage, chapter, 4, 8, false), Is.True);
-            Assert.That(EventRules.MeetsGoals(looseDamage, chapter, 4, 9, false), Is.False);
+            Assert.That(EventRules.MeetsGoals(damageOption, chapter, 5, 0, false), Is.True);
+            Assert.That(EventRules.MeetsGoals(damageOption, chapter, 5, 1, true), Is.False);
+            Assert.That(EventRules.MeetsGoals(damageOption, chapter, 6, 0, false), Is.False);
+            Assert.That(EventRules.MeetsGoals(looseDamage, chapter, 4, 7, false), Is.True);
+            Assert.That(EventRules.MeetsGoals(looseDamage, chapter, 4, 8, false), Is.False);
         }
 
         [Test]

@@ -23,7 +23,7 @@ namespace Game.Rules.Tests
 
             var second = balance.Enemies.Get(2, EnemyTier.Boss);
             Assert.That(second.Manpower, Is.EqualTo(72));
-            Assert.That(second.AttackFaces, Is.EqualTo(new[] { 4, 5, 5, 6, 6, 7 }));
+            Assert.That(second.AttackFaces, Is.EqualTo(new[] { 3, 4, 5, 5, 6, 6 }));
             Assert.That(second.CardsPerAction, Is.EqualTo(2));
             Assert.That(second.AttackDiceCount, Is.EqualTo(2));
             Assert.That(second.BossPhase.HealthThresholdPercent, Is.EqualTo(50));
@@ -61,10 +61,10 @@ namespace Game.Rules.Tests
             Assert.That(phase.PreviousAttackDiceCount, Is.EqualTo(2));
             Assert.That(phase.CurrentAttackDiceCount, Is.EqualTo(3));
             Assert.That(throughThreshold.EnemyAttacked, Is.True);
-            Assert.That(throughThreshold.EnemyDamage, Is.EqualTo(new BigInteger(12)));
+            Assert.That(throughThreshold.EnemyDamage, Is.EqualTo(new BigInteger(9)));
             Assert.That(battle.RemainingEnemyCount, Is.EqualTo(2));
             Assert.That(battle.IsBossPhaseActive, Is.True);
-            Assert.That(battle.IncomingDamage, Is.EqualTo(new BigInteger(12)));
+            Assert.That(battle.IncomingDamage, Is.EqualTo(new BigInteger(9)));
             Assert.That(random.Remaining, Is.Zero);
         }
 

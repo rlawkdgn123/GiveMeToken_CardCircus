@@ -60,7 +60,7 @@
     },
     {
       "id": "chapter-2-boss", "chapter": 2, "tier": "Boss", "manpower": 72,
-      "cardsPerAction": 2, "attackDiceCount": 2, "attackFaces": [4, 5, 5, 6, 6, 7],
+      "cardsPerAction": 2, "attackDiceCount": 2, "attackFaces": [3, 4, 5, 5, 6, 6],
       "bossPhase": { "healthThresholdPercent": 50, "cardsPerAction": 2, "attackDiceCount": 3 }
     },
     {
