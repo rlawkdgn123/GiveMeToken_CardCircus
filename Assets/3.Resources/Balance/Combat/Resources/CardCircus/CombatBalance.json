@@ -1,0 +1,78 @@
+{
+  "combatRules": {
+    "startingHealth": 30,
+    "minimumLeverageTenths": 10,
+    "maximumLeverageTenths": 50,
+    "leverageStepTenths": 1,
+    "overkillReward": 5,
+    "bossFaceBonus": 2
+  },
+  "baseCard": {
+    "id": "basic",
+    "cost": 3,
+    "effects": []
+  },
+  "generalBattleOrder": ["Easy", "Easy", "Medium", "Medium", "Hard"],
+  "enemies": [
+    {
+      "id": "chapter-1-easy", "chapter": 1, "tier": "Easy", "manpower": 12,
+      "cardsPerAction": 3, "attackDiceCount": 1, "attackFaces": [1, 1, 2, 2, 3, 3]
+    },
+    {
+      "id": "chapter-1-medium", "chapter": 1, "tier": "Medium", "manpower": 15,
+      "cardsPerAction": 3, "attackDiceCount": 1, "attackFaces": [2, 2, 3, 3, 4, 4]
+    },
+    {
+      "id": "chapter-1-hard", "chapter": 1, "tier": "Hard", "manpower": 18,
+      "cardsPerAction": 2, "attackDiceCount": 1, "attackFaces": [2, 3, 3, 4, 4, 5]
+    },
+    {
+      "id": "chapter-1-elite", "chapter": 1, "tier": "Elite", "manpower": 24,
+      "cardsPerAction": 2, "attackDiceCount": 1, "attackFaces": [3, 3, 4, 4, 5, 6]
+    },
+    {
+      "id": "chapter-1-boss", "chapter": 1, "tier": "Boss", "manpower": 36,
+      "cardsPerAction": 2, "attackDiceCount": 2, "attackFaces": [2, 3, 3, 4, 4, 5]
+    },
+    {
+      "id": "chapter-2-easy", "chapter": 2, "tier": "Easy", "manpower": 22,
+      "cardsPerAction": 3, "attackDiceCount": 2, "attackFaces": [2, 2, 3, 3, 4, 4]
+    },
+    {
+      "id": "chapter-2-medium", "chapter": 2, "tier": "Medium", "manpower": 28,
+      "cardsPerAction": 3, "attackDiceCount": 2, "attackFaces": [2, 3, 3, 4, 4, 5]
+    },
+    {
+      "id": "chapter-2-hard", "chapter": 2, "tier": "Hard", "manpower": 34,
+      "cardsPerAction": 2, "attackDiceCount": 2, "attackFaces": [3, 3, 4, 4, 5, 5]
+    },
+    {
+      "id": "chapter-2-elite", "chapter": 2, "tier": "Elite", "manpower": 44,
+      "cardsPerAction": 2, "attackDiceCount": 2, "attackFaces": [3, 4, 4, 5, 5, 6]
+    },
+    {
+      "id": "chapter-2-boss", "chapter": 2, "tier": "Boss", "manpower": 66,
+      "cardsPerAction": 2, "attackDiceCount": 2, "attackFaces": [3, 4, 4, 5, 5, 6]
+    },
+    {
+      "id": "chapter-3-easy", "chapter": 3, "tier": "Easy", "manpower": 34,
+      "cardsPerAction": 3, "attackDiceCount": 2, "attackFaces": [3, 3, 4, 4, 5, 5]
+    },
+    {
+      "id": "chapter-3-medium", "chapter": 3, "tier": "Medium", "manpower": 44,
+      "cardsPerAction": 3, "attackDiceCount": 2, "attackFaces": [3, 4, 4, 5, 5, 6]
+    },
+    {
+      "id": "chapter-3-hard", "chapter": 3, "tier": "Hard", "manpower": 54,
+      "cardsPerAction": 2, "attackDiceCount": 2, "attackFaces": [4, 4, 5, 5, 6, 6]
+    },
+    {
+      "id": "chapter-3-elite", "chapter": 3, "tier": "Elite", "manpower": 70,
+      "cardsPerAction": 2, "attackDiceCount": 2, "attackFaces": [4, 5, 5, 6, 6, 7]
+    },
+    {
+      "id": "chapter-3-boss", "chapter": 3, "tier": "Boss", "manpower": 100,
+      "cardsPerAction": 2, "attackDiceCount": 2, "attackFaces": [4, 5, 5, 6, 6, 7]
+    }
+  ]
+}

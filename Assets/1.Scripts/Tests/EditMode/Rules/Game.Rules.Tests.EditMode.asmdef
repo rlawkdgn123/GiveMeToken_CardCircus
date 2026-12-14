@@ -1,0 +1,7 @@
+{
+  "name": "Game.Rules.Tests.EditMode",
+  "rootNamespace": "Game.Rules.Tests",
+  "references": ["Game.App", "Game.Core", "Game.Data"],
+  "includePlatforms": ["Editor"],
+  "optionalUnityReferences": ["TestAssemblies"]
+}
