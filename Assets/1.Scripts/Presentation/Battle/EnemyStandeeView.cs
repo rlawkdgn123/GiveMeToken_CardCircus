@@ -87,7 +87,7 @@ namespace Game.Presentation.Battle
             var tag = ArtResolver.CreateSlot(transform, ArtSlotKeys.EnemyNameTag, catalog, new Vector3(0f, height + 0.75f, 0.1f));
             tag.transform.localScale = new Vector3(2.2f, 0.5f, 1f);
             tag.transform.rotation = Quaternion.Euler(pitch, 0f, 0f);
-            var name = UiText.Get("enemy." + enemy.Id + ".name", enemy.Id);
+            var name = EnemyText.Name(enemy);
             var label = PrimitiveFactory.Text(tag.transform, "Name", name, 0.22f * 10f, ArtPalette.Ink, new Vector3(0f, 0f, -0.01f), true);
             label.transform.localScale = new Vector3(1f / 2.2f, 1f / 0.5f, 1f); // 슬롯 scale 보정
             label.textWrappingMode = TextWrappingModes.NoWrap;
