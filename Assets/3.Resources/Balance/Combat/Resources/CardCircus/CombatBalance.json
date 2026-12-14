@@ -19,12 +19,12 @@
   "generalBattleOrder": ["Easy", "Easy", "Medium", "Medium", "Hard"],
   "enemies": [
     {
-      "id": "chapter-1-easy", "chapter": 1, "tier": "Easy", "manpower": 12,
-      "cardsPerAction": 3, "attackDiceCount": 1, "attackFaces": [1, 1, 2, 2, 3, 3]
+      "id": "chapter-1-easy", "chapter": 1, "tier": "Easy", "manpower": 14,
+      "cardsPerAction": 3, "attackDiceCount": 1, "attackFaces": [2, 2, 3, 3, 4, 4]
     },
     {
-      "id": "chapter-1-medium", "chapter": 1, "tier": "Medium", "manpower": 15,
-      "cardsPerAction": 3, "attackDiceCount": 1, "attackFaces": [2, 2, 3, 3, 4, 4]
+      "id": "chapter-1-medium", "chapter": 1, "tier": "Medium", "manpower": 17,
+      "cardsPerAction": 3, "attackDiceCount": 1, "attackFaces": [2, 3, 3, 4, 4, 5]
     },
     {
       "id": "chapter-1-hard", "chapter": 1, "tier": "Hard", "manpower": 18,
