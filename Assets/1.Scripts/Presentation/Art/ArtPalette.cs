@@ -1,3 +1,4 @@
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace Game.Presentation.Art
@@ -6,6 +7,7 @@ namespace Game.Presentation.Art
     /// 임시 아트 팔레트(ART_BIBLE §3.1). 색은 모두 여기 한 곳에서만 정한다.
     /// 값을 바꿀 때는 ART_BIBLE 표와 같이 고친다.
     /// </summary>
+    [NoAutoStaticsCleanup]
     public static class ArtPalette
     {
         public static readonly Color32 Void = new Color32(0x12, 0x0B, 0x0C, 0xFF);
@@ -21,6 +23,8 @@ namespace Game.Presentation.Art
         public static readonly Color32 Ink = new Color32(0x1B, 0x12, 0x10, 0xFF);
         public static readonly Color32 Blood = new Color32(0x8E, 0x1F, 0x1F, 0xFF);
         public static readonly Color32 Candle = new Color32(0xF2, 0xA3, 0x3C, 0xFF);
+        /// <summary>밝은 바탕 위에서 읽히는 어두운 호박색. 주사위 최댓값 숫자 등 Bone 바탕 위 강조에 쓴다(Candle은 어두운 바탕용).</summary>
+        public static readonly Color32 CandleDeep = new Color32(0xB3, 0x59, 0x0E, 0xFF);
 
         /// <summary>노드 종류 색(§3.1): 일반 전투 Mustard, 이벤트 Teal, 엘리트 Stripe, 보스 Blood.</summary>
         public static Color32 ForNodeKind(NodeKind kind)

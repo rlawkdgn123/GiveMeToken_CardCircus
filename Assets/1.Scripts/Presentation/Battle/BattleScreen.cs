@@ -1,0 +1,358 @@
+using System.Collections.Generic;
+using Game.Core.Combat;
+using Game.Presentation.Art;
+using Game.Presentation.Common;
+using UnityEngine;
+
+namespace Game.Presentation.Battle
+{
+    /// <summary>
+    /// 전투 화면 진입점(A-8): 빈 씬 루트에 이 컴포넌트 하나만 두면 테이블·조명·배경·카메라를 코드로 만든다.
+    /// 규칙은 계산하지 않는다. 이 단계(P1)는 빈 테이블 정적 배치까지이고, 카드·주사위·적·연결은 P2~P5에서 추가한다.
+    /// </summary>
+    public sealed class BattleScreen : MonoBehaviour
+    {
+        [SerializeField] private ArtSlotCatalog catalog;
+        [SerializeField] private Camera targetCamera;
+        [Tooltip("P5(전투 연결) 전까지 손패 배치를 확인하기 위한 샘플 카드를 보인다.")]
+        [SerializeField] private bool showSampleHand = true;
+
+        private Transform tableRoot;
+        private Transform vignette;
+        private Camera cam;
+        private HandView hand;
+        private PileView drawPile;
+        private PileView discardPile;
+        private DiceRowView playerDice;
+        private DiceRowView opponentDice;
+        private EnemyStandeeView enemyStandee;
+        private EnemyInfoBoardView enemyInfo;
+        private Coroutine sampleRoll;
+
+        public Transform TableRoot => tableRoot;
+        public ArtSlotCatalog Catalog => catalog;
+        public HandView Hand => hand;
+        public PileView DrawPile => drawPile;
+        public PileView DiscardPile => discardPile;
+        public DiceRowView PlayerDice => playerDice;
+        public DiceRowView OpponentDice => opponentDice;
+        public EnemyStandeeView EnemyStandee => enemyStandee;
+        public EnemyInfoBoardView EnemyInfo => enemyInfo;
+
+        private void Awake()
+        {
+            MaterialLibrary.Configure(catalog);
+            BattleTableArt.RegisterAll();
+            BattleCardArt.RegisterAll();
+            BattleDiceArt.RegisterAll();
+            BattleEnemyArt.RegisterAll();
+            cam = targetCamera != null ? targetCamera : Camera.main;
+            if (cam == null)
+            {
+                var camObject = new GameObject("Main Camera") { tag = "MainCamera" };
+                cam = camObject.AddComponent<Camera>();
+            }
+
+            BuildTable();
+            BuildLights();
+            BuildBackdrop();
+            SetupCamera();
+            BuildHandAndPiles();
+            BuildDice();
+            BuildEnemy();
+        }
+
+        private void LateUpdate()
+        {
+            FitVignette();
+            UpdateSampleInput();
+            UpdateSampleEnemyInput();
+        }
+
+        private void SetupCamera()
+        {
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = ArtPalette.Void;
+            cam.nearClipPlane = 0.3f;
+            cam.farClipPlane = 80f;
+            BattleLayout.Pose.ApplyTo(cam);
+
+            var slot = ArtResolver.CreateSlot(cam.transform, ArtSlotKeys.FrameVignette, catalog);
+            slot.name = "Slot[Frame.Vignette]";
+            vignette = slot.transform;
+            FitVignette();
+        }
+
+        /// <summary>비네트 쿼드가 카메라 시야를 정확히 덮도록 크기를 맞춘다(비율이 바뀌어도 유지).</summary>
+        private void FitVignette()
+        {
+            if (vignette == null || cam == null) return;
+            const float distance = 1f;
+            var height = 2f * distance * Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad);
+            vignette.localPosition = new Vector3(0f, 0f, distance);
+            vignette.localRotation = Quaternion.identity;
+            vignette.localScale = new Vector3(height * cam.aspect * 1.02f, height * 1.02f, 1f);
+        }
+
+        private void BuildTable()
+        {
+            tableRoot = PrimitiveFactory.Empty(transform, "Table").transform;
+
+            var cloth = ArtResolver.CreateSlot(tableRoot, ArtSlotKeys.TableCloth, catalog);
+            cloth.transform.localScale = new Vector3(BattleLayout.TableWidth, 1f, BattleLayout.TableDepth);
+
+            var w = BattleLayout.TableWidth;
+            var d = BattleLayout.TableDepth;
+            var t = BattleLayout.RailThickness;
+            var h = BattleLayout.RailHeight;
+            // 레일은 천 가장자리 바깥에 둔다. 윗면이 천보다 살짝 위(h/2)에 오게 한다.
+            AddRail("Rail.Far", new Vector3(0f, h * 0.5f - 0.02f, d * 0.5f + t * 0.5f), new Vector3(w + t * 2f, h, t));
+            AddRail("Rail.Near", new Vector3(0f, h * 0.5f - 0.02f, -d * 0.5f - t * 0.5f), new Vector3(w + t * 2f, h, t));
+            AddRail("Rail.Left", new Vector3(-w * 0.5f - t * 0.5f, h * 0.5f - 0.02f, 0f), new Vector3(t, h, d));
+            AddRail("Rail.Right", new Vector3(w * 0.5f + t * 0.5f, h * 0.5f - 0.02f, 0f), new Vector3(t, h, d));
+
+            var cornerX = w * 0.5f + t * 0.5f;
+            var cornerZ = d * 0.5f + t * 0.5f;
+            AddCorner("Corner.FL", new Vector3(-cornerX, h + 0.12f, cornerZ));
+            AddCorner("Corner.FR", new Vector3(cornerX, h + 0.12f, cornerZ));
+            AddCorner("Corner.NL", new Vector3(-cornerX, h + 0.12f, -cornerZ));
+            AddCorner("Corner.NR", new Vector3(cornerX, h + 0.12f, -cornerZ));
+
+            BuildZoneOutlines();
+        }
+
+        private void AddRail(string name, Vector3 position, Vector3 size)
+        {
+            var slot = ArtResolver.CreateSlot(tableRoot, ArtSlotKeys.TableRail, catalog, position);
+            slot.name = $"Slot[{name}]";
+            slot.transform.localScale = size;
+        }
+
+        private void AddCorner(string name, Vector3 position)
+        {
+            var slot = ArtResolver.CreateSlot(tableRoot, ArtSlotKeys.TableCorner, catalog, position);
+            slot.name = $"Slot[{name}]";
+            slot.transform.localScale = Vector3.one * 0.3f;
+        }
+
+        /// <summary>구역 경계선: Mustard 가는 선(알파 약 35 %). 천 위 0.01 높이에 얇은 쿼드 4개로 만든다.</summary>
+        private void BuildZoneOutlines()
+        {
+            var outlines = PrimitiveFactory.Empty(tableRoot, "ZoneOutlines");
+            var material = MaterialLibrary.Unlit(ArtPalette.WithAlpha(ArtPalette.Mustard, 0.35f), transparent: true);
+            const float line = 0.04f;
+            foreach (var zone in BattleLayout.OutlinedZones)
+            {
+                var cx = zone.Center.x;
+                var cz = zone.Center.y;
+                var hw = zone.Size.x * 0.5f;
+                var hd = zone.Size.y * 0.5f;
+                PrimitiveFactory.Quad(outlines.transform, zone.Name + ".N", new Vector2(zone.Size.x, line), material,
+                    new Vector3(cx, 0.01f, cz + hd), facingUp: true);
+                PrimitiveFactory.Quad(outlines.transform, zone.Name + ".S", new Vector2(zone.Size.x, line), material,
+                    new Vector3(cx, 0.01f, cz - hd), facingUp: true);
+                PrimitiveFactory.Quad(outlines.transform, zone.Name + ".W", new Vector2(line, zone.Size.y), material,
+                    new Vector3(cx - hw, 0.01f, cz), facingUp: true);
+                PrimitiveFactory.Quad(outlines.transform, zone.Name + ".E", new Vector2(line, zone.Size.y), material,
+                    new Vector3(cx + hw, 0.01f, cz), facingUp: true);
+            }
+        }
+
+        /// <summary>
+        /// 주광 = 테이블 위로 떨어지는 따뜻한 스포트라이트 한 줄기, 보조 = 모서리 점광 2개(ART_BIBLE §4).
+        /// 강도는 URP 기준 처음 값이며 캡처를 보고 조정한다.
+        /// </summary>
+        private void BuildLights()
+        {
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+            RenderSettings.ambientLight = new Color(0.17f, 0.12f, 0.11f);
+            RenderSettings.skybox = null;
+            RenderSettings.reflectionIntensity = 0f; // 기본 하늘 반사로 푸르게 번지는 것을 막는다
+
+            var lights = PrimitiveFactory.Empty(transform, "Lights");
+
+            var spot = new GameObject("Spotlight");
+            spot.transform.SetParent(lights.transform, false);
+            spot.transform.position = new Vector3(0f, 11f, -3.5f);
+            spot.transform.LookAt(new Vector3(0f, 0f, 0.4f));
+            var spotLight = spot.AddComponent<Light>();
+            spotLight.type = LightType.Spot;
+            spotLight.color = new Color32(0xFF, 0xD9, 0xA8, 0xFF);
+            spotLight.intensity = 150f;
+            spotLight.range = 30f;
+            spotLight.spotAngle = 75f;
+            spotLight.innerSpotAngle = 40f;
+            spotLight.shadows = LightShadows.Soft;
+
+            AddPointLight(lights.transform, "Bulb.FL", new Vector3(-8.3f, 1.2f, 4.7f), 8f);
+            AddPointLight(lights.transform, "Bulb.FR", new Vector3(8.3f, 1.2f, 4.7f), 8f);
+        }
+
+        private static void AddPointLight(Transform parent, string name, Vector3 position, float intensity)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.position = position;
+            var light = go.AddComponent<Light>();
+            light.type = LightType.Point;
+            light.color = ArtPalette.Candle;
+            light.intensity = intensity;
+            light.range = 6f;
+            light.shadows = LightShadows.None;
+        }
+
+        /// <summary>천막 뒷벽과 바닥. 테이블 밖은 빛이 거의 닿지 않는 어둠이다.</summary>
+        private void BuildBackdrop()
+        {
+            var backdrop = PrimitiveFactory.Empty(transform, "Backdrop");
+
+            var tent = ArtResolver.CreateSlot(backdrop.transform, ArtSlotKeys.BackdropTent, catalog,
+                new Vector3(0f, 7f, 10f));
+            tent.transform.localScale = new Vector3(44f, 22f, 1f);
+
+            // 바닥: 아주 어두운 평면(테이블 아래). 천막 안쪽 바닥 느낌.
+            PrimitiveFactory.Quad(backdrop.transform, "Floor", new Vector2(60f, 40f),
+                MaterialLibrary.Lit(ArtPalette.Void, 0.05f), new Vector3(0f, -0.6f, 0f), facingUp: true);
+
+            AddFlag(backdrop.transform, new Vector3(-11f, 6f, 9.5f));
+            AddFlag(backdrop.transform, new Vector3(11f, 6f, 9.5f));
+        }
+
+        /// <summary>적 스탠디와 정보 간판(P4). 실제 적은 전투 연결(P5)에서 BattleState.Enemy로 만든다.</summary>
+        public void ShowEnemy(EnemyDefinition enemy)
+        {
+            if (enemyStandee != null) Destroy(enemyStandee.gameObject);
+            if (enemyInfo != null) Destroy(enemyInfo.gameObject);
+
+            var spot = BattleLayout.OnTable(BattleLayout.EnemyStandeeSpot);
+            enemyStandee = EnemyStandeeView.Create(transform, catalog, enemy, spot, CameraPose.BattlePitch);
+            var infoSpot = BattleLayout.OnTable(BattleLayout.EnemyInfoBoardSpot, 1.6f);
+            enemyInfo = EnemyInfoBoardView.Create(transform, catalog, enemy, infoSpot, CameraPose.BattlePitch);
+        }
+
+        private void BuildEnemy()
+        {
+            if (showSampleHand) ShowEnemy(SampleEnemy());
+        }
+
+        /// <summary>확인용 샘플 적(규칙 데이터 아님). 보스 등급으로 크기·장식을 확인한다. H=피격, A=공격, K=처치 키로 반응을 본다.</summary>
+        private static EnemyDefinition SampleEnemy() =>
+            new EnemyDefinition("sample.elite", 1, EnemyTier.Elite, 36, 2, 2, new[] { 2, 3, 3, 4, 4, 5 });
+
+        private void UpdateSampleEnemyInput()
+        {
+            if (!showSampleHand || enemyStandee == null) return;
+            var keyboard = UnityEngine.InputSystem.Keyboard.current;
+            if (keyboard == null) return;
+            if (keyboard.hKey.wasPressedThisFrame) StartCoroutine(enemyStandee.PlayHit());
+            if (keyboard.aKey.wasPressedThisFrame) StartCoroutine(enemyStandee.PlayAttack());
+            if (keyboard.kKey.wasPressedThisFrame) StartCoroutine(enemyStandee.PlayKnockOut());
+        }
+
+        /// <summary>내 주사위 4개 줄과 상대 주사위 줄(P3). 번호 1~4는 고정 순서다.</summary>
+        private void BuildDice()
+        {
+            var playerCenter = BattleLayout.OnTable(BattleLayout.PlayerDiceZone.Center);
+            playerDice = DiceRowView.Create(transform, catalog, "PlayerDice", playerCenter, 4, 2.0f, true);
+            var opponentCenter = BattleLayout.OnTable(BattleLayout.OpponentDiceZone.Center);
+            opponentDice = DiceRowView.Create(transform, catalog, "OpponentDice", opponentCenter, 3, 2.0f, false);
+
+            if (showSampleHand) ShowSampleDice();
+        }
+
+        /// <summary>
+        /// 확인용 샘플 주사위(규칙 데이터 아님): 0, 보통, 3자리, 4자리 값으로 표시 규칙을 확인한다. 스페이스 키로 굴림 연출을 확인한다.
+        /// </summary>
+        private readonly int[][] SampleFaces =
+        {
+            new[] { 0, 1, 2, 3, 4, 5 },
+            new[] { 1, 2, 3, 4, 5, 12 },
+            new[] { 0, 0, 5, 6, 7, 100 },
+            new[] { 2, 3, 4, 5, 6, 1234 },
+        };
+
+        private void ShowSampleDice()
+        {
+            for (var i = 0; i < SampleFaces.Length; i++)
+            {
+                var faces = SampleFaceList(i);
+                playerDice.SetFaces(i, faces);
+                playerDice.ShowValue(i, i == 0 ? faces[0] : faces[5]);
+            }
+
+            var enemyFaces = new List<System.Numerics.BigInteger>();
+            foreach (var face in new[] { 2, 3, 3, 4, 4, 5 }) enemyFaces.Add(face);
+            for (var i = 0; i < opponentDice.Count; i++) opponentDice.SetFaces(i, enemyFaces);
+            opponentDice.ShowUnknown();
+        }
+
+        private List<System.Numerics.BigInteger> SampleFaceList(int die)
+        {
+            var list = new List<System.Numerics.BigInteger>();
+            foreach (var face in SampleFaces[die]) list.Add(face);
+            return list;
+        }
+
+        private void UpdateSampleInput()
+        {
+            if (!showSampleHand || sampleRoll != null) return;
+            var keyboard = UnityEngine.InputSystem.Keyboard.current;
+            if (keyboard == null || !keyboard.spaceKey.wasPressedThisFrame) return;
+            sampleRoll = StartCoroutine(PlaySampleRoll());
+        }
+
+        private System.Collections.IEnumerator PlaySampleRoll()
+        {
+            var rolled = new List<System.Numerics.BigInteger>();
+            for (var i = 0; i < SampleFaces.Length; i++)
+            {
+                var faces = SampleFaces[i];
+                rolled.Add(faces[Random.Range(0, faces.Length)]);
+            }
+
+            yield return playerDice.PlayCardRolls(rolled, rolled, null);
+            sampleRoll = null;
+        }
+
+        /// <summary>손패 줄과 드로우·버림 더미를 만든다(P2). 손패는 화면과 평행하게 세워 두고 더미는 테이블에 눕힌다.</summary>
+        private void BuildHandAndPiles()
+        {
+            var handPosition = new Vector3(BattleLayout.HandZone.Center.x, 0.6f, -3.7f);
+            hand = HandView.Create(transform, cam, catalog, new DefaultCardTextSource(), handPosition, CameraPose.BattlePitch);
+
+            drawPile = PileView.Create(transform, ArtSlotKeys.TableDeckDraw, catalog,
+                BattleLayout.OnTable(BattleLayout.DrawPileSpot), CameraPose.BattlePitch);
+            discardPile = PileView.Create(transform, ArtSlotKeys.TableDeckDiscard, catalog,
+                BattleLayout.OnTable(BattleLayout.DiscardPileSpot), CameraPose.BattlePitch);
+
+            if (showSampleHand) ShowSampleHand();
+        }
+
+        /// <summary>
+        /// 확인용 샘플(규칙 데이터 아님): 카드 4장과 더미 장수. 실제 전투 연결(P5)에서는 BattleState의 Hand·DrawCount·DiscardPile로 대체한다.
+        /// </summary>
+        private void ShowSampleHand()
+        {
+            var entries = new List<HandEntry>
+            {
+                new HandEntry(Sample("N1", "홀수 연결", 3, new[] { 2 }, 1, 1)),
+                new HandEntry(Sample("N7", "합 절반", 3, new[] { 1, 2, 3, 4 }, 1, 2)),
+                new HandEntry(Sample("S1", "전체 증폭", 4, new[] { 1, 2, 3, 4 }, 3, 5)),
+                new HandEntry(Sample("N5", "첫째 증폭", 3, new[] { 1 }, 1, 1)),
+            };
+            hand.SetCards(entries);
+            hand.SetFatalWarning(2, true);
+            drawPile.SetCount(8);
+            discardPile.SetCount(3);
+        }
+
+        private static CardDefinition Sample(string id, string name, int cost, int[] dice, int numerator, int denominator) =>
+            new CardDefinition(id, cost, null, null, null, new CardDamageDefinition(dice, new System.Numerics.BigInteger(numerator), new System.Numerics.BigInteger(denominator)), name);
+
+        private void AddFlag(Transform parent, Vector3 position)
+        {
+            var slot = ArtResolver.CreateSlot(parent, ArtSlotKeys.BackdropFlag, catalog, position);
+            slot.transform.localScale = new Vector3(1.6f, 6f, 1f);
+        }
+    }
+}

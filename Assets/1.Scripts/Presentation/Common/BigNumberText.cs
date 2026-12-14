@@ -18,7 +18,7 @@ namespace Game.Presentation.Common
         /// <summary>마지막으로 표시한 값이 읽기 어려운 크기인지(보조 표시 필요 신호).</summary>
         public bool NeedsAssistiveDisplay { get; private set; }
 
-        /// <summary>faceHeight: 글자가 놓일 면의 높이(글꼴 크기와 같은 단위).</summary>
+        /// <summary>faceHeight: 글자가 놓일 면의 높이를 TMP 글꼴 크기 단위로(월드 단위 높이 × 10, 월드 텍스트 기준).</summary>
         public void Show(BigInteger value, float faceHeight, Color color, bool bold = true)
         {
             var text = BigNumberFormat.ToText(value);

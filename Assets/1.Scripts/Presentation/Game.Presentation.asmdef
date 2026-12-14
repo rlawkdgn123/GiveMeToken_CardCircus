@@ -1,5 +1,12 @@
 {
   "name": "Game.Presentation",
   "rootNamespace": "Game.Presentation",
-  "references": ["Game.App", "Game.Core", "Game.Data", "Unity.TextMeshPro"]
+  "references": ["Game.App", "Game.Core", "Game.Data", "Unity.TextMeshPro", "Unity.InputSystem"],
+  "versionDefines": [
+    {
+      "name": "com.unity.inputsystem",
+      "expression": "1.0.0",
+      "define": "GAME_PRESENTATION_INPUTSYSTEM"
+    }
+  ]
 }

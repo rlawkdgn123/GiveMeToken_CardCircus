@@ -1,3 +1,4 @@
+using Unity.Scripting.LifecycleManagement;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -8,12 +9,26 @@ namespace Game.Presentation.Art
     /// 광택은 낮게(smoothness ≤ 0.3), 금속 장식만 0.5까지(ART_BIBLE §4).
     /// 주의: Shader.Find는 빌드에서 셰이더가 제거될 수 있으므로 URP 셰이더를 Always Included Shaders에 넣어야 한다(프로그래밍 확인 항목).
     /// </summary>
+    [NoAutoStaticsCleanup]
     public static class MaterialLibrary
     {
         private const string LitShader = "Universal Render Pipeline/Lit";
         private const string UnlitShader = "Universal Render Pipeline/Unlit";
 
         private static readonly Dictionary<string, Material> Cache = new Dictionary<string, Material>();
+        private static Shader configuredLit;
+        private static Shader configuredUnlit;
+
+        /// <summary>
+        /// 카탈로그에 직접 참조로 걸린 셰이더를 쓰도록 한다(플레이어 빌드 스트리핑 방지).
+        /// 참조가 없으면 Shader.Find로 대신한다(에디터에서는 동작). 화면 진입점이 시작할 때 한 번 부른다.
+        /// </summary>
+        public static void Configure(ArtSlotCatalog catalog)
+        {
+            if (catalog == null) return;
+            configuredLit = catalog.LitShader != null ? catalog.LitShader : configuredLit;
+            configuredUnlit = catalog.UnlitShader != null ? catalog.UnlitShader : configuredUnlit;
+        }
 
         public static Material Lit(Color32 color, float smoothness = 0.2f, Texture mainTexture = null, bool transparent = false) =>
             Get("lit", LitShader, color, smoothness, mainTexture, transparent);
@@ -40,7 +55,8 @@ namespace Game.Presentation.Art
                       $"{(texture != null ? texture.GetEntityId().ToString() : "0")}:{transparent}";
             if (Cache.TryGetValue(key, out var existing) && existing != null) return existing;
 
-            var shader = Shader.Find(shaderName) ?? Shader.Find("Sprites/Default");
+            var configured = shaderName == LitShader ? configuredLit : configuredUnlit;
+            var shader = configured != null ? configured : (Shader.Find(shaderName) ?? Shader.Find("Sprites/Default"));
             var material = new Material(shader) { name = key, hideFlags = HideFlags.HideAndDontSave };
             var c = (Color)color;
             if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", c);

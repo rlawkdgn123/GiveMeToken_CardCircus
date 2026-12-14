@@ -1,3 +1,4 @@
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace Game.Presentation.Art
@@ -6,6 +7,7 @@ namespace Game.Presentation.Art
     /// 절차적 텍스처 생성(단색·그라디언트·노이즈·비네트). 같은 인자는 같은 결과(결정적)이며 생성물은 캐시한다.
     /// 텍스처는 에디터에 저장되지 않는 런타임 객체다.
     /// </summary>
+    [NoAutoStaticsCleanup]
     public static class ProceduralTextures
     {
         private static readonly System.Collections.Generic.Dictionary<string, Texture2D> Cache =

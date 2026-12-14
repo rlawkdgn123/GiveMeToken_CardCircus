@@ -1,3 +1,4 @@
+using Unity.Scripting.LifecycleManagement;
 using System.Collections.Generic;
 
 namespace Game.Presentation.Art
@@ -6,6 +7,7 @@ namespace Game.Presentation.Art
     /// 그림 슬롯 키 목록(ART_BIBLE §8, A-1 합의). 점 표기, 각 구간 PascalCase, 대소문자 구분.
     /// 새 슬롯은 여기에 상수를 추가하고 ART_BIBLE §8 표도 같이 고친다.
     /// </summary>
+    [NoAutoStaticsCleanup]
     public static class ArtSlotKeys
     {
         // 8.1 테이블·배경
@@ -73,6 +75,8 @@ namespace Game.Presentation.Art
         public const string UiIconHealth = "Ui.Icon.Health";
         public const string UiArrowUp = "Ui.Arrow.Up";
         public const string UiArrowDown = "Ui.Arrow.Down";
+        public const string UiIconWarning = "Ui.Icon.Warning";
+        public const string UiWarningConfirm = "Ui.Warning.Confirm";
         public const string UiTitle = "Ui.Title";
         public const string UiFontBase = "Ui.Font.Base";
         public const string UiFontDisplay = "Ui.Font.Display";
@@ -88,7 +92,7 @@ namespace Game.Presentation.Art
             ShopCanopy, ShopShelf, ShopItemCard, ShopCardItem, ShopRowSign, ShopPriceTag, ShopGradeMark,
             ShopRerollLever, ShopExitSign,
             EventScroll, EventOptionCard, EventRewardIcon, RewardBanner, RewardInnovation, RewardInnovationBadge,
-            UiPanel, UiButton, UiIconHealth, UiArrowUp, UiArrowDown, UiTitle, UiFontBase, UiFontDisplay
+            UiPanel, UiButton, UiIconHealth, UiArrowUp, UiArrowDown, UiIconWarning, UiWarningConfirm, UiTitle, UiFontBase, UiFontDisplay
         };
 
         public static bool IsKnown(string key)

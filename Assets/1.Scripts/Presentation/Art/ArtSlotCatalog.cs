@@ -22,7 +22,15 @@ namespace Game.Presentation.Art
 
         [SerializeField] private List<Entry> entries = new List<Entry>();
 
+        [Header("임시 아트 셰이더 (플레이어 빌드 스트리핑 방지)")]
+        [Tooltip("Universal Render Pipeline/Lit. 에셋에 직접 참조를 걸어 두면 빌드에 포함된다.")]
+        [SerializeField] private Shader litShader;
+        [Tooltip("Universal Render Pipeline/Unlit.")]
+        [SerializeField] private Shader unlitShader;
+
         public IReadOnlyList<Entry> Entries => entries;
+        public Shader LitShader => litShader;
+        public Shader UnlitShader => unlitShader;
 
         /// <summary>키 조회. 대소문자를 구분한다. 프리팹과 스프라이트가 모두 비어 있으면 등록되지 않은 것으로 본다.</summary>
         public bool TryGet(string key, out Entry entry)

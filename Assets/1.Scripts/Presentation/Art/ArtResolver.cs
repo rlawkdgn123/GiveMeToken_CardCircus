@@ -1,3 +1,4 @@
+using Unity.Scripting.LifecycleManagement;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -9,6 +10,7 @@ namespace Game.Presentation.Art
     /// 우선순위: ① 카탈로그에 등록된 실제 그림 → ② 코드 생성 임시 아트(PlaceholderArt에 등록된 생성기) → ③ 누락 표시 상자.
     /// 실제 그림으로 바꾸는 일은 카탈로그에 항목을 넣는 것으로 끝나며 이 코드는 바뀌지 않는다.
     /// </summary>
+    [NoAutoStaticsCleanup]
     public static class ArtResolver
     {
         private static readonly Dictionary<string, Func<ArtSlot, GameObject>> Builders =
@@ -25,6 +27,12 @@ namespace Game.Presentation.Art
             if (!ArtSlotKeys.IsKnown(key)) throw new ArgumentException($"정의되지 않은 슬롯 키 '{key}'.", nameof(key));
             if (Builders.ContainsKey(key)) throw new InvalidOperationException($"슬롯 '{key}'의 임시 생성기가 이미 등록되어 있다.");
             Builders.Add(key, builder);
+        }
+
+        /// <summary>이미 등록된 키는 건너뛰고 없을 때만 등록한다(화면 진입점이 여러 번 불려도 안전).</summary>
+        public static void RegisterPlaceholderIfAbsent(string key, Func<ArtSlot, GameObject> builder)
+        {
+            if (!Builders.ContainsKey(key)) RegisterPlaceholder(key, builder);
         }
 
         public static bool HasPlaceholder(string key) => Builders.ContainsKey(key);
@@ -88,7 +96,7 @@ namespace Game.Presentation.Art
             var root = PrimitiveFactory.Empty(slot.transform, "Missing");
             PrimitiveFactory.Quad(root.transform, "Box", new Vector2(1f, 1f),
                 MaterialLibrary.Unlit(new Color32(0xC0, 0x20, 0xC0, 0xFF)));
-            PrimitiveFactory.Text(root.transform, "Label", slot.Key, 0.2f, Color.white, new Vector3(0f, 0f, -0.01f), true);
+            PrimitiveFactory.Text(root.transform, "Label", slot.Key, 2f, Color.white, new Vector3(0f, 0f, -0.01f), true);
             return root;
         }
     }

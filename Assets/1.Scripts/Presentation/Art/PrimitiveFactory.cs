@@ -63,7 +63,7 @@ namespace Game.Presentation.Art
 
         /// <summary>
         /// 월드 공간 텍스트(TextMeshPro). fontSize는 월드 단위 기준 글자 높이가 아니라 TMP 글꼴 크기이므로
-        /// 보통 0.1~1 정도의 작은 값을 쓴다. 글꼴은 TMP 기본(Noto Sans KR)을 따른다.
+        /// TMP 월드 텍스트는 글자 높이가 대략 fontSize × 0.1 월드 단위이므로 원하는 높이 × 10을 넘긴다. 글꼴은 TMP 기본(Noto Sans KR)을 따른다.
         /// </summary>
         public static TextMeshPro Text(Transform parent, string name, string text, float fontSize, Color color,
             Vector3 localPosition = default, bool bold = false, TextAlignmentOptions alignment = TextAlignmentOptions.Center)
