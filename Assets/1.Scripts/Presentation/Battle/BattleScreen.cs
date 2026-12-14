@@ -1,5 +1,7 @@
 using System.Collections.Generic;
+using System.Linq;
 using Game.Core.Combat;
+using Game.Data.Simulation;
 using Game.Presentation.Art;
 using Game.Presentation.Common;
 using UnityEngine;
@@ -317,7 +319,7 @@ namespace Game.Presentation.Battle
         /// <summary>손패 줄과 드로우·버림 더미를 만든다(P2). 손패는 화면과 평행하게 세워 두고 더미는 테이블에 눕힌다.</summary>
         private void BuildHandAndPiles()
         {
-            var handPosition = new Vector3(BattleLayout.HandZone.Center.x, 0.6f, -3.7f);
+            var handPosition = new Vector3(BattleLayout.HandZone.Center.x, 1.15f, -3.9f);
             hand = HandView.Create(transform, cam, catalog, new DefaultCardTextSource(), handPosition, CameraPose.BattlePitch);
 
             drawPile = PileView.Create(transform, ArtSlotKeys.TableDeckDraw, catalog,
@@ -329,25 +331,18 @@ namespace Game.Presentation.Battle
         }
 
         /// <summary>
-        /// 확인용 샘플(규칙 데이터 아님): 카드 4장과 더미 장수. 실제 전투 연결(P5)에서는 BattleState의 Hand·DrawCount·DiscardPile로 대체한다.
+        /// 카드 배치 확인용 손패와 더미 장수. 손패는 실제 카드 데이터에서 고른다.
         /// </summary>
         private void ShowSampleHand()
         {
-            var entries = new List<HandEntry>
-            {
-                new HandEntry(Sample("N1", "홀수 연결", 3, new[] { 2 }, 1, 1)),
-                new HandEntry(Sample("N7", "합 절반", 3, new[] { 1, 2, 3, 4 }, 1, 2)),
-                new HandEntry(Sample("S1", "전체 증폭", 4, new[] { 1, 2, 3, 4 }, 3, 5)),
-                new HandEntry(Sample("N5", "첫째 증폭", 3, new[] { 1 }, 1, 1)),
-            };
+            var cards = SimulationDataLoader.LoadDefault().Settings.Shop.Cards.Products
+                .ToDictionary(product => product.Card.Id, product => product.Card);
+            var entries = new[] { "N1", "N7", "S1", "N5" }.Select(id => new HandEntry(cards[id])).ToArray();
             hand.SetCards(entries);
             hand.SetFatalWarning(2, true);
             drawPile.SetCount(8);
             discardPile.SetCount(3);
         }
-
-        private static CardDefinition Sample(string id, string name, int cost, int[] dice, int numerator, int denominator) =>
-            new CardDefinition(id, cost, null, null, null, new CardDamageDefinition(dice, new System.Numerics.BigInteger(numerator), new System.Numerics.BigInteger(denominator)), name);
 
         private void AddFlag(Transform parent, Vector3 position)
         {

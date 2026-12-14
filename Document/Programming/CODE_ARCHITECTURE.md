@@ -35,6 +35,8 @@ TMP 기본 글꼴과 전역 한글 폴백은 Noto Sans KR Regular SDF다. Bold�
 
 T56 체력 결제는 `HealthPaymentPreview`의 결제 후 체력과 사망 판정을 공유한다. 화면은 `RunProgression`의 상점·교환 조회 값을 표시한다. 결제 후 체력이 0 이하이면 그 값을 보존하고 런은 `Dead`로 전환한다. 결제에 이어지는 카드 지급·주사위 개조·상품 재추첨·교환 보상은 생존 시에 적용한다. 상점 밸런스 시뮬레이션은 독립 예산 정책을 사용한다.
 
+T60 카드 이름과 효과는 UI 표의 `card.{id}.name`, `card.{id}.text`를 읽는다. 기본 카드의 강화 문구 `card.basic.text.bonus`에는 런의 기본 카드 강화값을 넣는다. 이벤트 이름은 `event.{id}.name`에서 읽고, 목표·보상·교환·결과 조각의 숫자는 `EventTextSource`가 챕터별 이벤트 설정과 보상 선택지 수로 채운다.
+
 Editor 메뉴 `CardCircus/Simulate Shop Baseline` 또는 배치 모드의 `-executeMethod Game.Editor.BalanceSimulationMenu.RunBaseline`으로 기본 두 모드와 네 가지 구매 전략을 돌릴 수 있다. `BalanceSimulation.Run`은 시드, 구매·리롤 기록, 방문별 지출·체력·주사위 상태와 최종 분포를 반환한다.
 
 Editor 메뉴 `CardCircus/Run Combat Balance Benchmark` 또는 배치 모드의 `-executeMethod Game.Editor.CombatBenchmarkMenu.Run`은 상점 경로별 덱·주사위 스냅샷을 만들고 실제 `BattleState` 전투를 반복 실행한다. 시작 체력·레버리지·적 수치는 전투 설정을 읽는다. [실험 조건과 전체 결과](COMBAT_BALANCE_REPORT.md)

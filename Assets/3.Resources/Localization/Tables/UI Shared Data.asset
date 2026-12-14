@@ -19,6 +19,174 @@ MonoBehaviour:
     m_Key: game.title
     m_Metadata:
       m_Items: []
+  - m_Id: 228312319254528
+    m_Key: card.basic.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 228312369586176
+    m_Key: card.basic.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 228312369586177
+    m_Key: card.N1.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 228312373780480
+    m_Key: card.N1.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 228312373780481
+    m_Key: card.N2.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 228312373780482
+    m_Key: card.N2.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 228312373780483
+    m_Key: card.N3.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 228312373780484
+    m_Key: card.N3.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 228312373780485
+    m_Key: card.N4.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 228312373780486
+    m_Key: card.N4.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 228312373780487
+    m_Key: card.N5.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 228312373780488
+    m_Key: card.N5.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 228312373780489
+    m_Key: card.N6.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 228312373780490
+    m_Key: card.N6.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 228312373780491
+    m_Key: card.N7.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 228312373780492
+    m_Key: card.N7.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 228312373780493
+    m_Key: card.S1.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 228312373780494
+    m_Key: card.S1.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 228312373780495
+    m_Key: card.S2.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 228312373780496
+    m_Key: card.S2.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 228312373780497
+    m_Key: card.S3.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 228312373780498
+    m_Key: card.S3.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 228312373780499
+    m_Key: card.basic.text.bonus
+    m_Metadata:
+      m_Items: []
+  - m_Id: 228312373780500
+    m_Key: event.E1.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 228312373780501
+    m_Key: event.E2.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 228312373780502
+    m_Key: event.E3.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 228312373780503
+    m_Key: event.E4.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 228312373780504
+    m_Key: event.E5.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 228312373780505
+    m_Key: event.E6.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 228312373780506
+    m_Key: event.goal.cards
+    m_Metadata:
+      m_Items: []
+  - m_Id: 228312373780507
+    m_Key: event.goal.damage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 228312373780508
+    m_Key: event.goal.damage_zero
+    m_Metadata:
+      m_Items: []
+  - m_Id: 228312373780509
+    m_Key: event.goal.overkill
+    m_Metadata:
+      m_Items: []
+  - m_Id: 228312373780510
+    m_Key: event.goal.and
+    m_Metadata:
+      m_Items: []
+  - m_Id: 228312373780511
+    m_Key: event.reward.health
+    m_Metadata:
+      m_Items: []
+  - m_Id: 228312373780512
+    m_Key: event.reward.card
+    m_Metadata:
+      m_Items: []
+  - m_Id: 228312373780513
+    m_Key: event.reward.strong_card
+    m_Metadata:
+      m_Items: []
+  - m_Id: 228312373780514
+    m_Key: event.reward.dice
+    m_Metadata:
+      m_Items: []
+  - m_Id: 228312373780515
+    m_Key: event.trade.cost
+    m_Metadata:
+      m_Items: []
+  - m_Id: 228312373780516
+    m_Key: event.result.win
+    m_Metadata:
+      m_Items: []
+  - m_Id: 228312373780517
+    m_Key: event.result.miss
+    m_Metadata:
+      m_Items: []
+  - m_Id: 228312373780518
+    m_Key: event.result.trade
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

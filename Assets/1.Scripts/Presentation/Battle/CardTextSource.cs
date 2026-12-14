@@ -8,28 +8,33 @@ namespace Game.Presentation.Battle
     /// <summary>카드 문구 공급자. 카드 데이터가 아닌 쪽(문자열 표)에서 문구를 받는 구현으로 바꿔 끼울 수 있다.</summary>
     public interface ICardTextSource
     {
-        string Describe(CardDefinition card);
+        string Describe(CardDefinition card, BigInteger baseCardFaceBonus = default);
     }
 
     /// <summary>
-    /// 카드 문구 = 효과 문장 + 피해 계산식 줄.
-    /// 효과 문장은 규칙 데이터로 조립하지 않고 문자열 표 키 card.{id}.text 로 조회한다(문안은 기획이 한국어·영어로 쓰고
-    /// 프로그래밍이 표에 넣는다). 표에 키가 없으면 효과 문장 줄은 비워 둔다.
-    /// 피해 계산식 줄은 카드의 규칙 값(주사위 번호, 배율)을 그대로 쓴다(화면 숫자 = 실제 계산).
+    /// 카드 문구는 이름과 피해 설명을 포함한 효과를 UI 문자열 표에서 조회한다.
+    /// 효과 문구가 없는 카드의 피해 계산식은 규칙 값에서 표시한다.
     /// </summary>
     public sealed class DefaultCardTextSource : ICardTextSource
     {
-        /// <summary>효과 문장 키. 예: N1 → card.N1.text (키 이름은 프로그래밍과 확정).</summary>
         public static string EffectTextKey(string cardId) => "card." + cardId + ".text";
 
-        public string Describe(CardDefinition card)
+        public static string GetName(CardDefinition card) =>
+            card == null ? string.Empty : UiText.Get($"card.{card.Id}.name", card.Name);
+
+        public string Describe(CardDefinition card, BigInteger baseCardFaceBonus = default)
         {
             if (card == null) return string.Empty;
 
-            var effect = UiText.Get(EffectTextKey(card.Id), string.Empty);
-            var damage = DescribeDamage(card);
-            if (string.IsNullOrEmpty(effect)) return damage;
-            return string.IsNullOrEmpty(damage) ? effect : effect + "\n" + damage;
+            var key = EffectTextKey(card.Id);
+            if (card.Id == "basic" && baseCardFaceBonus > 0)
+            {
+                var text = UiText.Get(key + ".bonus", "1번 주사위의 눈 + {bonus}만큼 피해.");
+                return text.Replace("{bonus}", BigNumberFormat.ToText(baseCardFaceBonus));
+            }
+
+            var effect = UiText.Get(key, string.Empty);
+            return string.IsNullOrEmpty(effect) ? DescribeDamage(card) : effect;
         }
 
         private static string DescribeDamage(CardDefinition card)

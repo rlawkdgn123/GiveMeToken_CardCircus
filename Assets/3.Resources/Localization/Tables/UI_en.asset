@@ -22,6 +22,174 @@ MonoBehaviour:
     m_Localized: Cardice Circus
     m_Metadata:
       m_Items: []
+  - m_Id: 228312319254528
+    m_Localized: Basic
+    m_Metadata:
+      m_Items: []
+  - m_Id: 228312369586176
+    m_Localized: Damage equal to die 1.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 228312369586177
+    m_Localized: Odd Link
+    m_Metadata:
+      m_Items: []
+  - m_Id: 228312373780480
+    m_Localized: "If die 1 is odd, die 2 \xD72. Damage: die 2."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 228312373780481
+    m_Localized: Even Link
+    m_Metadata:
+      m_Items: []
+  - m_Id: 228312373780482
+    m_Localized: "If die 1 is even, die 2 \xD72. Damage: die 2."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 228312373780483
+    m_Localized: Odd Boost
+    m_Metadata:
+      m_Items: []
+  - m_Id: 228312373780484
+    m_Localized: "If die 3 is odd, die 3 \xD72. Damage: die 3."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 228312373780485
+    m_Localized: Even Boost
+    m_Metadata:
+      m_Items: []
+  - m_Id: 228312373780486
+    m_Localized: "If die 4 is even, die 4 \xD72. Damage: die 4."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 228312373780487
+    m_Localized: First Boost
+    m_Metadata:
+      m_Items: []
+  - m_Id: 228312373780488
+    m_Localized: "If die 1 is odd, die 1 \xD72. Damage: die 1."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 228312373780489
+    m_Localized: Second Boost
+    m_Metadata:
+      m_Items: []
+  - m_Id: 228312373780490
+    m_Localized: "If die 2 is even, die 2 \xD72. Damage: die 2."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 228312373780491
+    m_Localized: Half Sum
+    m_Metadata:
+      m_Items: []
+  - m_Id: 228312373780492
+    m_Localized: "Damage: sum of all four dice \xD7 0.5 (rounded down)."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 228312373780493
+    m_Localized: Full Boost
+    m_Metadata:
+      m_Items: []
+  - m_Id: 228312373780494
+    m_Localized: "If die 1 is odd, dice 2, 3 and 4 \xD72. Damage: sum of all four dice \xD7 0.6 (rounded down)."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 228312373780495
+    m_Localized: Dual Link
+    m_Metadata:
+      m_Items: []
+  - m_Id: 228312373780496
+    m_Localized: "If die 1 is odd, die 2 \xD72. If die 3 is even, die 4 \xD72. Damage: (die 2 + die 4) \xD7 0.75 (rounded down)."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 228312373780497
+    m_Localized: Front Two Boost
+    m_Metadata:
+      m_Items: []
+  - m_Id: 228312373780498
+    m_Localized: "If die 1 is odd, die 2 \xD72. Damage: die 1 + die 2."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 228312373780499
+    m_Localized: Damage equal to die 1 + {bonus}.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 228312373780500
+    m_Localized: Event 1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 228312373780501
+    m_Localized: Event 2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 228312373780502
+    m_Localized: Event 3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 228312373780503
+    m_Localized: Event 4
+    m_Metadata:
+      m_Items: []
+  - m_Id: 228312373780504
+    m_Localized: Event 5
+    m_Metadata:
+      m_Items: []
+  - m_Id: 228312373780505
+    m_Localized: Event 6
+    m_Metadata:
+      m_Items: []
+  - m_Id: 228312373780506
+    m_Localized: Defeat it within {n} cards
+    m_Metadata:
+      m_Items: []
+  - m_Id: 228312373780507
+    m_Localized: Take {n} damage or less
+    m_Metadata:
+      m_Items: []
+  - m_Id: 228312373780508
+    m_Localized: Defeat it without taking damage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 228312373780509
+    m_Localized: Finish with overkill
+    m_Metadata:
+      m_Items: []
+  - m_Id: 228312373780510
+    m_Localized: +
+    m_Metadata:
+      m_Items: []
+  - m_Id: 228312373780511
+    m_Localized: Health +{n}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 228312373780512
+    m_Localized: Choose 1 of {n} cards
+    m_Metadata:
+      m_Items: []
+  - m_Id: 228312373780513
+    m_Localized: Choose 1 of {n} cards, at least one strong
+    m_Metadata:
+      m_Items: []
+  - m_Id: 228312373780514
+    m_Localized: Choose 1 of {n} dice upgrades for free
+    m_Metadata:
+      m_Items: []
+  - m_Id: 228312373780515
+    m_Localized: Pay {n} health for
+    m_Metadata:
+      m_Items: []
+  - m_Id: 228312373780516
+    m_Localized: 'Goal met: health is restored and you get the reward.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 228312373780517
+    m_Localized: 'Goal missed: health is restored. No reward.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 228312373780518
+    m_Localized: You paid {n} health.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

@@ -1,7 +1,7 @@
 {
   "name": "Game.Presentation",
   "rootNamespace": "Game.Presentation",
-  "references": ["Game.App", "Game.Core", "Game.Data", "Unity.TextMeshPro", "Unity.InputSystem"],
+  "references": ["Game.App", "Game.Core", "Game.Data", "Unity.TextMeshPro", "Unity.InputSystem", "Unity.Localization"],
   "versionDefines": [
     {
       "name": "com.unity.inputsystem",

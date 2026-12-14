@@ -1,3 +1,4 @@
+using BigInteger = System.Numerics.BigInteger;
 using Game.Core.Combat;
 using Game.Presentation.Art;
 using Game.Presentation.Common;
@@ -36,16 +37,17 @@ namespace Game.Presentation.Battle
         public bool IsSelected { get; private set; }
 
         public static CardView Create(Transform parent, CardDefinition definition, BattleCard card,
-            ArtSlotCatalog catalog, ICardTextSource textSource)
+            ArtSlotCatalog catalog, ICardTextSource textSource, BigInteger baseCardFaceBonus = default)
         {
             var go = new GameObject($"Card[{definition.Id}]");
             go.transform.SetParent(parent, false);
             var view = go.AddComponent<CardView>();
-            view.Build(definition, card, catalog, textSource ?? new DefaultCardTextSource());
+            view.Build(definition, card, catalog, textSource ?? new DefaultCardTextSource(), baseCardFaceBonus);
             return view;
         }
 
-        private void Build(CardDefinition definition, BattleCard card, ArtSlotCatalog catalog, ICardTextSource textSource)
+        private void Build(CardDefinition definition, BattleCard card, ArtSlotCatalog catalog,
+            ICardTextSource textSource, BigInteger baseCardFaceBonus)
         {
             Definition = definition;
             Card = card;
@@ -76,10 +78,10 @@ namespace Game.Presentation.Battle
             costText = PrimitiveFactory.Text(transform, "CostText", BigNumberFormat.ToText(definition.Cost), 2.2f, ArtPalette.Ink,
                 costPos + new Vector3(0f, 0f, -0.016f), true);
 
-            PrimitiveFactory.Text(transform, "NameText", definition.Name, 1.5f, ArtPalette.Ink,
+            PrimitiveFactory.Text(transform, "NameText", DefaultCardTextSource.GetName(definition), 1.5f, ArtPalette.Ink,
                 new Vector3(Width * 0.07f, Height * 0.5f - Height * 0.08f, -0.012f), true);
 
-            var body = PrimitiveFactory.Text(transform, "EffectText", textSource.Describe(definition), 1.1f, ArtPalette.Ink,
+            var body = PrimitiveFactory.Text(transform, "EffectText", textSource.Describe(definition, baseCardFaceBonus), 1.1f, ArtPalette.Ink,
                 new Vector3(0f, -Height * 0.27f, -0.012f), false);
             body.rectTransform.sizeDelta = new Vector2(Width * 0.84f, Height * 0.4f);
             body.textWrappingMode = TextWrappingModes.Normal;

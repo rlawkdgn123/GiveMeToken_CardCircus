@@ -4,6 +4,7 @@ using Game.Core.Combat;
 using Game.Presentation.Art;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using BigInteger = System.Numerics.BigInteger;
 
 namespace Game.Presentation.Battle
 {
@@ -60,7 +61,7 @@ namespace Game.Presentation.Battle
             return view;
         }
 
-        public void SetCards(IReadOnlyList<HandEntry> entries)
+        public void SetCards(IReadOnlyList<HandEntry> entries, BigInteger baseCardFaceBonus = default)
         {
             foreach (var view in views)
             {
@@ -73,7 +74,7 @@ namespace Game.Presentation.Battle
 
             foreach (var entry in entries)
             {
-                views.Add(CardView.Create(transform, entry.Definition, entry.Card, catalog, textSource));
+                views.Add(CardView.Create(transform, entry.Definition, entry.Card, catalog, textSource, baseCardFaceBonus));
             }
 
             var poses = Poses();

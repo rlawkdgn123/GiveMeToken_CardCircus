@@ -1,11 +1,12 @@
 using System;
 using Unity.Scripting.LifecycleManagement;
+using UnityEngine.Localization.Settings;
 
 namespace Game.Presentation.Common
 {
     /// <summary>
-    /// 화면 문자열 조회 어댑터. 화면 코드는 키와 기본 문구(fallback)만 넘기고, 실제 문자열 표(한국어·영어)는
-    /// 앱 진입점이 SetResolver로 연결한다. 연결 전에는 기본 문구가 나온다(임시 화면 확인용).
+    /// 화면 문자열 조회 어댑터. 기본으로 현재 언어의 UI 표를 읽는다.
+    /// SetResolver로 별도 문구 공급자를 연결할 수 있다.
     /// 키 이름은 「화면.요소」 점 표기 소문자(예: battle.card.damage).
     /// </summary>
     [NoAutoStaticsCleanup]
@@ -17,7 +18,9 @@ namespace Game.Presentation.Common
 
         public static string Get(string key, string fallback)
         {
-            var value = resolver?.Invoke(key);
+            var value = resolver != null
+                ? resolver(key)
+                : LocalizationSettings.StringDatabase.GetTable("UI")?.GetEntry(key)?.LocalizedValue;
             return string.IsNullOrEmpty(value) ? fallback : value;
         }
 
