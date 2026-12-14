@@ -114,3 +114,28 @@ N7을 뺀 9종 모두 목표 구간(1.8~2.2) 부근이다. 2.3대는 모형의 �
 
 1. **카드 한 장 피해가 기존 가정의 2~3배**(4-3절): 카드를 사면 적이 너무 빨리 쓰러진다. 카드 위력을 낮출지(예: 곱 배율 ×2 → ×1.5), 적 수치를 올릴지는 실제 엔진 검증 뒤 정하자고 제안한다. 지금은 방향만 알린다.
 2. 카드 등급이 둘뿐이고 같은 조건 카드의 위력 차이가 없다. 카드 컨셉별 빌드(기획서 9절 나중 검토)나 특수 카드를 넣을지는 이후 세트에서 정한다.
+
+## 5. 화면 문구 (한국어·영어, T60)
+
+화면은 문자열 표를 키로 조회하므로 이 절의 **ID(N1~S3, basic)가 키의 기준**이고 키 형식은 프로그래밍 팀장이 정한다. 문구는 임시이고 담백하게 쓴다(N4). 수치는 3절 데이터와 같아야 한다. 한 곳이라도 바뀌면 같이 고친다(카드 효과 문구의 수치 변경 = 이 표와 JSON 동시 수정).
+
+표기 규칙: 한국어는 「n번 주사위」, 영어는 「die n」. 홀수 odd, 짝수 even, 내림 rounded down, 피해 damage, 비용·가격·등급은 문구에 쓰지 않고 데이터 값으로 따로 표시한다.
+
+| ID | 이름 (한국어) | Name (English) | 효과 (한국어) | Effect (English) |
+|---|---|---|---|---|
+| basic | 기본 | Basic | 1번 주사위의 눈만큼 피해. | Damage equal to die 1. |
+| N1 | 홀수 연결 | Odd Link | 1번 주사위가 홀수면 2번 주사위 ×2. 피해: 2번 주사위의 눈. | If die 1 is odd, die 2 ×2. Damage: die 2. |
+| N2 | 짝수 연결 | Even Link | 1번 주사위가 짝수면 2번 주사위 ×2. 피해: 2번 주사위의 눈. | If die 1 is even, die 2 ×2. Damage: die 2. |
+| N3 | 홀수 증폭 | Odd Boost | 3번 주사위가 홀수면 3번 주사위 ×2. 피해: 3번 주사위의 눈. | If die 3 is odd, die 3 ×2. Damage: die 3. |
+| N4 | 짝수 증폭 | Even Boost | 4번 주사위가 짝수면 4번 주사위 ×2. 피해: 4번 주사위의 눈. | If die 4 is even, die 4 ×2. Damage: die 4. |
+| N5 | 첫째 증폭 | First Boost | 1번 주사위가 홀수면 1번 주사위 ×2. 피해: 1번 주사위의 눈. | If die 1 is odd, die 1 ×2. Damage: die 1. |
+| N6 | 둘째 증폭 | Second Boost | 2번 주사위가 짝수면 2번 주사위 ×2. 피해: 2번 주사위의 눈. | If die 2 is even, die 2 ×2. Damage: die 2. |
+| N7 | 합 절반 | Half Sum | 피해: 네 주사위 눈의 합의 절반(내림). | Damage: half the sum of all four dice (rounded down). |
+| S1 | 전체 증폭 | Full Boost | 1번 주사위가 홀수면 2·3·4번 주사위 ×2. 피해: 네 주사위 눈의 합 × 0.6(내림). | If die 1 is odd, dice 2, 3 and 4 ×2. Damage: sum of all four dice × 0.6 (rounded down). |
+| S2 | 양면 연결 | Dual Link | 1번 주사위가 홀수면 2번 주사위 ×2. 3번 주사위가 짝수면 4번 주사위 ×2. 피해: (2번 + 4번 주사위의 눈) × 0.75(내림). | If die 1 is odd, die 2 ×2. If die 3 is even, die 4 ×2. Damage: (die 2 + die 4) × 0.75 (rounded down). |
+| S3 | 앞 둘 증폭 | Front Two Boost | 1번 주사위가 홀수면 2번 주사위 ×2. 피해: 1번 + 2번 주사위의 눈. | If die 1 is odd, die 2 ×2. Damage: die 1 + die 2. |
+
+- **기본 카드 강화 표시:** 보스 강화가 있을 때만 효과 문구를 「1번 주사위의 눈 + {bonus}만큼 피해.」 / 「Damage equal to die 1 + {bonus}.」로 바꾼다. {bonus}는 데이터 값(보스 1 뒤 2, 2 뒤 4, T7)이다.
+- **효과 순서:** 문구에 적힌 순서(조건 → 결과 → 피해)가 처리 순서(1절, T29)와 같다. 문구 순서를 바꾸지 않는다.
+- **S1·S2의 배율**은 JSON `factor`(0.6, 0.75)와 같은 값이다.
+- 확인 방법: 문구의 숫자(×2, 0.6, 0.75)와 주사위 번호가 3절 JSON(`value`, `factor`, `src`, `target`, `dice`)과 같은지 대조하는 테스트를 프로그래밍이 추가할 수 있다(필수 아님).

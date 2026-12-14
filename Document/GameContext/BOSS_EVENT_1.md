@@ -142,3 +142,43 @@ N23 규칙(이벤트 전투 뒤 상점 없음, 승리·실패 모두 체력 복�
 T51 재검증: 보스 기준 10/12 충족. 챕터 2 보스는 66 / [3,4,4,5,5,6]에서 72 / [4,5,5,6,6,7]로 한 번에 올려 L=2.0 승률이 88.7/85.7 %에서 43.4/58.0 %(균등/집중)로 내려가 기준 하한 60 % 아래가 됐다(챕터 1 70.3/73.8 %, 챕터 3 73.4/79.7 %는 충족, L=5.0 전부 충족). 반 걸음 되돌려 **챕터 2 보스를 72 / [3,4,5,5,6,6]**으로 한다(T57, 피해 예상 이전 안 대비 약 0.88배 → 승률 균등 약 68 %·집중 약 73 %).
 
 이벤트 피해 목표(T58): 피해 느슨 챕터 2는 8에서 7로(적 공격 주사위 2개 합 2~10이라 7 이하로 한 번 맞는 정도), 챕터 3은 8에서 **12**로 올렸다(2개 합 최대 12라 「적이 한 번만 행동」하는 전투까지 통과, 현재 41~58 %를 70~80 %로). 챕터 1 피해 빡빡 2는 14.5 %로 목표(20~35 %)보다 낮지만 정수 값으로는 14.5 %(2)와 약 45 %(3)뿐이라 2를 유지한다. E6 A는 복합 목표라 4.9 %로 너무 낮아 **피해 · 빡빡 + 장수 · 느슨**으로 바꿨다(T59, 약 10~15 % 예상).
+
+## 8. 이벤트 임시 문구 (한국어·영어, T60)
+
+이벤트 이름·장면은 컨셉 이후라 지금은 「이벤트 n / Event n」만 쓴다. 선택지 문구는 **목표 문구 + 보상 문구**를 조합하고, 수치는 5-2·5-3절 표의 챕터별 값(`EventBalance`)에서 채운다(문구에 숫자를 직접 적지 않는다). 키 형식은 프로그래밍이 정한다. 중괄호는 데이터 값이 들어가는 자리다.
+
+| 구분 | 키 이름(기준) | 한국어 | English |
+|---|---|---|---|
+| 이벤트 이름 | E1~E6 | 이벤트 n | Event n |
+| 목표 | goal_cards | 카드 {n}장 이내로 처치 | Defeat it within {n} cards |
+| 목표 | goal_damage | 받은 피해 {n} 이하 | Take {n} damage or less |
+| 목표 | goal_damage_zero (n=0일 때) | 피해 없이 처치 | Defeat it without taking damage |
+| 목표 | goal_overkill | 오버킬로 처치 | Finish with overkill |
+| 목표 연결 | goal_and | + | + |
+| 보상 | reward_health | 체력 +{n} | Health +{n} |
+| 보상 | reward_card | 카드 3장 중 1장 선택 | Choose 1 of 3 cards |
+| 보상 | reward_strong_card | 강한 카드 포함 3장 중 1장 선택 | Choose 1 of 3 cards, at least one strong |
+| 보상 | reward_dice | 주사위 개조 3개 중 1개 무료 선택 | Choose 1 of 3 dice upgrades for free |
+| 교환 | trade_cost | 체력 {n}을 내고 | Pay {n} health for |
+| 결과 | result_win | 목표 달성: 체력이 되돌아오고 보상을 받는다. | Goal met: health is restored and you get the reward. |
+| 결과 | result_miss | 목표 미달: 체력이 되돌아온다. 보상 없음. | Goal missed: health is restored. No reward. |
+| 결과 | result_trade | 체력 {n}을 냈다. | You paid {n} health. |
+
+선택지 문구는 「목표 → 보상」 형태로 만든다. 한국어 예: 「카드 {n}장 이내로 처치 → 체력 +{n}」, English: "Defeat it within {n} cards → Health +{n}". 교환은 「체력 {n}을 내고 → 보상」 / "Pay {n} health for → reward".
+
+| ID | 선택지 | 목표 | 보상 |
+|---|---|---|---|
+| E1 | A | goal_cards(느슨) | reward_health(소) |
+| E1 | B | goal_cards(빡빡) | reward_card |
+| E2 | A | goal_damage(느슨) | reward_health(소) |
+| E2 | B | goal_damage(빡빡; 챕터 2·3은 n=0이라 goal_damage_zero) | reward_dice |
+| E3 | A | goal_overkill | reward_health(대) |
+| E3 | B | goal_overkill | reward_card |
+| E4 | A | goal_cards(빡빡) goal_and goal_overkill | reward_strong_card |
+| E4 | B | goal_cards(느슨) | reward_health(소) |
+| E5 | A | trade_cost | reward_dice |
+| E5 | B | trade_cost | reward_card |
+| E6 | A | goal_damage(빡빡) goal_and goal_cards(느슨) | reward_strong_card |
+| E6 | B | goal_cards(느슨) | reward_card |
+
+교환 이벤트(E5)에서 결제 뒤 체력이 0 이하가 되면 사망 경고를 띄운다(T53·T56).
