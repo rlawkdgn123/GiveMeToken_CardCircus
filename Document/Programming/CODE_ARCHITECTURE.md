@@ -32,3 +32,5 @@ TMP 기본 글꼴과 전역 한글 폴백은 Noto Sans KR Regular SDF다. Bold�
 `Game.App.Runs.RunState`는 시작 덱, 체력, 주사위를 보관한다. 일반·엘리트 승리 뒤 `OpenShop`을 호출하고, `TryPurchaseCard`가 성공하면 결제와 함께 카드 한 장을 런 덱 끝에 추가한다. 같은 카드도 구매할 때마다 한 장씩 더한다. 다음 `StartBattle`은 덱 전체를 기존 순서로 드로우 더미에 넣는다. 전투 중 버린 더미를 재사용할 때 셔플한다.
 
 Editor 메뉴 `CardCircus/Simulate Shop Baseline` 또는 배치 모드의 `-executeMethod Game.Editor.BalanceSimulationMenu.RunBaseline`으로 기본 두 모드와 네 가지 구매 전략을 돌릴 수 있다. `BalanceSimulation.Run`은 시드, 구매·리롤 기록, 방문별 지출·체력·주사위 상태와 최종 분포를 반환한다. 전투·상점 화면과 보스·이벤트 전용 보상은 후속 범위다.
+
+Editor 메뉴 `CardCircus/Run Combat Balance Benchmark` 또는 배치 모드의 `-executeMethod Game.Editor.CombatBenchmarkMenu.Run`은 상점 경로별 덱·주사위 스냅샷을 만들고 실제 `BattleState` 전투를 반복 실행한다. 시작 체력·레버리지·적 수치는 전투 설정을 읽는다. [실험 조건과 전체 결과](COMBAT_BALANCE_REPORT.md)

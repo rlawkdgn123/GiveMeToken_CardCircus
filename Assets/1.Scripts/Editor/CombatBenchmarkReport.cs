@@ -1,0 +1,188 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using Game.App.Simulation;
+using Game.Core.Combat;
+
+namespace Game.Editor
+{
+    internal static class CombatBenchmarkReport
+    {
+        internal static string Format(IReadOnlyList<CombatBenchmarkRow> rows, IEnumerable<CombatBuildSnapshot> snapshots,
+            int cohortCount, int trialsPerMember, int cohortSeed, int battleSeed, CombatData combat, int maxCardsPerTrial)
+        {
+            var builds = snapshots.ToLookup(snapshot => (snapshot.Visits, snapshot.Archetype));
+            var report = new StringBuilder();
+            report.AppendLine("# 실제 전투 엔진 밸런스 검증");
+            report.AppendLine();
+            report.AppendLine(FormattableString.Invariant(
+                $"적 15행 × 레버리지 5단계 × 빌드 3종 × 상점 체크포인트 4개. **{rows.Count:N0}개 조합, 전투 {rows.Sum(row => row.Result.Trials):N0}회**를 실행했다. [수치 표](../GameContext/NUMBERS_DRAFT_1.md) · [카드 첫 세트](../GameContext/CARD_SET_1.md)"));
+            report.AppendLine();
+            AppendMethod(report, cohortCount, trialsPerMember, cohortSeed, battleSeed, combat.Rules, maxCardsPerTrial);
+            AppendEasyResults(report, rows);
+            AppendCardResults(report, rows, builds, combat.Rules.BossFaceBonus);
+            AppendProfiles(report, builds.SelectMany(group => group), combat.BaseCard.Id);
+            AppendFullResults(report, rows);
+            return report.ToString();
+        }
+
+        private static void AppendMethod(StringBuilder report, int cohortCount, int trialsPerMember, int cohortSeed,
+            int battleSeed, CombatRules rules, int maxCardsPerTrial)
+        {
+            report.AppendLine("## 실험 조건");
+            report.AppendLine();
+            report.AppendLine(FormattableString.Invariant(
+                $"- 조합마다 상점 경로 {cohortCount}개에 전투를 각각 {trialsPerMember}회 실행했다. 상점 시드는 {cohortSeed}, 전투 시드는 {battleSeed}다. 같은 빌드·시점의 레버리지 비교에는 같은 시드를 썼다."));
+            report.AppendLine($"- 모든 전투는 체력 {rules.StartingHealth}에서 독립 시작한다. 기본 카드는 상대 챕터 이전 보스 수에 따라 보스당 +{rules.BossFaceBonus}를 적용한다. 보스 참고 행에도 공통 전투 공격·보상을 적용했다. 보스 전용 행동과 연전 체력 이월은 실험 범위 밖이다.");
+            report.AppendLine("- 상점 경로는 모드 A의 방문별 독립 예산으로 실제 상점 구매와 리롤을 실행했다. 기본 덱은 기본 카드만 쓰고 균등 개조를 구매한다. 균등 빌드는 총합이 낮은 주사위와 N7·S1에, 집중 빌드는 2번 주사위와 N1·N2·N6·S3에 투자한다. 실험 정책은 방문마다 카드 최대 한 장, ID마다 한 장만 산다.");
+            report.AppendLine("- 시작 덱은 전투마다 시드로 섞었다. 손패에서 지불 후 살 수 있는 카드 중 굴림 전 기대 피해/비용이 가장 큰 카드를 쓴다. 동점은 기대 피해, 낮은 비용, 손패 순서다. 패스는 사용하지 않는다. 안전하게 낼 수 있는 카드가 없으면 결제 사망까지 실제 엔진으로 처리한다.");
+            report.AppendLine($"- 받은 피해는 적 공격 합계다. 카드 수는 결제 직후 사망한 제출도 센다. 카드당 피해는 효과가 처리된 카드의 타격량 평균이며 초과 피해도 포함한다. 순이익은 종료 체력 − 시작 체력으로, 패배와 0 아래 피해를 포함한다. {maxCardsPerTrial}장 안전 한도와 기대 피해가 0인 정체는 별도 집계한다.");
+            report.AppendLine("- P50/P90/P99/최대는 받은 피해의 분위수와 최댓값이다. 피해 구간은 0 / 1–9 / 10–19 / 20–29 / 30+ 순으로 각 구간의 전투 횟수를 표시한다.");
+            report.AppendLine();
+            report.AppendLine("배치 모드에서 `-executeMethod Game.Editor.CombatBenchmarkMenu.Run`으로 이 문서를 갱신할 수 있다.");
+            report.AppendLine();
+        }
+
+        private static void AppendEasyResults(StringBuilder report, IReadOnlyList<CombatBenchmarkRow> rows)
+        {
+            report.AppendLine("## 쉬움 전투와 레버리지 5.0");
+            report.AppendLine();
+            var groups = rows.Where(row => row.Enemy.Tier == EnemyTier.Easy)
+                .GroupBy(row => (row.Enemy.Chapter, row.Checkpoint, row.Archetype))
+                .OrderBy(group => group.Key.Chapter).ThenBy(group => group.Key.Checkpoint).ThenBy(group => group.Key.Archetype)
+                .ToArray();
+            int bestByNet = groups.Count(group =>
+                group.Single(row => row.LeverageTenths == 50).Result.MeanNetHealthDelta >=
+                group.Max(row => row.Result.MeanNetHealthDelta));
+            int sameWin = groups.Count(group =>
+                group.Single(row => row.LeverageTenths == 50).Result.Wins == group.Max(row => row.Result.Wins));
+            report.AppendLine($"레버리지 5.0이 평균 순이익 최대인 조합은 **{bestByNet}/{groups.Length}개**, 최고 승리 횟수와 같은 조합은 **{sameWin}/{groups.Length}개**였다.");
+            report.AppendLine();
+            report.AppendLine("| 챕터 | 상점 | 덱 | 1.0 승률 | 1.0 피해 | 1.0 순익 | 5.0 승률 | 5.0 피해 | 5.0 순익 | 순익 최대 L |");
+            report.AppendLine("| ---: | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |");
+            foreach (var group in groups)
+            {
+                var low = group.Single(row => row.LeverageTenths == 10).Result;
+                var high = group.Single(row => row.LeverageTenths == 50).Result;
+                var best = group.OrderByDescending(row => row.Result.MeanNetHealthDelta).ThenBy(row => row.LeverageTenths).First();
+                report.AppendLine(FormattableString.Invariant(
+                    $"| {group.Key.Chapter} | {group.Key.Checkpoint} | {Name(group.Key.Archetype)} | {WinRate(low):P1} | {low.MeanIncomingDamage:F2} | {low.MeanNetHealthDelta:F2} | {WinRate(high):P1} | {high.MeanIncomingDamage:F2} | {high.MeanNetHealthDelta:F2} | {best.LeverageTenths / 10m:F1} |"));
+            }
+            report.AppendLine();
+        }
+
+        private static void AppendCardResults(StringBuilder report, IReadOnlyList<CombatBenchmarkRow> rows,
+            ILookup<(int Visits, CombatBuildArchetype Archetype), CombatBuildSnapshot> builds, int bonusPerBoss)
+        {
+            report.AppendLine("## A-7 카드 피해와 두 장 이내 처치");
+            report.AppendLine();
+            report.AppendLine("레버리지 2.0, 챕터 2는 상점 6회 뒤, 챕터 3은 상점 12회 뒤를 사용했다. 기본 대비는 같은 적을 상대한 기본 카드 빌드와의 비교다. 모형식 대비는 같은 실험 빌드의 1번 주사위 평균에 보스 강화를 더한 뒤 1.5를 곱한 비교값을 분모로 썼다. 두 장 이내 승리율의 분모는 패배를 포함한 전체 전투다.");
+            var groups = rows.Where(row => row.Enemy.Chapter >= 2 && row.Enemy.Tier != EnemyTier.Boss &&
+                    row.LeverageTenths == 20 && row.Checkpoint == (row.Enemy.Chapter - 1) * 6)
+                .GroupBy(row => row.Enemy.Id).OrderBy(group => group.First().Enemy.Chapter)
+                .ThenBy(group => group.First().Enemy.Tier).ToArray();
+            var upgraded = groups.SelectMany(group => group).Where(row => row.Archetype != CombatBuildArchetype.BasicOnly).ToArray();
+            var modelRatios = upgraded.Select(row =>
+                (Damage: row.Result.MeanCardDamage, Model: ModelDamage(row, builds, bonusPerBoss)))
+                .Where(result => result.Model > 0).Select(result => result.Damage / result.Model).ToArray();
+            if (modelRatios.Length > 0)
+            {
+                report.AppendLine(FormattableString.Invariant(
+                    $"균등·집중 빌드의 실제 제출 장당 피해는 모형식의 **{modelRatios.Min():F2}–{modelRatios.Max():F2}배**였다. 두 장 이내 승리율은 최대 **{upgraded.Max(row => (double)row.Result.WinWithinTwoCards / row.Result.Trials):P1}**였다."));
+            }
+            report.AppendLine();
+            report.AppendLine("| 챕터 | 적 | 덱 | 승률 | 카드당 피해 | 기본 대비 | 모형식 대비 | 평균 제출 | 두 장 이내 승리 |");
+            report.AppendLine("| ---: | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |");
+            foreach (var group in groups)
+            {
+                double baseDamage = group.Single(row => row.Archetype == CombatBuildArchetype.BasicOnly).Result.MeanCardDamage;
+                foreach (var row in group.OrderBy(item => item.Archetype))
+                {
+                    var value = row.Result;
+                    string ratio = baseDamage > 0 ? FormattableString.Invariant($"{value.MeanCardDamage / baseDamage:F2}×") : "—";
+                    double model = ModelDamage(row, builds, bonusPerBoss);
+                    string modelRatio = model > 0 ? FormattableString.Invariant($"{value.MeanCardDamage / model:F2}×") : "—";
+                    report.AppendLine(FormattableString.Invariant(
+                        $"| {row.Enemy.Chapter} | {Name(row.Enemy.Tier)} | {Name(row.Archetype)} | {WinRate(value):P1} | {value.MeanCardDamage:F2} | {ratio} | {modelRatio} | {value.MeanCardsSubmitted:F2} | {(double)value.WinWithinTwoCards / value.Trials:P1} |"));
+                }
+            }
+            report.AppendLine();
+        }
+
+        private static double ModelDamage(CombatBenchmarkRow row,
+            ILookup<(int Visits, CombatBuildArchetype Archetype), CombatBuildSnapshot> builds, int bonusPerBoss)
+        {
+            double firstDieMean = builds[(row.Checkpoint, row.Archetype)].Average(snapshot =>
+                (double)snapshot.Dice[0].Total / snapshot.Dice[0].Faces.Count);
+            return (firstDieMean + (row.Enemy.Chapter - 1) * bonusPerBoss) * 1.5;
+        }
+
+        private static void AppendProfiles(StringBuilder report, IEnumerable<CombatBuildSnapshot> snapshots, string basicCardId)
+        {
+            report.AppendLine("## 상점 시점별 덱·주사위 상태");
+            report.AppendLine();
+            report.AppendLine("| 상점 | 덱 | 덱 장수 평균 | 주사위 1·2·3·4번 눈 평균 | 구매 카드 ID(경로 전체 장수) |");
+            report.AppendLine("| ---: | --- | ---: | --- | --- |");
+            foreach (var group in snapshots.GroupBy(snapshot => (snapshot.Visits, snapshot.Archetype))
+                         .OrderBy(group => group.Key.Visits).ThenBy(group => group.Key.Archetype))
+            {
+                var diceMeans = string.Join(" / ", Enumerable.Range(0, 4).Select(index =>
+                    FormattableString.Invariant($"{group.Average(snapshot => (double)snapshot.Dice[index].Total / snapshot.Dice[index].Faces.Count):F2}")));
+                var purchased = group.SelectMany(snapshot => snapshot.Deck).Where(card => card.Id != basicCardId)
+                    .GroupBy(card => card.Id).OrderBy(cards => cards.Key, StringComparer.Ordinal)
+                    .Select(cards => $"{cards.Key}×{cards.Count()}").ToArray();
+                string cardsInDecks = purchased.Length == 0 ? "—" : string.Join(", ", purchased);
+                report.AppendLine(FormattableString.Invariant(
+                    $"| {group.Key.Visits} | {Name(group.Key.Archetype)} | {group.Average(snapshot => snapshot.Deck.Count):F2} | {diceMeans} | {cardsInDecks} |"));
+            }
+            report.AppendLine();
+        }
+
+        private static void AppendFullResults(StringBuilder report, IReadOnlyList<CombatBenchmarkRow> rows)
+        {
+            report.AppendLine("## 조합별 전체 결과");
+            report.AppendLine();
+            report.AppendLine($"안전 한도 도달 {rows.Sum(row => row.Result.Capped)}회, 기대 피해 0 정체 {rows.Sum(row => row.Result.Stalled)}회다.");
+            report.AppendLine();
+            foreach (var group in rows.GroupBy(row => row.Enemy.Id)
+                         .OrderBy(group => group.First().Enemy.Chapter).ThenBy(group => group.First().Enemy.Tier))
+            {
+                var enemy = group.First().Enemy;
+                report.AppendLine($"### 챕터 {enemy.Chapter} · {Name(enemy.Tier)}");
+                report.AppendLine();
+                report.AppendLine($"인력 {enemy.Manpower}, 카운트 {enemy.CardsPerAction}, 공격 {enemy.AttackDiceCount}×[{string.Join(", ", enemy.AttackFaces)}]");
+                report.AppendLine();
+                report.AppendLine("| 상점 | 덱 | L | 승/전체 | 승률 | 받은 피해 평균 | P50/P90/P99/최대 | 피해 구간별 횟수 | 제출 평균 | 카드당 피해 | 평균 순익 |");
+                report.AppendLine("| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |");
+                foreach (var row in group.OrderBy(item => item.Checkpoint).ThenBy(item => item.Archetype).ThenBy(item => item.LeverageTenths))
+                {
+                    var value = row.Result;
+                    report.AppendLine(FormattableString.Invariant(
+                        $"| {row.Checkpoint} | {Name(row.Archetype)} | {row.LeverageTenths / 10m:F1} | {value.Wins}/{value.Trials} | {WinRate(value):P1} | {value.MeanIncomingDamage:F2} | {value.IncomingDamageP50}/{value.IncomingDamageP90}/{value.IncomingDamageP99}/{value.MaxIncomingDamage} | {string.Join("/", value.IncomingDamageBands)} | {value.MeanCardsSubmitted:F2} | {value.MeanCardDamage:F2} | {value.MeanNetHealthDelta:F2} |"));
+                }
+                report.AppendLine();
+            }
+        }
+
+        private static double WinRate(CombatBenchmarkResult result) => (double)result.Wins / result.Trials;
+
+        private static string Name(CombatBuildArchetype archetype) => archetype switch
+        {
+            CombatBuildArchetype.BasicOnly => "기본",
+            CombatBuildArchetype.Equal => "균등",
+            CombatBuildArchetype.Focused => "집중",
+            _ => throw new ArgumentOutOfRangeException(nameof(archetype))
+        };
+
+        private static string Name(EnemyTier tier) => tier switch
+        {
+            EnemyTier.Easy => "쉬움",
+            EnemyTier.Medium => "중간",
+            EnemyTier.Hard => "어려움",
+            EnemyTier.Elite => "엘리트",
+            EnemyTier.Boss => "보스(참고)",
+            _ => throw new ArgumentOutOfRangeException(nameof(tier))
+        };
+    }
+}
