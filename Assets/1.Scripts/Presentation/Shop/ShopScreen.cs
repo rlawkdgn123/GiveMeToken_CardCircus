@@ -90,7 +90,8 @@ namespace Game.Presentation.Shop
             IShopFatalitySource fatalitySource = null)
         {
             if (run == null) throw new ArgumentNullException(nameof(run));
-            Initialize(() => ShopViewModel.Capture(run, fatalitySource), new RunShopCommands(run), camera, shopPointer,
+            var fatality = fatalitySource ?? new RunShopFatalitySource(run);
+            Initialize(() => ShopViewModel.Capture(run, fatality), new RunShopCommands(run), camera, shopPointer,
                 leaveShop, artCatalog, textSource);
         }
 
@@ -463,7 +464,8 @@ namespace Game.Presentation.Shop
                 var e = ShopLayout.EnlargedCardCenter;
                 enlargedRoot.localPosition = new Vector3(e.x, e.y, -0.6f);
                 BuildCardFace(enlargedRoot, item.Card, ShopLayout.EnlargedCardWidth);
-                Label(previewRoot, "CardTitle", item.Card.Name, 0.3f, ArtPalette.Bone, c + new Vector2(0f, 0.2f), -0.02f);
+                Label(previewRoot, "CardTitle", Battle.DefaultCardTextSource.GetName(item.Card), 0.3f,
+                    ArtPalette.Bone, c + new Vector2(0f, 0.2f), -0.02f);
                 var tier = item.CardTier == ShopCardTier.Strong ? "  ·  " + ShopStrings.Strong : string.Empty;
                 Label(previewRoot, "CardSub", $"{ShopLayout.PriceText(item.Price)}{tier}", 0.2f, ArtPalette.BoneDim,
                     c + new Vector2(0f, -0.3f), -0.02f);

@@ -77,7 +77,7 @@ namespace Game.Presentation.Battle
         /// <summary>화면 비네트: 중앙 투명, 가장자리 Void. 카메라 앞에 붙이는 쿼드용. 슬롯 scale = 화면을 덮는 크기.</summary>
         private static GameObject BuildVignette(ArtSlot slot)
         {
-            var texture = ProceduralTextures.Vignette(new Color32(ArtPalette.Void.r, ArtPalette.Void.g, ArtPalette.Void.b, 235));
+            var texture = ProceduralTextures.Vignette(new Color32(ArtPalette.Void.r, ArtPalette.Void.g, ArtPalette.Void.b, 150), 128, 0.7f);
             var material = MaterialLibrary.Unlit(new Color32(255, 255, 255, 255), texture, transparent: true);
             return PrimitiveFactory.Quad(slot.transform, "Vignette", Vector2.one, material);
         }

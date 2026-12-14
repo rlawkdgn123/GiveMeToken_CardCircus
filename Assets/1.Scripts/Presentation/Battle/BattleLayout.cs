@@ -50,11 +50,11 @@ namespace Game.Presentation.Battle
         };
 
         // 테이블 사물 자리(XZ, y는 사물이 정한다).
-        public static readonly Vector2 EnemyStandeeSpot = new Vector2(0f, 3.4f);
+        public static readonly Vector2 EnemyStandeeSpot = new Vector2(0f, 2.9f);
         public static readonly Vector2 EnemyInfoBoardSpot = new Vector2(5.5f, 3.2f);
         public static readonly Vector2 HealthMeterSpot = new Vector2(-6.8f, -1.3f);
-        public static readonly Vector2 DrawPileSpot = new Vector2(-6.2f, -2.9f);
-        public static readonly Vector2 DiscardPileSpot = new Vector2(6.2f, -2.9f);
+        public static readonly Vector2 DrawPileSpot = new Vector2(-5.8f, -2.9f);
+        public static readonly Vector2 DiscardPileSpot = new Vector2(5.8f, -2.9f);
         public static readonly Vector2 PassObjectSpot = new Vector2(6.8f, -1.3f);
         public static readonly Vector2 RerollStackSpot = new Vector2(-6.8f, 0.3f);
         public static readonly Vector2 GoalBoardSpot = new Vector2(6.8f, 1.0f);

@@ -84,7 +84,7 @@ namespace Game.Presentation.Battle
             shade.SetActive(false);
 
             // 이름표: 판 위쪽에 따로 둔다(기울이지 않음)
-            var tag = ArtResolver.CreateSlot(transform, ArtSlotKeys.EnemyNameTag, catalog, new Vector3(0f, height + 0.75f, 0.1f));
+            var tag = ArtResolver.CreateSlot(transform, ArtSlotKeys.EnemyNameTag, catalog, new Vector3(0f, height + 0.45f, 0.1f));
             tag.transform.localScale = new Vector3(2.2f, 0.5f, 1f);
             tag.transform.rotation = Quaternion.Euler(pitch, 0f, 0f);
             var name = EnemyText.Name(enemy);

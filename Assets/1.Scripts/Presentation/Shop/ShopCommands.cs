@@ -45,4 +45,31 @@ namespace Game.Presentation.Shop
 
         public void Leave() => run.LeaveShop();
     }
+
+    /// <summary>
+    /// 사망 경고 판정을 RunProgression의 Preview* API(A-11)에서 그대로 가져온다. 화면은 뺄셈하지 않고
+    /// 결제 후 체력(음수 포함)과 WouldBeFatal을 옮기기만 한다. null이면 현재 단계/견적이 무효라 경고 없음.
+    /// </summary>
+    public sealed class RunShopFatalitySource : IShopFatalitySource
+    {
+        private readonly RunProgression run;
+
+        public RunShopFatalitySource(RunProgression run)
+        {
+            this.run = run ?? throw new ArgumentNullException(nameof(run));
+        }
+
+        public ShopFatalPreview? ForModification(Game.Core.Shop.ShopPurchaseOption option) =>
+            option == null ? null : Convert(run.PreviewModificationPurchase(option));
+
+        public ShopFatalPreview? ForCard(Game.Core.Shop.ShopCardOffer offer) =>
+            offer == null ? null : Convert(run.PreviewCardPurchase(offer));
+
+        public ShopFatalPreview? ForReroll() => Convert(run.PreviewReroll());
+
+        private static ShopFatalPreview? Convert(HealthPaymentPreview? preview) =>
+            preview.HasValue
+                ? new ShopFatalPreview(preview.Value.HealthAfterPayment, preview.Value.WouldBeFatal)
+                : (ShopFatalPreview?)null;
+    }
 }
