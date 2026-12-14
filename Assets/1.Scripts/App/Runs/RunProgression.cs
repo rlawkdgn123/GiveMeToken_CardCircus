@@ -202,6 +202,15 @@ namespace Game.App.Runs
             return run.GetModificationOptions();
         }
 
+        public HealthPaymentPreview? PreviewCardPurchase(ShopCardOffer offer) =>
+            Phase == RunPhase.Shop ? run.PreviewCardPurchase(offer) : null;
+
+        public HealthPaymentPreview? PreviewModificationPurchase(ShopPurchaseOption option) =>
+            Phase == RunPhase.Shop ? run.PreviewModificationPurchase(option) : null;
+
+        public HealthPaymentPreview? PreviewReroll() =>
+            Phase == RunPhase.Shop ? run.PreviewReroll() : null;
+
         public bool TryPurchaseCard(ShopCardOffer offer, out ShopCardPurchaseResult result)
         {
             RequirePhase(RunPhase.Shop);

@@ -23,15 +23,17 @@ namespace Game.Core.Shop
     public sealed class ShopCardPurchaseResult
     {
         public ShopCardOffer Offer { get; }
-        public CardDefinition Card => Offer.Product.Card;
+        public CardDefinition Card => Completed ? Offer.Product.Card : null;
         public int Cost { get; }
         public BigInteger RemainingBalance { get; }
+        public bool Completed { get; }
 
-        internal ShopCardPurchaseResult(ShopCardOffer offer, int cost, BigInteger remainingBalance)
+        internal ShopCardPurchaseResult(ShopCardOffer offer, int cost, BigInteger remainingBalance, bool completed)
         {
             Offer = offer;
             Cost = cost;
             RemainingBalance = remainingBalance;
+            Completed = completed;
         }
     }
 }

@@ -29,11 +29,16 @@ namespace Game.Rules.Tests
             Assert.That(first.Product.Card.Id, Is.EqualTo("N1"));
             Assert.That(second.Product.Card, Is.SameAs(first.Product.Card));
             BigInteger healthBeforePurchase = run.Health;
+            var preview = run.PreviewCardPurchase(first).Value;
+            Assert.That(preview.WouldBeFatal, Is.False);
+            Assert.That(run.Health, Is.EqualTo(healthBeforePurchase));
 
             Assert.That(run.TryPurchaseCard(first, out var firstReceipt), Is.True);
             Assert.That(firstReceipt.Card, Is.SameAs(first.Product.Card));
             Assert.That(firstReceipt.Cost, Is.EqualTo(6));
             Assert.That(run.Health, Is.EqualTo(healthBeforePurchase - firstReceipt.Cost));
+            Assert.That(run.Health, Is.EqualTo(preview.HealthAfterPayment));
+            Assert.That(run.PreviewCardPurchase(first), Is.Null);
             Assert.That(run.TryPurchaseCard(first, out _), Is.False);
             Assert.That(run.Health, Is.EqualTo(firstReceipt.RemainingBalance));
             Assert.That(run.Deck.Count, Is.EqualTo(initialDeckCount + 1));
@@ -77,48 +82,84 @@ namespace Game.Rules.Tests
             Assert.That(remainingHealth, Is.EqualTo(health - shop.RerollPriceStep));
             Assert.That(run.Health, Is.EqualTo(remainingHealth));
             Assert.That(run.CardOffers[0], Is.Not.SameAs(staleOffer));
+            Assert.That(run.PreviewCardPurchase(staleOffer), Is.Null);
             Assert.That(run.TryPurchaseCard(staleOffer, out _), Is.False);
             Assert.That(run.Deck, Is.EqualTo(deck));
             Assert.That(run.Health, Is.EqualTo(remainingHealth));
         }
 
-        [Test]
-        public void UnaffordableCardAndRerollLeaveCurrentOffersDeckAndHealthUntouched()
+        [TestCase(0)]
+        [TestCase(1)]
+        public void FatalCardPurchaseChargesHealthWithoutAddingCard(int excess)
         {
             var run = new RunState(CombatDataLoader.LoadDefault(), StartingDice());
             WinBattle(run);
             BigInteger health = run.Health;
-            int unaffordableCost = (int)health + 1;
-            run.OpenShop(FixtureShop(unaffordableCost, unaffordableCost), 1, new Random(19), new ZeroRandom());
-            var offers = run.CardOffers.ToArray();
+            run.OpenShop(FixtureShop((int)health + excess, 3), 1, new Random(19), new ZeroRandom());
+            var offer = run.CardOffers[0];
             var deck = run.Deck.ToArray();
-
-            Assert.That(run.TryPurchaseCard(offers[0], out _), Is.False);
-            Assert.That(run.TryReroll(out var remainingHealth), Is.False);
-            Assert.That(remainingHealth, Is.EqualTo(health));
+            var preview = run.PreviewCardPurchase(offer).Value;
+            Assert.That(preview.HealthAfterPayment, Is.EqualTo(new BigInteger(-excess)));
+            Assert.That(preview.WouldBeFatal, Is.True);
             Assert.That(run.Health, Is.EqualTo(health));
+
+            Assert.That(run.TryPurchaseCard(offer, out var receipt), Is.True);
+            Assert.That(receipt.Completed, Is.False);
+            Assert.That(run.Health, Is.EqualTo(preview.HealthAfterPayment));
+            Assert.That(receipt.RemainingBalance, Is.EqualTo(run.Health));
             Assert.That(run.Deck, Is.EqualTo(deck));
-            Assert.That(run.CardOffers, Is.EqualTo(offers));
-            Assert.That(offers[0].IsAvailable, Is.True);
-            Assert.That(offers[0].IsSold, Is.False);
+            Assert.That(offer.IsSold, Is.False);
+            Assert.That(run.PreviewCardPurchase(offer), Is.Null);
+            Assert.That(run.TryPurchaseCard(offer, out _), Is.False);
+            Assert.Throws<InvalidOperationException>(() => run.StartBattle(Enemy(1), new Random(23), 10));
         }
 
-        [Test]
-        public void ExactPricePurchaseAddsTheCardButLeavesNoHealthForAnotherBattle()
+        [TestCase(0)]
+        [TestCase(1)]
+        public void FatalRerollChargesHealthWithoutReplacingOffers(int excess)
         {
             var run = new RunState(CombatDataLoader.LoadDefault(), StartingDice());
             WinBattle(run);
-            int cost = (int)run.Health;
-            int deckCount = run.Deck.Count;
-            run.OpenShop(FixtureShop(cost, 3), 1, new Random(19), new ZeroRandom());
+            BigInteger health = run.Health;
+            run.OpenShop(FixtureShop(6, (int)health + excess), 1, new Random(19), new ZeroRandom());
+            var cards = run.CardOffers;
+            var modifications = run.ModificationOffers;
+            var preview = run.PreviewReroll().Value;
+            Assert.That(preview.HealthAfterPayment, Is.EqualTo(new BigInteger(-excess)));
+            Assert.That(preview.WouldBeFatal, Is.True);
 
-            Assert.That(run.TryPurchaseCard(run.CardOffers[0], out var receipt), Is.True);
-            Assert.That(run.Deck.Count, Is.EqualTo(deckCount + 1));
-            Assert.That(run.Deck.Last(), Is.SameAs(receipt.Card));
-            Assert.That(run.Health, Is.EqualTo(BigInteger.Zero));
-            Assert.That(run.TryPurchaseCard(run.CardOffers[1], out _), Is.False);
+            Assert.That(run.TryReroll(out var remainingHealth), Is.True);
+            Assert.That(remainingHealth, Is.EqualTo(preview.HealthAfterPayment));
+            Assert.That(run.Health, Is.EqualTo(remainingHealth));
+            Assert.That(run.CardOffers, Is.SameAs(cards));
+            Assert.That(run.ModificationOffers, Is.SameAs(modifications));
+            Assert.That(run.NextRerollCost, Is.EqualTo(health + excess));
+            Assert.That(run.PreviewReroll(), Is.Null);
             Assert.That(run.TryReroll(out _), Is.False);
-            Assert.Throws<InvalidOperationException>(() => run.StartBattle(Enemy(1), new Random(23), 10));
+        }
+
+        [TestCase(0)]
+        [TestCase(1)]
+        public void FatalModificationChargesHealthWithoutChangingDice(int excess)
+        {
+            var run = new RunState(CombatDataLoader.LoadDefault(), StartingDice());
+            WinBattle(run);
+            BigInteger health = run.Health;
+            run.OpenShop(FixtureShop(6, 3, (int)health + excess), 1, new Random(19), new ZeroRandom());
+            var option = run.GetModificationOptions().First();
+            var dice = run.Dice;
+            var preview = run.PreviewModificationPurchase(option).Value;
+            Assert.That(preview.HealthAfterPayment, Is.EqualTo(new BigInteger(-excess)));
+            Assert.That(preview.WouldBeFatal, Is.True);
+
+            Assert.That(run.TryPurchaseModification(option, out var receipt), Is.True);
+            Assert.That(receipt.Completed, Is.False);
+            Assert.That(run.Health, Is.EqualTo(preview.HealthAfterPayment));
+            Assert.That(receipt.RemainingBalance, Is.EqualTo(run.Health));
+            Assert.That(run.Dice, Is.SameAs(dice));
+            Assert.That(option.Offer.IsSold, Is.False);
+            Assert.That(run.PreviewModificationPurchase(option), Is.Null);
+            Assert.That(run.TryPurchaseModification(option, out _), Is.False);
         }
 
         [Test]
@@ -154,13 +195,13 @@ namespace Game.Rules.Tests
         private static SixSidedDie[] StartingDice() =>
             new[] { 1, 3, 2, 5 }.Select(face => new SixSidedDie(Enumerable.Repeat(face, SixSidedDie.FaceCount))).ToArray();
 
-        private static ShopSettings FixtureShop(int cardPrice, int rerollPrice)
+        private static ShopSettings FixtureShop(int cardPrice, int rerollPrice, int modificationPrice = 2)
         {
             var card = new CardDefinition("shop-fixture", 3, null, null, null,
                 new CardDamageDefinition(new[] { 1 }, 1, 1));
             var cards = new ShopCardSettings(3, cardPrice, cardPrice, new[] { new ShopCardProduct(card, ShopCardTier.Normal) });
-            return new ShopSettings(6, 5, 1, rerollPrice, 1, 1, new[] { new ShopProduct(1, ShopTier.Low) },
-                new[] { 2, 4, 6, 8, 6 }, new[] { 92, 3, 5 }, new[] { new[] { 60, 30, 10 } }, cards);
+            return new ShopSettings(6, 5, 1, rerollPrice, 0, 0, new[] { new ShopProduct(1, ShopTier.Low) },
+                new[] { modificationPrice, 4, 6, 8, 6 }, new[] { 92, 3, 5 }, new[] { new[] { 60, 30, 10 } }, cards);
         }
 
         private sealed class ZeroRandom : Random

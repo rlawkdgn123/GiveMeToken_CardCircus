@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using Game.Core.Combat;
 using Game.Core.Dice;
 
 namespace Game.Core.Shop
@@ -48,15 +49,18 @@ namespace Game.Core.Shop
         public ShopPurchaseOption Option { get; }
         public BigInteger Cost => Option.Cost;
         public BigInteger RemainingBalance { get; }
+        public bool Completed { get; }
         public SixSidedDie Before => Option.QuotedDie;
         public SixSidedDie After { get; }
         public BigInteger TotalChange => After.Total - Before.Total;
 
-        internal ShopPurchaseResult(ShopPurchaseOption option, BigInteger remainingBalance, SixSidedDie after)
+        internal ShopPurchaseResult(ShopPurchaseOption option, BigInteger remainingBalance, SixSidedDie after,
+            bool completed = true)
         {
             Option = option;
             RemainingBalance = remainingBalance;
             After = after;
+            Completed = completed;
         }
     }
 
@@ -65,6 +69,7 @@ namespace Game.Core.Shop
         private readonly ShopSettings settings;
         private readonly Random random;
         private readonly Random cardRandom;
+        private readonly bool chargeFatalPayments;
         private SixSidedDie[] dice;
         private ProductPool[] pools;
         private ShopOffer[] offers;
@@ -80,11 +85,12 @@ namespace Game.Core.Shop
         public BigInteger MinimumPurchaseCost => GetMinimumPurchaseCost(GetPools());
 
         public ShopState(ShopSettings settings, int visitNumber, IReadOnlyList<SixSidedDie> dice, Random random,
-            Random cardRandom = null)
+            Random cardRandom = null, bool chargeFatalPayments = false)
         {
             this.settings = settings ?? throw new ArgumentNullException(nameof(settings));
             this.random = random ?? throw new ArgumentNullException(nameof(random));
             this.cardRandom = cardRandom ?? this.random;
+            this.chargeFatalPayments = chargeFatalPayments;
             if (dice == null || dice.Count != 4 || dice.Any(die => die == null))
                 throw new ArgumentException("A shop needs the four dice in their fixed order.", nameof(dice));
 
@@ -132,11 +138,32 @@ namespace Game.Core.Shop
             return options.AsReadOnly();
         }
 
+        public HealthPaymentPreview? PreviewPurchase(ShopPurchaseOption option, BigInteger balance) =>
+            balance > 0 && IsCurrentOption(option)
+                ? new HealthPaymentPreview(balance, option.Cost)
+                : (HealthPaymentPreview?)null;
+
+        public HealthPaymentPreview? PreviewCardPurchase(ShopCardOffer offer, BigInteger balance) =>
+            balance > 0 && IsCurrentCardOffer(offer)
+                ? new HealthPaymentPreview(balance, offer.Cost.Value)
+                : (HealthPaymentPreview?)null;
+
+        public HealthPaymentPreview? PreviewReroll(BigInteger balance) =>
+            balance > 0 && HasStockForEverySlot(GetPools())
+                ? new HealthPaymentPreview(balance, NextRerollCost)
+                : (HealthPaymentPreview?)null;
+
         public bool TryPurchase(ShopPurchaseOption option, BigInteger balance, out ShopPurchaseResult result)
         {
             result = null;
-            if (option == null || balance < option.Cost || !IsCurrentOption(option))
+            if (!IsCurrentOption(option) || !TryGetPayment(balance, option.Cost, out var payment))
                 return false;
+
+            if (chargeFatalPayments && payment.WouldBeFatal)
+            {
+                result = new ShopPurchaseResult(option, payment.HealthAfterPayment, option.QuotedDie, completed: false);
+                return true;
+            }
 
             var offer = option.Offer;
             if (!DiceModification.TryApply(offer.Product.Id, option.QuotedDie, option.FaceIndex, random, out var after))
@@ -156,20 +183,25 @@ namespace Game.Core.Shop
                     remainingOffer.IsAvailable = false;
             }
 
-            result = new ShopPurchaseResult(option, balance - option.Cost, after);
+            result = new ShopPurchaseResult(option, payment.HealthAfterPayment, after);
             return true;
         }
 
         public bool TryReroll(BigInteger balance, out BigInteger remainingBalance)
         {
             remainingBalance = balance;
-            var cost = NextRerollCost;
-            if (balance < cost)
+            if (!TryGetPayment(balance, NextRerollCost, out var payment))
                 return false;
 
             var marketPools = GetPools();
             if (!HasStockForEverySlot(marketPools))
                 return false;
+
+            if (chargeFatalPayments && payment.WouldBeFatal)
+            {
+                remainingBalance = payment.HealthAfterPayment;
+                return true;
+            }
 
             var replacement = GenerateOffers(marketPools);
             var cardReplacement = GenerateCardOffers();
@@ -180,31 +212,43 @@ namespace Game.Core.Shop
 
             SetOffers(replacement, cardReplacement);
             rerolls++;
-            remainingBalance -= cost;
+            remainingBalance = payment.HealthAfterPayment;
             return true;
         }
 
         public bool TryPurchaseCard(ShopCardOffer offer, BigInteger balance, out ShopCardPurchaseResult result)
         {
             result = null;
-            if (offer == null || !offer.IsAvailable || offer.SlotIndex >= cardOffers.Length
-                || !ReferenceEquals(cardOffers[offer.SlotIndex], offer) || !offer.Cost.HasValue
-                || balance < offer.Cost.Value)
+            if (!IsCurrentCardOffer(offer) || !TryGetPayment(balance, offer.Cost.Value, out var payment))
                 return false;
 
             int cost = offer.Cost.Value;
-            result = new ShopCardPurchaseResult(offer, cost, balance - cost);
+            bool completed = !chargeFatalPayments || !payment.WouldBeFatal;
+            result = new ShopCardPurchaseResult(offer, cost, payment.HealthAfterPayment, completed);
+            if (!completed)
+                return true;
+
             offer.IsSold = true;
             offer.IsAvailable = false;
             return true;
         }
 
-        private bool IsCurrentOption(ShopPurchaseOption option)
+        private bool TryGetPayment(BigInteger balance, BigInteger cost, out HealthPaymentPreview payment)
         {
-            var offer = option.Offer;
-            return offer.SlotIndex < offers.Length && ReferenceEquals(offers[offer.SlotIndex], offer)
-                && offer.IsAvailable && ReferenceEquals(dice[option.TargetIndex], option.QuotedDie);
+            payment = new HealthPaymentPreview(balance, cost);
+            return chargeFatalPayments ? balance > 0 : payment.HealthAfterPayment >= 0;
         }
+
+        private bool IsCurrentOffer(ShopOffer offer) =>
+            offer != null && offer.IsAvailable && offer.SlotIndex < offers.Length
+                && ReferenceEquals(offers[offer.SlotIndex], offer);
+
+        private bool IsCurrentOption(ShopPurchaseOption option) =>
+            option != null && IsCurrentOffer(option.Offer) && ReferenceEquals(dice[option.TargetIndex], option.QuotedDie);
+
+        private bool IsCurrentCardOffer(ShopCardOffer offer) =>
+            offer != null && offer.IsAvailable && offer.Cost.HasValue && offer.SlotIndex < cardOffers.Length
+                && ReferenceEquals(cardOffers[offer.SlotIndex], offer);
 
         private bool HasEligibleTarget(ShopOffer offer)
         {

@@ -35,6 +35,15 @@ namespace Game.App.Runs
             FinishEvent();
         }
 
+        public HealthPaymentPreview? PreviewEventPayment(int index)
+        {
+            if (Phase != RunPhase.Event || CurrentEvent == null || index < 0 ||
+                index >= CurrentEvent.Options.Count || CurrentEvent.Options[index].Kind != EventOptionKind.Trade)
+                return null;
+
+            return run.PreviewEventCost(events.GetChapter(Chapter).TradeCost);
+        }
+
         public bool TryChooseEventOption(int index)
         {
             RequirePhase(RunPhase.Event);

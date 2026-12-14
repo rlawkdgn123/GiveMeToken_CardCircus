@@ -87,6 +87,33 @@ namespace Game.Project.Tests
             Assert.That(shop.TryPurchaseCard(originalCards[1], 20, out _), Is.False);
         }
 
+        [TestCase(0)]
+        [TestCase(2)]
+        public void FatalCardPaymentMatchesPreviewAndDoesNotAwardOrSellTheCard(int shortfall)
+        {
+            var product = new ShopCardProduct(new CardDefinition("fixture", 2), ShopCardTier.Normal);
+            var settings = Settings(new ShopCardSettings(3, 6, 10, new[] { product }));
+            var random = new ScriptedCardRandom((1, 0), (1, 0), (1, 0));
+            var shop = Open(settings, random, chargeFatalPayments: true);
+            var offer = shop.CardOffers[0];
+            var balance = offer.Cost.Value - shortfall;
+            var foreignOffer = Open(settings).CardOffers[0];
+
+            Assert.That(shop.PreviewCardPurchase(foreignOffer, balance), Is.Null);
+            Assert.That(shop.TryPurchaseCard(foreignOffer, balance, out _), Is.False);
+            var preview = shop.PreviewCardPurchase(offer, balance);
+            Assert.That(preview.HasValue && preview.Value.WouldBeFatal, Is.True);
+            Assert.That(preview.Value.HealthAfterPayment == -shortfall, Is.True);
+            Assert.That(shop.TryPurchaseCard(offer, balance, out var receipt), Is.True);
+            Assert.That(receipt.Completed, Is.False);
+            Assert.That(receipt.Card, Is.Null);
+            Assert.That(receipt.RemainingBalance == preview.Value.HealthAfterPayment, Is.True);
+            Assert.That(shop.CardOffers[0], Is.SameAs(offer));
+            Assert.That(offer.IsAvailable && !offer.IsSold, Is.True);
+            Assert.That(shop.PreviewCardPurchase(offer, receipt.RemainingBalance), Is.Null);
+            Assert.That(random.Remaining, Is.Zero);
+        }
+
         [Test]
         public void CardSlotsDrawTheConfiguredTierBeforeTheUniformProduct()
         {
@@ -154,10 +181,10 @@ namespace Game.Project.Tests
                 new[] { new[] { 60, 30, 10 } }, cards);
         }
 
-        private static ShopState Open(ShopSettings settings, Random cardRandom = null)
+        private static ShopState Open(ShopSettings settings, Random cardRandom = null, bool chargeFatalPayments = false)
         {
             var dice = Enumerable.Repeat(new SixSidedDie(1, 2, 3, 4, 5, 6), 4).ToArray();
-            return new ShopState(settings, 1, dice, new Random(19), cardRandom);
+            return new ShopState(settings, 1, dice, new Random(19), cardRandom, chargeFatalPayments);
         }
 
         private static (int, int?)[] ModificationStock(ShopState shop) =>

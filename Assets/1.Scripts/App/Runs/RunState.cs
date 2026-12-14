@@ -60,7 +60,7 @@ namespace Game.App.Runs
             if (Battle?.Status != BattleStatus.Won || Battle.Enemy.Tier == EnemyTier.Boss)
                 throw new InvalidOperationException("A shop opens once after a general or elite victory.");
 
-            var nextShop = new ShopState(settings, visitNumber, dice, random, cardRandom);
+            var nextShop = new ShopState(settings, visitNumber, dice, random, cardRandom, chargeFatalPayments: true);
             health = Battle.PlayerHealth;
             Battle = null;
             shop = nextShop;
@@ -72,10 +72,19 @@ namespace Game.App.Runs
             if (shop == null || health <= 0 || !shop.TryPurchaseCard(offer, health, out result))
                 return false;
 
-            deck.Add(result.Card);
             health = result.RemainingBalance;
+            if (result.Completed)
+                deck.Add(result.Card);
             return true;
         }
+
+        public HealthPaymentPreview? PreviewCardPurchase(ShopCardOffer offer) =>
+            shop?.PreviewCardPurchase(offer, health);
+
+        public HealthPaymentPreview? PreviewModificationPurchase(ShopPurchaseOption option) =>
+            shop?.PreviewPurchase(option, health);
+
+        public HealthPaymentPreview? PreviewReroll() => shop?.PreviewReroll(health);
 
         public IReadOnlyList<ShopPurchaseOption> GetModificationOptions()
         {
@@ -122,11 +131,15 @@ namespace Game.App.Runs
         {
             if (cost < 0)
                 throw new ArgumentOutOfRangeException(nameof(cost));
-            if (health <= 0 || health < cost)
+            var payment = PreviewEventCost(cost);
+            if (!payment.HasValue)
                 return false;
-            health -= cost;
+            health = payment.Value.HealthAfterPayment;
             return true;
         }
+
+        internal HealthPaymentPreview? PreviewEventCost(int cost) =>
+            Health > 0 ? new HealthPaymentPreview(Health, cost) : (HealthPaymentPreview?)null;
 
         internal void AddEventHealth(int amount) => health += amount;
 

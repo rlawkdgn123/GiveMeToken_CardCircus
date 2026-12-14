@@ -80,6 +80,63 @@ namespace Game.Project.Tests
             Assert.That(new ShopState(settings, 2, shop.Dice, random).NextRerollCost == 3, Is.True);
         }
 
+        [TestCase(0)]
+        [TestCase(1)]
+        public void FatalModificationPaymentMatchesPreviewAndDoesNotApplyTheProduct(int shortfall)
+        {
+            var settings = Settings(new[] { new ShopProduct(54, ShopTier.Medium) });
+            var random = new CountingZeroRandom();
+            var shop = new ShopState(settings, 1, Dice(), random, chargeFatalPayments: true);
+            var option = shop.GetPurchaseOptions()[0];
+            var originalDice = shop.Dice;
+            var balance = option.Cost - shortfall;
+            int draws = random.Draws;
+
+            var foreignShop = new ShopState(settings, 1, Dice(), new Random(30), chargeFatalPayments: true);
+            var foreignOption = foreignShop.GetPurchaseOptions()[0];
+            Assert.That(shop.PreviewPurchase(foreignOption, balance), Is.Null);
+            Assert.That(shop.TryPurchase(foreignOption, balance, out _), Is.False);
+
+            var preview = shop.PreviewPurchase(option, balance);
+            Assert.That(preview.HasValue && preview.Value.WouldBeFatal, Is.True);
+            Assert.That(preview.Value.HealthAfterPayment == -shortfall, Is.True);
+            Assert.That(shop.TryPurchase(option, balance, out var receipt), Is.True);
+            Assert.That(receipt.Completed, Is.False);
+            Assert.That(receipt.RemainingBalance == preview.Value.HealthAfterPayment, Is.True);
+            Assert.That(receipt.After, Is.SameAs(receipt.Before));
+            Assert.That(receipt.TotalChange.IsZero, Is.True);
+            Assert.That(shop.Dice, Is.SameAs(originalDice));
+            Assert.That(option.Offer.IsAvailable && !option.Offer.IsSold, Is.True);
+            Assert.That(shop.PreviewPurchase(option, receipt.RemainingBalance), Is.Null);
+            Assert.That(shop.TryPurchase(option, receipt.RemainingBalance, out _), Is.False);
+            Assert.That(random.Draws, Is.EqualTo(draws));
+        }
+
+        [TestCase(0)]
+        [TestCase(1)]
+        public void FatalRerollPaymentDoesNotConsumeRandomnessOrAdvancePrice(int shortfall)
+        {
+            var settings = Settings(new[] { new ShopProduct(1, ShopTier.Low) });
+            var random = new CountingZeroRandom();
+            var shop = new ShopState(settings, 1, Dice(), random, chargeFatalPayments: true);
+            var originalOffers = shop.Offers;
+            var originalCards = shop.CardOffers;
+            var originalPrice = shop.NextRerollCost;
+            var balance = originalPrice - shortfall;
+            int draws = random.Draws;
+
+            var preview = shop.PreviewReroll(balance);
+            Assert.That(preview.HasValue && preview.Value.WouldBeFatal, Is.True);
+            Assert.That(preview.Value.HealthAfterPayment == -shortfall, Is.True);
+            Assert.That(shop.TryReroll(balance, out var remaining), Is.True);
+            Assert.That(remaining == preview.Value.HealthAfterPayment, Is.True);
+            Assert.That(shop.Offers, Is.SameAs(originalOffers));
+            Assert.That(shop.CardOffers, Is.SameAs(originalCards));
+            Assert.That(shop.NextRerollCost == originalPrice, Is.True);
+            Assert.That(shop.PreviewReroll(remaining), Is.Null);
+            Assert.That(random.Draws, Is.EqualTo(draws));
+        }
+
         [Test]
         public void NegativeGrowthCanStillBePurchasedManually()
         {

@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Numerics;
 using Game.App.Runs;
 using Game.Core.Combat;
 using Game.Core.Dice;
@@ -22,6 +23,7 @@ namespace Game.Project.Tests
             var run = EnterEvent(option, reward);
             var before = run.Health;
 
+            Assert.That(run.PreviewEventPayment(0), Is.Null);
             Assert.That(run.TryChooseEventOption(0), Is.True);
             Assert.That(run.Battle.Enemy.Tier, Is.EqualTo(EnemyTier.Medium));
             Assert.That(run.Battle.LeverageTenths, Is.EqualTo(10));
@@ -60,11 +62,15 @@ namespace Game.Project.Tests
             var run = EnterEvent(trade, new CardDefinition("reward", 3));
             var before = run.Health;
             var startingTotal = run.Dice[1].Total;
+            var preview = run.PreviewEventPayment(0).Value;
+            Assert.That(preview.WouldBeFatal, Is.False);
+            Assert.That(run.Health, Is.EqualTo(before));
 
             Assert.That(run.TryChooseEventOption(0), Is.True);
             Assert.That(run.Battle, Is.Null);
             Assert.That(run.Phase, Is.EqualTo(RunPhase.EventReward));
             Assert.That(run.Health == before - 12, Is.True);
+            Assert.That(run.Health, Is.EqualTo(preview.HealthAfterPayment));
             Assert.That(run.EventModificationChoices.Single().Id, Is.EqualTo(52));
             Assert.That(run.TryChooseEventModification(0, 1, null), Is.False);
             Assert.That(run.GetEventModificationTargets(0).Any(target => target.DieIndex == 1 && target.FaceIndex == 0),
@@ -78,11 +84,31 @@ namespace Game.Project.Tests
             Assert.That(run.ShopVisits, Is.Zero);
         }
 
-        private static RunProgression EnterEvent(EventOption option, CardDefinition reward)
+        [TestCase(12, 0)]
+        [TestCase(11, -1)]
+        public void FatalTradeChargesHealthWithoutOpeningReward(int startingHealth, int remainingHealth)
+        {
+            var trade = new EventOption(EventOptionKind.Trade, Array.Empty<string>(), EventRewardKind.Card);
+            var run = EnterEvent(trade, new CardDefinition("reward", 3), startingHealth);
+            var preview = run.PreviewEventPayment(0).Value;
+            Assert.That(preview.HealthAfterPayment, Is.EqualTo(new BigInteger(remainingHealth)));
+            Assert.That(preview.WouldBeFatal, Is.True);
+            Assert.That(run.Health, Is.EqualTo(new BigInteger(startingHealth)));
+
+            Assert.That(run.TryChooseEventOption(0), Is.True);
+            Assert.That(run.Health, Is.EqualTo(preview.HealthAfterPayment));
+            Assert.That(run.Phase, Is.EqualTo(RunPhase.Dead));
+            Assert.That(run.Deck.Count, Is.EqualTo(4));
+            Assert.That(run.EventCardChoices, Is.Empty);
+            Assert.That(run.EventModificationChoices, Is.Empty);
+            Assert.That(run.PreviewEventPayment(0), Is.Null);
+        }
+
+        private static RunProgression EnterEvent(EventOption option, CardDefinition reward, int startingHealth = 30)
         {
             var rows = Enum.GetValues(typeof(EnemyTier)).Cast<EnemyTier>().Select(tier => new EnemyDefinition(
                 $"enemy-{tier}", 1, tier, 3, 1, 1, new[] { 1, 1, 1, 1, 1, 1 }));
-            var combat = new CombatData(new CombatRules(30, 10, 50, 1, 5, 2),
+            var combat = new CombatData(new CombatRules(startingHealth, 10, 50, 1, 5, 2),
                 new EnemyCatalog(rows, new[] { EnemyTier.Easy }),
                 new CardDefinition("basic", 3), new BattleSetup(4, 4));
             var rewardCards = new ShopCardSettings(3, 6, 10, new[] { new ShopCardProduct(reward, ShopCardTier.Normal) });

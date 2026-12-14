@@ -25,16 +25,18 @@ namespace Game.Core.Combat
 
     public readonly struct CardPlayPreview
     {
+        private readonly HealthPaymentPreview payment;
+
         public BattleCard Card { get; }
         public int Cost => Card.Definition.Cost;
-        public BigInteger HealthAfterPayment { get; }
-        public bool WouldBeFatal => HealthAfterPayment <= 0;
+        public BigInteger HealthAfterPayment => payment.HealthAfterPayment;
+        public bool WouldBeFatal => payment.WouldBeFatal;
         public bool HasSupportedEffect { get; }
 
         internal CardPlayPreview(BattleCard card, BigInteger playerHealth, bool hasSupportedEffect)
         {
             Card = card;
-            HealthAfterPayment = playerHealth - card.Definition.Cost;
+            payment = new HealthPaymentPreview(playerHealth, card.Definition.Cost);
             HasSupportedEffect = hasSupportedEffect;
         }
     }

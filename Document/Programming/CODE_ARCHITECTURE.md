@@ -29,9 +29,11 @@ TMP 기본 글꼴과 전역 한글 폴백은 Noto Sans KR Regular SDF다. Bold�
 - 첫 판매 카드 10종은 [CardSet1.json](../../Assets/3.Resources/Balance/Combat/Resources/CardCircus/CardSet1.json)에서 읽는다. `CardEvaluator`는 주사위 1→4번을 굴리며 예약 보정과 같은 출처의 규칙을 순서대로 적용한다. `after_all`은 출처보다 뒤의 주사위를 뜻한다. 피해 배율은 JSON의 소수 문자열을 유리수로 읽어 합에 한 번 곱한 뒤 내림한다. 조건·연산은 `CardRuleRegistry`에 추가할 수 있다. 시작 덱에는 기본 카드만 들어간다. [카드 첫 세트 명세](../GameContext/CARD_SET_1.md)
 - 상점에는 주사위 6칸과 카드 3칸이 있으며 한 번의 리롤로 두 줄을 갱신한다. 카드 칸마다 일반 80·강한 20 가중치로 등급을 뽑고 등급 안에서 균등 추첨한다. 가격은 일반 6, 강한 10이며 상점 설정에 둔다. 기본 카드는 상품 풀에서 제외한다. 시뮬레이션은 별도 카드 난수로 진열·리롤 기록을 남기고 구매 전략은 주사위 개조를 평가한다.
 
-`Game.App.Runs.RunState`는 시작 덱, 체력, 주사위를 보관한다. 카드 구매가 성공하면 결제와 함께 카드를 덱 끝에 추가한다. 다음 전투는 덱 전체를 기존 순서로 드로우 더미에 넣는다. 전투 중 버린 더미를 재사용할 때 셔플한다.
+`Game.App.Runs.RunState`는 시작 덱, 체력, 주사위를 보관한다. 카드 구매 결제 후 생존하면 카드를 덱 끝에 추가한다. 다음 전투는 덱 전체를 기존 순서로 드로우 더미에 넣는다. 전투 중 버린 더미를 재사용할 때 셔플한다.
 
 `RunProgression`은 챕터 카드와 노드 공개, 레버리지 선택, 전투·상점·이벤트 및 보상 명령을 관리한다. Presentation은 `RunPhase`를 읽어 전환 가능 여부를 판단하고 Unity 씬 로드를 맡는다. `BattleActionResult.Rerolls`와 `PhaseTransition`은 재굴림 전후 눈·스택과 보스 단계 신호를 전달한다. 이벤트 전투의 승리는 진입 체력을 복원하고 달성한 목표에 따라 보상을 준다. 혁신 데이터가 비어 있으면 선택을 건너뛴다. [노드·보스·이벤트 규칙](../GameContext/BOSS_EVENT_1.md)
+
+T56 체력 결제는 `HealthPaymentPreview`의 결제 후 체력과 사망 판정을 공유한다. 화면은 `RunProgression`의 상점·교환 조회 값을 표시한다. 결제 후 체력이 0 이하이면 그 값을 보존하고 런은 `Dead`로 전환한다. 결제에 이어지는 카드 지급·주사위 개조·상품 재추첨·교환 보상은 생존 시에 적용한다. 상점 밸런스 시뮬레이션은 독립 예산 정책을 사용한다.
 
 Editor 메뉴 `CardCircus/Simulate Shop Baseline` 또는 배치 모드의 `-executeMethod Game.Editor.BalanceSimulationMenu.RunBaseline`으로 기본 두 모드와 네 가지 구매 전략을 돌릴 수 있다. `BalanceSimulation.Run`은 시드, 구매·리롤 기록, 방문별 지출·체력·주사위 상태와 최종 분포를 반환한다.
 

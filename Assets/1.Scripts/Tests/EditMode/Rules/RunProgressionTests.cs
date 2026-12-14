@@ -6,6 +6,7 @@ using Game.Core.Combat;
 using Game.Core.Dice;
 using Game.Core.Events;
 using Game.Core.Progression;
+using Game.Core.Shop;
 using Game.Data.Combat;
 using Game.Data.Simulation;
 using NUnit.Framework;
@@ -113,6 +114,37 @@ namespace Game.Rules.Tests
             Assert.That(run.Phase, Is.EqualTo(RunPhase.Cleared));
             Assert.That(run.AvailableChapter, Is.Null);
             Assert.That(run.ShopVisits, Is.EqualTo(18));
+        }
+
+        [Test]
+        public void FatalShopPaymentEndsTheRunAndKeepsTheQuotedNegativeHealth()
+        {
+            var combat = CombatDataLoader.LoadDefault();
+            const int rerollCost = 1000;
+            var shop = new ShopSettings(6, 5, 1, rerollCost, 0, 0,
+                new[] { new ShopProduct(1, ShopTier.Low) }, new[] { 2, 4, 6, 8, 6 },
+                new[] { 92, 3, 5 }, new[] { new[] { 60, 30, 10 } });
+            var run = new RunProgression(combat, shop, StrongDice(), seed: 41);
+            Assert.That(run.PreviewReroll(), Is.Null);
+            run.SelectChapter(1);
+            run.ConfirmNodePreview();
+            var battleNode = run.AvailableNodes.First(node => node.Kind == NodeKind.GeneralBattle);
+            run.SelectNode(battleNode.Id);
+            WinBattle(run, combat.BaseCard.Id);
+            run.CompleteBattle();
+
+            var health = run.Health;
+            var preview = run.PreviewReroll().Value;
+            Assert.That(preview.WouldBeFatal, Is.True);
+            Assert.That(preview.HealthAfterPayment, Is.EqualTo(health - rerollCost));
+            Assert.That(run.Health, Is.EqualTo(health));
+
+            Assert.That(run.TryReroll(out var remainingHealth), Is.True);
+            Assert.That(remainingHealth, Is.EqualTo(preview.HealthAfterPayment));
+            Assert.That(run.Health, Is.EqualTo(remainingHealth));
+            Assert.That(run.Phase, Is.EqualTo(RunPhase.Dead));
+            Assert.That(run.ModificationOffers, Is.Empty);
+            Assert.That(run.PreviewReroll(), Is.Null);
         }
 
         [TestCase(true)]
