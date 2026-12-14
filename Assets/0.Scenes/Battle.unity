@@ -148,7 +148,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b5aefc909d6d8e74c800c5e99faa0cac, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Presentation::Game.Presentation.Battle.BattleScreen
-  catalog: {fileID: 0}
+  catalog: {fileID: 11400000, guid: 5b86bb99cf39a6f45b591477f50cc8b1, type: 2}
   targetCamera: {fileID: 0}
   showSampleHand: 1
 --- !u!4 &487096489
