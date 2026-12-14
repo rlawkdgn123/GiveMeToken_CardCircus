@@ -58,7 +58,7 @@ namespace Game.Core.Combat
             RemainingEnemyCount = Enemy.CardsPerAction;
             Hand = hand.AsReadOnly();
             DiscardPile = discardPile.AsReadOnly();
-            foreach (var definition in deck ?? Enumerable.Repeat(balance.BaseCard, setup.StartingDeckCount))
+            foreach (var definition in deck ?? balance.CreateStartingDeck())
             {
                 if (definition == null)
                     throw new ArgumentException("The deck contains an undefined card.", nameof(deck));

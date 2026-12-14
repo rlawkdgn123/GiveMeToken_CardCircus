@@ -29,4 +29,6 @@ TMP 기본 글꼴과 전역 한글 폴백은 Noto Sans KR Regular SDF다. Bold�
 - 첫 판매 카드 10종은 [CardSet1.json](../../Assets/3.Resources/Balance/Combat/Resources/CardCircus/CardSet1.json)에서 읽는다. `CardEvaluator`는 주사위 1→4번을 굴리며 예약 보정과 같은 출처의 규칙을 순서대로 적용한다. `after_all`은 출처보다 뒤의 주사위를 뜻한다. 피해 배율은 JSON의 소수 문자열을 유리수로 읽어 합에 한 번 곱한 뒤 내림한다. 조건·연산은 `CardRuleRegistry`에 추가할 수 있다. 시작 덱에는 기본 카드만 들어간다. [카드 첫 세트 명세](../GameContext/CARD_SET_1.md)
 - 상점에는 주사위 6칸과 카드 3칸이 있으며 한 번의 리롤로 두 줄을 갱신한다. 카드 칸마다 일반 80·강한 20 가중치로 등급을 뽑고 등급 안에서 균등 추첨한다. 가격은 일반 6, 강한 10이며 상점 설정에 둔다. 기본 카드는 상품 풀에서 제외한다. 시뮬레이션은 별도 카드 난수로 진열·리롤 기록을 남기고 구매 전략은 주사위 개조를 평가한다.
 
-Editor 메뉴 `CardCircus/Simulate Shop Baseline` 또는 배치 모드의 `-executeMethod Game.Editor.BalanceSimulationMenu.RunBaseline`으로 기본 두 모드와 네 가지 구매 전략을 돌릴 수 있다. `BalanceSimulation.Run`은 시드, 구매·리롤 기록, 방문별 지출·체력·주사위 상태와 최종 분포를 반환한다. 전투·상점 화면, 카드 구매의 런 덱 연결, 보스·이벤트 전용 보상은 후속 범위다.
+`Game.App.Runs.RunState`는 시작 덱, 체력, 주사위를 보관한다. 일반·엘리트 승리 뒤 `OpenShop`을 호출하고, `TryPurchaseCard`가 성공하면 결제와 함께 카드 한 장을 런 덱 끝에 추가한다. 같은 카드도 구매할 때마다 한 장씩 더한다. 다음 `StartBattle`은 덱 전체를 기존 순서로 드로우 더미에 넣는다. 전투 중 버린 더미를 재사용할 때 셔플한다.
+
+Editor 메뉴 `CardCircus/Simulate Shop Baseline` 또는 배치 모드의 `-executeMethod Game.Editor.BalanceSimulationMenu.RunBaseline`으로 기본 두 모드와 네 가지 구매 전략을 돌릴 수 있다. `BalanceSimulation.Run`은 시드, 구매·리롤 기록, 방문별 지출·체력·주사위 상태와 최종 분포를 반환한다. 전투·상점 화면과 보스·이벤트 전용 보상은 후속 범위다.

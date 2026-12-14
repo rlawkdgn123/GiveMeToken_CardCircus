@@ -1,0 +1,105 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Numerics;
+using Game.Core.Combat;
+using Game.Core.Dice;
+using Game.Core.Shop;
+
+namespace Game.App.Runs
+{
+    public sealed class RunState
+    {
+        private readonly CombatData balance;
+        private readonly List<CardDefinition> deck;
+        private IReadOnlyList<SixSidedDie> dice;
+        private BigInteger health;
+        private ShopState shop;
+
+        public IReadOnlyList<CardDefinition> Deck { get; }
+        public IReadOnlyList<SixSidedDie> Dice => shop?.Dice ?? dice;
+        public BigInteger Health => Battle?.PlayerHealth ?? health;
+        public BattleState Battle { get; private set; }
+        public IReadOnlyList<ShopOffer> ModificationOffers => shop?.Offers ?? Array.Empty<ShopOffer>();
+        public IReadOnlyList<ShopCardOffer> CardOffers => shop?.CardOffers ?? Array.Empty<ShopCardOffer>();
+        public BigInteger? NextRerollCost => shop?.NextRerollCost;
+
+        public RunState(CombatData balance, IReadOnlyList<SixSidedDie> startingDice)
+        {
+            this.balance = balance ?? throw new ArgumentNullException(nameof(balance));
+            if (startingDice == null || startingDice.Count != CardEvaluator.DiceCount || startingDice.Any(die => die == null))
+                throw new ArgumentException("A run requires four dice in fixed order.", nameof(startingDice));
+
+            dice = Array.AsReadOnly(startingDice.ToArray());
+            health = balance.Rules.StartingHealth;
+            deck = new List<CardDefinition>(balance.CreateStartingDeck());
+            Deck = deck.AsReadOnly();
+        }
+
+        public BattleState StartBattle(EnemyDefinition enemy, Random random, int leverageTenths,
+            BigInteger baseCardFaceBonus = default)
+        {
+            if (Health <= 0)
+                throw new InvalidOperationException("A dead run cannot start another battle.");
+            if (Battle?.Status == BattleStatus.Ongoing)
+                throw new InvalidOperationException("The current battle has not ended.");
+            if (Battle?.Status == BattleStatus.Won && Battle.Enemy.Tier != EnemyTier.Boss)
+                throw new InvalidOperationException("Open the shop after a general or elite victory before starting another battle.");
+
+            var nextDice = Dice;
+            var nextBattle = BattleState.Start(balance, enemy, nextDice, random, leverageTenths, Health,
+                baseCardFaceBonus, deck);
+            dice = nextDice;
+            shop = null;
+            Battle = nextBattle;
+            return nextBattle;
+        }
+
+        public void OpenShop(ShopSettings settings, int visitNumber, Random random, Random cardRandom = null)
+        {
+            if (Battle?.Status != BattleStatus.Won || Battle.Enemy.Tier == EnemyTier.Boss)
+                throw new InvalidOperationException("A shop opens once after a general or elite victory.");
+
+            var nextShop = new ShopState(settings, visitNumber, dice, random, cardRandom);
+            health = Battle.PlayerHealth;
+            Battle = null;
+            shop = nextShop;
+        }
+
+        public bool TryPurchaseCard(ShopCardOffer offer, out ShopCardPurchaseResult result)
+        {
+            result = null;
+            if (shop == null || health <= 0 || !shop.TryPurchaseCard(offer, health, out result))
+                return false;
+
+            deck.Add(result.Card);
+            health = result.RemainingBalance;
+            return true;
+        }
+
+        public IReadOnlyList<ShopPurchaseOption> GetModificationOptions()
+        {
+            return shop == null || health <= 0 ? Array.Empty<ShopPurchaseOption>() : shop.GetPurchaseOptions();
+        }
+
+        public bool TryPurchaseModification(ShopPurchaseOption option, out ShopPurchaseResult result)
+        {
+            result = null;
+            if (shop == null || health <= 0 || !shop.TryPurchase(option, health, out result))
+                return false;
+
+            health = result.RemainingBalance;
+            return true;
+        }
+
+        public bool TryReroll(out BigInteger remainingHealth)
+        {
+            remainingHealth = Health;
+            if (shop == null || health <= 0 || !shop.TryReroll(health, out remainingHealth))
+                return false;
+
+            health = remainingHealth;
+            return true;
+        }
+    }
+}

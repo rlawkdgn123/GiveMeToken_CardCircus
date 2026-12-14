@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 
 namespace Game.Core.Combat
 {
@@ -20,6 +22,12 @@ namespace Game.Core.Combat
             Enemies = enemies ?? throw new ArgumentNullException(nameof(enemies));
             BaseCard = baseCard ?? throw new ArgumentNullException(nameof(baseCard));
             BattleSetup = battleSetup;
+        }
+
+        public IEnumerable<CardDefinition> CreateStartingDeck()
+        {
+            var setup = BattleSetup ?? throw new InvalidOperationException("Battle setup data is missing.");
+            return Enumerable.Repeat(BaseCard, setup.StartingDeckCount);
         }
     }
 
