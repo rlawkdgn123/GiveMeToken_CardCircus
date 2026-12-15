@@ -102,6 +102,7 @@
 | battle.event.goal.overkill | 오버킬 | Overkill | — |
 | battle.event.goal.progress | {0}/{1} | {0}/{1} | {0} 현재 값, {1} 목표 값 |
 | battle.event.restoreNote | 이벤트 전투: 승리하면 체력 복원 | Event battle: win to restore your health | — |
+| battle.event.restored | 체력 {0} → {1} (복원) | Health {0} → {1} (restored) | {0} 전투 중 체력, {1} 복원 체력(코어 EventBattleRestoreHealth). 이벤트 전투 승리 때(T83) |
 
 - **규칙 대조:** `restoreNote`는 규칙과 맞다. 이벤트 전투는 이기면 목표 달성 여부와 상관없이 체력이 전투 전 값으로 돌아오고(달성하면 보상도), 지면 사망이다(BOSS_EVENT_1 5-1절, N23).
 - **noDamage 문구:** 「피해 0」은 「준 피해 0」으로도 읽혀서, 목표 정의(받은 피해 합계 0 이하)에 맞게 「받은 피해 0」을 권장한다. 영어는 그 뜻으로 썼다.
