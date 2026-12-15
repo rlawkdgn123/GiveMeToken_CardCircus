@@ -35,6 +35,7 @@
 | shop.remove.name | 카드 제거 | Remove a Card | — |
 | shop.remove.effect | 덱에서 카드 한 장을 없앱니다. | Remove one card from your deck. | — |
 | shop.remove.blocked | 덱이 {0}장이라 더 제거할 수 없습니다 | Your deck has only {0} cards and can't get smaller | {0} 최소 덱 장수(4) |
+| shop.remove.blocked.generic | 덱이 최소 장수라 더 제거할 수 없습니다 | Your deck is at its minimum size and can't get smaller | — (최소 덱 장수 값이 없을 때만, MinimumDeckSize null) |
 | shop.remove.used | 이번 상점에서는 이미 제거했습니다 | Already used in this shop | — |
 | shop.remove.confirm | 제거할 카드: {0} | Remove: {0} | {0} 카드 이름 |
 | shop.removed | 카드를 제거했습니다. | Card removed. | — (제거 완료 토스트) |
