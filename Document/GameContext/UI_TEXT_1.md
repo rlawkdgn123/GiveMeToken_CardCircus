@@ -106,3 +106,34 @@
 
 - **규칙 대조:** `restoreNote`는 규칙과 맞다. 이벤트 전투는 이기면 목표 달성 여부와 상관없이 체력이 전투 전 값으로 돌아오고(달성하면 보상도), 지면 사망이다(BOSS_EVENT_1 5-1절, N23).
 - **noDamage 문구:** 「피해 0」은 「준 피해 0」으로도 읽혀서, 목표 정의(받은 피해 합계 0 이하)에 맞게 「받은 피해 0」을 권장한다. 영어는 그 뜻으로 썼다.
+
+## 6. 챕터 선택·노드 선택 문구 (N39, T85~T90)
+
+키 이름은 아트 코드 예정 이름이다. 코드에 들어간 이름이 다르면 코드 이름을 따른다.
+
+| 키 | 한국어 | English | 자리표시자 |
+|---|---|---|---|
+| node.kind.general | 일반 전투 | Battle | — |
+| node.kind.event | 이벤트 | Event | — |
+| node.kind.elite | 엘리트 | Elite | — |
+| node.kind.boss | 보스 | Boss | — |
+| chapter.pack | 챕터 {0} | Chapter {0} | {0} 챕터 번호(팩 고유 번호, 진입 순서 아님) |
+| chapter.cleared | 완료 | Cleared | — |
+| chapter.confirm | 이 챕터로 | Enter This Chapter | — |
+| chapter.back | 다른 팩 | Other Packs | — |
+| chapter.bossDesc | 보스 설명 | Boss | — (패널 제목) |
+| chapter.order | {0}번째 챕터 | Stage {0} of 3 | {0} 진입 순서 1~3(T89 패널, 기획 제안 키) |
+| node.enter | 들어가기 | Enter | — |
+| node.remaining | 남은 구성 | Remaining | — |
+
+### 6-1. 보스 이름과 한 줄 설명 (보스 설명 패널)
+
+보스 이름은 기존 `enemy.chapter-n-boss.name`(챕터 n 보스 / Chapter n Boss, BOSS_EVENT_1 9절)을 재사용한다. 여기서 n은 **팩의 챕터 번호(보스 정체성)**다. 한 줄 설명은 보스 정체성마다 하나라 진입 순서와 무관하게 쓰고, 수치(인력·카운트·공격 주사위)는 설명에 넣지 않는다(패널이 진입 순서 표 값을 따로 보인다, T89). 설명 키는 이름 키와 같은 형식의 기획 제안이다.
+
+| 키 | 한국어 | English |
+|---|---|---|
+| enemy.chapter-1-boss.desc | 단계 전환이 없다. 끝까지 같은 방식으로 공격한다. | No phase change. Attacks the same way to the end. |
+| enemy.chapter-2-boss.desc | 인력이 절반 이하가 되면 공격 주사위가 1개 늘어난다. | At half strength or less, rolls one more attack die. |
+| enemy.chapter-3-boss.desc | 인력이 절반 이하가 되면 카드 1장마다 행동한다. | At half strength or less, acts after every card. |
+
+「절반 이하」는 규칙의 「인력이 시작값의 50 % 이하」와 같은 뜻이다(BOSS_EVENT_1 2절). 일반 적 이름 `enemy.chapter-n-easy|medium|hard|elite.name`의 n은 이제 진입 순서(T85)라 「챕터 n」 표기가 어색하다. 컨셉 이름이 정해질 때 같이 고친다.
