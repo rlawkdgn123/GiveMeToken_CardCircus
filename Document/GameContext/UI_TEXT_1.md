@@ -1,6 +1,6 @@
 # 전투 UI 문구 (한국어·영어, 임시)
 
-키와 한국어 기본값은 코드의 값이다. 영어는 임시이며 담백하게 쓴다(N4). `{0}`, `{1}` 자리표시자는 그대로 둔다. 다른 표에 이미 있는 문구(카드 이름·효과, 적 이름, 이벤트, 상점 개조)는 여기 넣지 않는다. 결정 로그 T68(19개 키).
+키와 한국어 기본값은 코드의 값이다. 영어는 임시이며 담백하게 쓴다(N4). `{0}`, `{1}` 자리표시자는 그대로 둔다. 다른 표에 이미 있는 문구(카드 이름·효과, 적 이름, 이벤트, 상점 개조)는 여기 넣지 않는다. 결정 로그 T68(20개 키).
 
 | 키 | 한국어 | English | 자리표시자 |
 |---|---|---|---|
@@ -8,9 +8,10 @@
 | battle.health.preview | 체력 {0} → {1} | Health {0} → {1} | {0} 현재 체력, {1} 결제 뒤 체력 |
 | battle.pass | 넘기기 | Pass | — |
 | battle.enemy.count | 행동까지 {0}장 | Cards until it acts: {0} | {0} 남은 장수 |
-| battle.enemy.attack | 공격 주사위 {0}개 · 눈 {1} | Attack dice: {0} · Faces: {1} | {0} 개수, {1} 눈 목록 |
-| battle.enemy.attackResult | 눈 합 {0} → 피해 {1} | Face total {0} → damage {1} | {0} 레버리지 전 눈 합, {1} 최종 피해 |
-| battle.enemy.attackResultLeverage | 눈 합 {0} × {1} (올림) → 피해 {2} | Face total {0} × {1} (rounded up) → damage {2} | {0} 레버리지 전 눈 합, {1} 레버리지 소수(T61), {2} 최종 피해 |
+| battle.enemy.attack | 공격 주사위 {0}개 · 눈 {1} | Attack dice: {0} · Faces: {1} | {0} 개수, {1} 눈 목록 (N40 적 카드 방식에서는 쓰지 않을 예정, 코드에서 빠지면 삭제) |
+| battle.enemy.attackResult | 타격 합 {0} → 피해 {1} | Hit total {0} → damage {1} | {0} 레버리지 전 적 턴 타격 합(T91), {1} 최종 피해 |
+| battle.enemy.attackResultLeverage | 타격 합 {0} × {1} (올림) → 피해 {2} | Hit total {0} × {1} (rounded up) → damage {2} | {0} 레버리지 전 적 턴 타격 합(T91), {1} 레버리지 소수(T61), {2} 최종 피해 |
+| battle.enemy.next | 다음 행동: {0}장 · {1} | Next turn: {0} cards · {1} | {0} 다음 적 턴 장수, {1} 카드 이름 목록(이름 사이 「, 」, 영어도 「, 」). 적 카드 예고(T91, ART_BIBLE 6.4.2) |
 | battle.card.damage | 피해: {0}번 주사위 눈 | Damage: die {0} face | {0} 주사위 번호 |
 | battle.card.damageFactor | 피해: {0}번 주사위 눈의 합 ×{1} (내림) | Damage: sum of die {0} faces ×{1} (rounded down) | {0} 주사위 번호 목록, {1} 소수 배율(T61) |
 | battle.card.unsupported | 아직 효과가 구현되지 않은 카드입니다 | This card's effect is not implemented yet | — |

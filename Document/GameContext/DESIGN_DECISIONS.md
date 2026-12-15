@@ -172,7 +172,7 @@
 | T65 | 사망 경고 확인 방식(아트, 임시) | 사망 경고가 뜬 결제는 같은 카드를 한 번 더 눌러 확인한다. 확인 간판은 P9에서. 표시 전용, 규칙 변경 없음 |
 | T66 | 보스 단계 전환 안내(아트, 임시) | 전환 때 안내 한 줄 배너, 문구 battle.boss.phase 「보스가 본모습을 드러냅니다」(UI_TEXT_1). 표시 전용 |
 | T67 | 적 공격 연출의 적 주사위 표시(아트 임시에서 총괄 판단으로 변경) | 적 공격 때 실제로 굴린 적 주사위 눈을 표시한다. 프로그래밍이 코어에서 EnemyAttackRolls를 읽기 전용으로 내보내고 아트가 표시한다(총괄 판단, 표시 전용, 규칙 변경 없음). 처음 안은 ? 유지에 피해 합만 표시였으나 코어 노출 후속을 택해 대체. 화면 숫자 = 실제 계산 원칙에 맞음 |
-| T68 | 전투 UI 문구 한국어·영어 | UI_TEXT_1.md에 19개 키의 한국어·영어 문구(12개 + battle.warning.confirmAgain T65, battle.card.damageFactor T61, battle.warning.fatal ART_BIBLE 6.11, battle.enemy.attackResult·attackResultLeverage T67, battle.reroll.stack 재굴림 계수기 이름, battle.boss.phaseMark 보스 2단계 표식). 자리표시자 유지, 표에 이미 있는 문구는 제외 |
+| T68 | 전투 UI 문구 한국어·영어 | UI_TEXT_1.md에 20개 키의 한국어·영어 문구(12개 + battle.warning.confirmAgain T65, battle.card.damageFactor T61, battle.warning.fatal ART_BIBLE 6.11, battle.enemy.attackResult·attackResultLeverage T67, battle.reroll.stack 재굴림 계수기 이름, battle.boss.phaseMark 보스 2단계 표식, battle.enemy.next 적 다음 행동 예고 N40). 적 공격 결과 두 키는 「눈 합」에서 「타격 합」으로 문안 변경(T91). 자리표시자 유지, 표에 이미 있는 문구는 제외 |
 | T60 | 화면 문구(한국어·영어, 임시) | 카드 10종·기본 카드의 이름·효과 문구와 이벤트 E1~E6 선택지 문구를 CARD_SET_1 5절·BOSS_EVENT_1 8절에 둠. ID가 문자열 표 키 기준이고 키 형식은 프로그래밍이 정함. 카드 문구의 수치는 JSON과 같아야 하고, 이벤트 문구의 수치는 챕터별 데이터에서 채우는 자리표시자({n})로 적음. 담백한 표기(N4), 이벤트 이름은 「이벤트 n」만 |
 | T61 | 카드 피해 계산식 표기(아트 표시와 맞춤) | 분수 대신 소수로 표시(3/5→0.6, 1/2→0.5, 3/4→0.75, 소수로 딱 떨어질 때만, 분모에 2·5 외 소인수가 있으면 분수 유지), 소수 결과는 내림이라 계산식 줄에 「(내림)」 병기(T29). 카드 문구(CARD_SET_1 5절)도 같은 표기, N7 문구를 「합 × 0.5(내림)」로 맞춤. ART_BIBLE 표기 규칙 |
 | T62 | 적 이름 임시 문구 | 적 이름 키 enemy.<id>.name, id는 CombatBalance.json 적 id. 컨셉 전이라 「챕터 n 쉬운/보통/어려운 적·엘리트·보스」 임시 이름(한국어·영어), 이벤트 전투 적은 「보통 적」 이름을 씀. BOSS_EVENT_1 9절 |
