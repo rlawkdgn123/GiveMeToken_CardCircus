@@ -1,6 +1,6 @@
 # 전투 UI 문구 (한국어·영어, 임시)
 
-키와 한국어 기본값은 코드의 값이다. 영어는 임시이며 담백하게 쓴다(N4). `{0}`, `{1}` 자리표시자는 그대로 둔다. 다른 표에 이미 있는 문구(카드 이름·효과, 적 이름, 이벤트, 상점 개조)는 여기 넣지 않는다. 결정 로그 T68(18개 키).
+키와 한국어 기본값은 코드의 값이다. 영어는 임시이며 담백하게 쓴다(N4). `{0}`, `{1}` 자리표시자는 그대로 둔다. 다른 표에 이미 있는 문구(카드 이름·효과, 적 이름, 이벤트, 상점 개조)는 여기 넣지 않는다. 결정 로그 T68(19개 키).
 
 | 키 | 한국어 | English | 자리표시자 |
 |---|---|---|---|
@@ -15,6 +15,7 @@
 | battle.card.damageFactor | 피해: {0}번 주사위 눈의 합 ×{1} (내림) | Damage: sum of die {0} faces ×{1} (rounded down) | {0} 주사위 번호 목록, {1} 소수 배율(T61) |
 | battle.card.unsupported | 아직 효과가 구현되지 않은 카드입니다 | This card's effect is not implemented yet | — |
 | battle.boss.phase | 보스가 본모습을 드러냅니다 | The boss reveals its true form | — |
+| battle.boss.phaseMark | 2단계 | Phase 2 | — (보스 스탠디의 2단계 표식, 아트 P9) |
 | battle.reroll.stack | 재굴림 | Reroll | — (재굴림 보상 계수기 이름 글자) |
 | battle.overkill | 오버킬 | Overkill | — |
 | battle.warning.fatal | 체력이 0 이하가 되어 사망합니다 | Your health drops to 0 or below and you die | — |
@@ -27,7 +28,7 @@
 
 ## 2. 상점 카드 제거·덱 보기 문구 (제안 키, T76·T77)
 
-아래 키는 기획 제안이다. 코드의 키 이름이 다르면 프로그래밍 쪽 키를 따르고 이 표를 맞춘다. 가격 숫자는 문구에 넣지 않고 데이터 값(가격 표시)으로 따로 보인다(숫자 = 실제 계산).
+아래 키는 기획 제안이다(아트가 deck.view.*, shop.remove.* 기획안을 그대로 쓴다. 닫기만 코드 이름 cardlist.close). 코드의 키 이름이 다르면 프로그래밍 쪽 키를 따르고 이 표를 맞춘다. 가격 숫자는 문구에 넣지 않고 데이터 값(가격 표시)으로 따로 보인다(숫자 = 실제 계산).
 
 | 키 | 한국어 | English | 자리표시자 |
 |---|---|---|---|
@@ -41,3 +42,17 @@
 | deck.view.discard | 버린 카드 {0}장 | Discard pile ({0}) | {0} 장수 |
 | deck.view.drawHint | 뽑을 순서는 보이지 않습니다 | Draw order is hidden | — |
 | deck.view.count | ×{0} | ×{0} | {0} 같은 카드 장수 |
+| battle.pile.draw | 드로우 더미 | Draw Pile | — (전투 더미 이름 명판) |
+| battle.pile.discard | 버린 더미 | Discard Pile | — (전투 더미 이름 명판) |
+| shop.deck.view | 덱 보기 | View Deck | — (상점 버튼) |
+| cardlist.close | 닫기 | Close | — (카드 목록 닫기) |
+
+## 3. 상점 개조 미리보기 띠 문구 (T78, 키 이름은 코드 ShopTexts.cs 그대로)
+
+| 키 | 한국어 | English | 자리표시자 |
+|---|---|---|---|
+| shop.currentFaces | 현재 면 | Current faces | — |
+| shop.preview.afterFaces | 개조 후 | After | — |
+| shop.expectedChange | 합계 변화(기대) | Expected total change | — (숫자는 화면이 BigNumberFormat.Signed로 뒤에 붙임, 코어 ExpectedTotalChange) |
+
+세 키 모두 코드 ShopTexts.cs의 이름 그대로다.
