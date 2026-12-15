@@ -911,6 +911,122 @@ MonoBehaviour:
     m_Key: shop.preview.afterFaces
     m_Metadata:
       m_Items: []
+  - m_Id: 384661099372544
+    m_Key: battle.event.goal.cards
+    m_Metadata:
+      m_Items: []
+  - m_Id: 384661132926976
+    m_Key: battle.event.goal.damage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 384661132926977
+    m_Key: battle.event.goal.noDamage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 384661132926978
+    m_Key: battle.event.goal.overkill
+    m_Metadata:
+      m_Items: []
+  - m_Id: 384661132926979
+    m_Key: battle.event.goal.progress
+    m_Metadata:
+      m_Items: []
+  - m_Id: 384661132926980
+    m_Key: battle.event.goals
+    m_Metadata:
+      m_Items: []
+  - m_Id: 384661132926981
+    m_Key: battle.event.restoreNote
+    m_Metadata:
+      m_Items: []
+  - m_Id: 384661132926982
+    m_Key: shop.cancelHint
+    m_Metadata:
+      m_Items: []
+  - m_Id: 384661132926983
+    m_Key: shop.cannotBuy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 384661132926984
+    m_Key: shop.choose
+    m_Metadata:
+      m_Items: []
+  - m_Id: 384661132926985
+    m_Key: shop.chooseDie
+    m_Metadata:
+      m_Items: []
+  - m_Id: 384661132926986
+    m_Key: shop.dieLabel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 384661132926987
+    m_Key: shop.exit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 384661132926988
+    m_Key: shop.health
+    m_Metadata:
+      m_Items: []
+  - m_Id: 384661132926989
+    m_Key: shop.mod.unknown.effect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 384661132926990
+    m_Key: shop.mod.unknown.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 384661132926991
+    m_Key: shop.previewHint
+    m_Metadata:
+      m_Items: []
+  - m_Id: 384661132926992
+    m_Key: shop.purchased
+    m_Metadata:
+      m_Items: []
+  - m_Id: 384661132926993
+    m_Key: shop.reroll
+    m_Metadata:
+      m_Items: []
+  - m_Id: 384661132926994
+    m_Key: shop.rerolled
+    m_Metadata:
+      m_Items: []
+  - m_Id: 384661132926995
+    m_Key: shop.row.card
+    m_Metadata:
+      m_Items: []
+  - m_Id: 384661132926996
+    m_Key: shop.row.dice
+    m_Metadata:
+      m_Items: []
+  - m_Id: 384661132926997
+    m_Key: shop.sold
+    m_Metadata:
+      m_Items: []
+  - m_Id: 384661132926998
+    m_Key: shop.strong
+    m_Metadata:
+      m_Items: []
+  - m_Id: 384661132926999
+    m_Key: shop.unavailable
+    m_Metadata:
+      m_Items: []
+  - m_Id: 384661132927000
+    m_Key: warning.fatal.cancel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 384661132927001
+    m_Key: warning.fatal.confirm
+    m_Metadata:
+      m_Items: []
+  - m_Id: 384661132927002
+    m_Key: warning.fatal.continue
+    m_Metadata:
+      m_Items: []
+  - m_Id: 384661132927003
+    m_Key: warning.fatal.line
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

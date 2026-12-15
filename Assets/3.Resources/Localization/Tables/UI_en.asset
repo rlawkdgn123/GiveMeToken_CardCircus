@@ -914,6 +914,122 @@ MonoBehaviour:
     m_Localized: After
     m_Metadata:
       m_Items: []
+  - m_Id: 384661099372544
+    m_Localized: Win within {0} cards
+    m_Metadata:
+      m_Items: []
+  - m_Id: 384661132926976
+    m_Localized: Take {0} damage or less
+    m_Metadata:
+      m_Items: []
+  - m_Id: 384661132926977
+    m_Localized: Take no damage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 384661132926978
+    m_Localized: Overkill
+    m_Metadata:
+      m_Items: []
+  - m_Id: 384661132926979
+    m_Localized: '{0}/{1}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 384661132926980
+    m_Localized: Event Goals
+    m_Metadata:
+      m_Items: []
+  - m_Id: 384661132926981
+    m_Localized: 'Event battle: win to restore your health'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 384661132926982
+    m_Localized: 'Right-click / Esc: Cancel'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 384661132926983
+    m_Localized: Can't buy this
+    m_Metadata:
+      m_Items: []
+  - m_Id: 384661132926984
+    m_Localized: Choose
+    m_Metadata:
+      m_Items: []
+  - m_Id: 384661132926985
+    m_Localized: Choose a die to modify
+    m_Metadata:
+      m_Items: []
+  - m_Id: 384661132926986
+    m_Localized: Die {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 384661132926987
+    m_Localized: Leave
+    m_Metadata:
+      m_Items: []
+  - m_Id: 384661132926988
+    m_Localized: Health
+    m_Metadata:
+      m_Items: []
+  - m_Id: 384661132926989
+    m_Localized: (Effect TBD)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 384661132926990
+    m_Localized: (Unnamed)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 384661132926991
+    m_Localized: Hover over an item to preview it
+    m_Metadata:
+      m_Items: []
+  - m_Id: 384661132926992
+    m_Localized: Purchased
+    m_Metadata:
+      m_Items: []
+  - m_Id: 384661132926993
+    m_Localized: Reroll
+    m_Metadata:
+      m_Items: []
+  - m_Id: 384661132926994
+    m_Localized: Rerolled
+    m_Metadata:
+      m_Items: []
+  - m_Id: 384661132926995
+    m_Localized: Cards
+    m_Metadata:
+      m_Items: []
+  - m_Id: 384661132926996
+    m_Localized: Dice
+    m_Metadata:
+      m_Items: []
+  - m_Id: 384661132926997
+    m_Localized: Sold out
+    m_Metadata:
+      m_Items: []
+  - m_Id: 384661132926998
+    m_Localized: Strong
+    m_Metadata:
+      m_Items: []
+  - m_Id: 384661132926999
+    m_Localized: Unavailable
+    m_Metadata:
+      m_Items: []
+  - m_Id: 384661132927000
+    m_Localized: Cancel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 384661132927001
+    m_Localized: This will be fatal. Continue?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 384661132927002
+    m_Localized: Continue
+    m_Metadata:
+      m_Items: []
+  - m_Id: 384661132927003
+    m_Localized: Your health drops to 0 or below and you die
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []
