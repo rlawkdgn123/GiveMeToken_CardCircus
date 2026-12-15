@@ -6,7 +6,6 @@ using Game.App.Runs;
 using Game.Core.Combat;
 using Game.Core.Dice;
 using Game.Core.Shop;
-using Game.Data.Simulation;
 using Game.Presentation.Art;
 using Game.Presentation.Common;
 using TMPro;
@@ -83,8 +82,6 @@ namespace Game.Presentation.Shop
         private bool deckWasOpen;
         private Transform removeRoot;
         private ShopHotspot removeHotspot;
-        private int? minimumDeck;
-        private IReadOnlyList<ShopCardProduct> tierProducts;
         private readonly List<ItemView> itemViews = new List<ItemView>();
 
         private void Awake()
@@ -452,15 +449,19 @@ namespace Game.Presentation.Shop
             card.transform.localScale = new Vector3(ShopLayout.CardWidth, ShopLayout.CardHeight, 1f);
             var nameLabel = Label(face, "Name", ShopStrings.RemoveName, 0.24f, ArtPalette.Ink, new Vector2(0f, 0.45f));
             FitText(nameLabel, new Vector2(1.3f, 0.4f), 1f, 2.4f, false);
-            var effectLabel = Label(face, "Effect", ShopStrings.RemoveEffect, 0.15f, ArtPalette.Ink, new Vector2(0f, -0.2f));
-            FitText(effectLabel, new Vector2(1.3f, 0.7f), 0.7f, 1.5f, true);
-
-            if (!removal.IsAvailable)
+            if (removal.IsAvailable)
             {
+                var effectLabel = Label(face, "Effect", ShopStrings.RemoveEffect, 0.15f, ArtPalette.Ink, new Vector2(0f, -0.2f));
+                FitText(effectLabel, new Vector2(1.3f, 0.7f), 0.7f, 1.5f, true);
+            }
+            else
+            {
+                // 불가: 효과 문구는 숨기고 같은 자리에 이유 문구만 둔다(겹침 방지).
                 Quad(face, "Cover", new Vector2(ShopLayout.CardWidth, ShopLayout.CardHeight),
                     new Color32(ArtPalette.Void.r, ArtPalette.Void.g, ArtPalette.Void.b, 170), new Vector3(0f, 0f, -0.04f), true);
-                var reason = Label(face, "Reason", RemovalReason(removal.Block), 0.15f, ArtPalette.Bone, Vector2.zero, -0.07f);
-                FitText(reason, new Vector2(1.3f, 0.9f), 0.7f, 1.5f, true);
+                var reason = Label(face, "Reason", RemovalReason(removal.Block), 0.15f, ArtPalette.Bone,
+                    new Vector2(0f, -0.2f), -0.07f);
+                FitText(reason, new Vector2(1.3f, 0.7f), 0.7f, 1.5f, true);
             }
 
             // 가격 원: 선반 앞 모서리에 65도로 눕힘. 값은 Core 견적 그대로, 치명이면 Blood 링 + 경고 아이콘.
@@ -500,10 +501,8 @@ namespace Game.Presentation.Shop
             {
                 case CardRemovalBlock.UsedThisVisit: return ShopStrings.RemoveUsed;
                 case CardRemovalBlock.DeckAtMinimum:
-                    // 최소 덱 장수는 Core 설정 값(화면 상수 아님). 설정이 없으면 이 칸 자체가 안 나온다.
-                    if (minimumDeck == null)
-                        minimumDeck = SimulationDataLoader.LoadDefault().Settings.Shop.CardRemoval?.MinimumDeckSize ?? 0;
-                    return ShopStrings.RemoveBlocked(minimumDeck.Value);
+                    // 최소 덱 장수는 Core 설정 값(RunProgression.MinimumDeckSize, 화면 상수 아님). 없으면 숫자 없는 문구.
+                    return ShopStrings.RemoveBlocked(vm.MinimumDeckSize);
                 default: return string.Empty;
             }
         }
@@ -572,9 +571,8 @@ namespace Game.Presentation.Shop
 
         private void OpenDeckList(string title, Action<CardListEntry> onPick)
         {
-            if (tierProducts == null) tierProducts = SimulationDataLoader.LoadDefault().Settings.Shop.Cards.Products;
-            var entries = CardListPanel.GroupAndSort(vm.Deck.Select(card => new CardListEntry(card)),
-                CardListPanel.TierRankFrom(tierProducts));
+            // 등급 정렬은 Core 카탈로그 기준 순위(RunProgression.CardGradeRank).
+            var entries = CardListPanel.GroupAndSort(vm.Deck.Select(card => new CardListEntry(card)), vm.CardGradeRank);
             // CardListPanel.onPick은 칸 번호(Action<int>, 공용 API 유지). 상점은 그 칸의 항목으로 바꿔 넘긴다.
             Action<int> pickIndex = null;
             if (onPick != null) pickIndex = index => onPick(entries[index]);

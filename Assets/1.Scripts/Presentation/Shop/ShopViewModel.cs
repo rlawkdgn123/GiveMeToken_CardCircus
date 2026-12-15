@@ -151,12 +151,18 @@ namespace Game.Presentation.Shop
         public IReadOnlyList<CardDefinition> Deck { get; }
         /// <summary>카드 제거 칸. null이면 이 상점에 없음(칸을 숨긴다).</summary>
         public ShopRemovalView Removal { get; }
+        /// <summary>카드 제거 최소 덱 장수(Core 설정). 설정이 없으면 null.</summary>
+        public int? MinimumDeckSize { get; }
+        /// <summary>덱 목록 정렬 등급 순위(Core 카탈로그 기준 강한 0·일반 1·기본 2). 공급자가 없으면 모두 기본(2).</summary>
+        public Func<CardDefinition, int> CardGradeRank { get; }
 
         public ShopViewModel(IReadOnlyList<ShopItemView> diceItems, IReadOnlyList<ShopItemView> cardItems,
             IReadOnlyList<SixSidedDie> dice, BigInteger health, BigInteger? nextRerollCost,
             ShopFatalPreview? rerollFatal = null, bool isOpen = true, IReadOnlyList<CardDefinition> deck = null,
-            ShopRemovalView removal = null)
+            ShopRemovalView removal = null, int? minimumDeckSize = null, Func<CardDefinition, int> cardGradeRank = null)
         {
+            MinimumDeckSize = minimumDeckSize;
+            CardGradeRank = cardGradeRank ?? (_ => 2);
             Removal = removal;
             Deck = deck ?? Array.Empty<CardDefinition>();
             DiceItems = diceItems;
@@ -183,7 +189,7 @@ namespace Game.Presentation.Shop
                 ? new ShopRemovalView(quote.Value.Price, quote.Value.Block, fatality?.ForCardRemoval())
                 : null;
             return new ShopViewModel(diceItems, cardItems, run.Dice, run.Health, run.NextRerollCost,
-                fatality?.ForReroll(), true, run.Deck, removal);
+                fatality?.ForReroll(), true, run.Deck, removal, run.MinimumDeckSize, run.CardGradeRank);
         }
     }
 }

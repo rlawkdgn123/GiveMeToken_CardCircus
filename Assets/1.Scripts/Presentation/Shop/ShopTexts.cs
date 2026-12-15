@@ -48,11 +48,13 @@ namespace Game.Presentation.Shop
         public static string RemoveName => UiText.Get("shop.remove.name", "카드 제거");
         public static string RemoveEffect => UiText.Get("shop.remove.effect", "덱에서 카드 한 장을 없앱니다.");
         public static string Removed => UiText.Get("shop.removed", "카드를 제거했습니다.");
-        public static string RemoveUsed => UiText.Get("shop.remove.used", "이번 방문에는 이미 제거했습니다.");
-        public static string RemoveBlocked(int minimumDeck) =>
-            UiText.Format("shop.remove.blocked", "덱이 {0}장 이하라 제거할 수 없습니다.", BigNumberFormat.ToText(minimumDeck));
+        public static string RemoveUsed => UiText.Get("shop.remove.used", "이번 상점에서는 이미 제거했습니다");
+        // 최소 장수는 Core 값. 값을 알 수 없으면(null) 숫자 없는 문구를 쓴다.
+        public static string RemoveBlocked(int? minimumDeck) => minimumDeck.HasValue
+            ? UiText.Format("shop.remove.blocked", "덱이 {0}장이라 더 제거할 수 없습니다", BigNumberFormat.ToText(minimumDeck.Value))
+            : UiText.Get("shop.remove.blocked.generic", "덱이 최소 장수라 더 제거할 수 없습니다");
         public static string RemoveConfirm(string cardName) =>
-            UiText.Format("shop.remove.confirm", "{0} 카드를 제거할까요?", cardName);
+            UiText.Format("shop.remove.confirm", "제거할 카드: {0}", cardName);
         public static string DeckTitle(int count) =>
             UiText.Format("deck.view.deck", "덱 {0}장", BigNumberFormat.ToText(count));
         public static string CurrentFaces => UiText.Get("shop.currentFaces", "현재 면");
