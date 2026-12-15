@@ -16,6 +16,8 @@ namespace Game.Presentation.Shop
         bool TryPurchaseCard(ShopItemView item);
         bool TryReroll();
         void Leave();
+        /// <summary>덱의 deckIndex 위치 카드를 제거한다(T76). 치명 결제면 체력만 빠지고 true(사망 흐름은 화면이 vm.IsOpen으로 안다).</summary>
+        bool TryRemoveCard(int deckIndex) => false;
     }
 
     public sealed class RunShopCommands : IShopCommands
@@ -44,6 +46,8 @@ namespace Game.Presentation.Shop
         }
 
         public void Leave() => run.LeaveShop();
+
+        public bool TryRemoveCard(int deckIndex) => run.TryRemoveCard(deckIndex, out _);
     }
 
     /// <summary>
@@ -66,6 +70,8 @@ namespace Game.Presentation.Shop
             offer == null ? null : Convert(run.PreviewCardPurchase(offer));
 
         public ShopFatalPreview? ForReroll() => Convert(run.PreviewReroll());
+
+        public ShopFatalPreview? ForCardRemoval() => Convert(run.PreviewCardRemoval());
 
         private static ShopFatalPreview? Convert(HealthPaymentPreview? preview) =>
             preview.HasValue

@@ -47,6 +47,12 @@ namespace Game.Presentation.Shop
         public static string DeckView => UiText.Get("shop.deck.view", "덱 보기");
         public static string RemoveName => UiText.Get("shop.remove.name", "카드 제거");
         public static string RemoveEffect => UiText.Get("shop.remove.effect", "덱에서 카드 한 장을 없앱니다.");
+        public static string Removed => UiText.Get("shop.removed", "카드를 제거했습니다.");
+        public static string RemoveUsed => UiText.Get("shop.remove.used", "이번 방문에는 이미 제거했습니다.");
+        public static string RemoveBlocked(int minimumDeck) =>
+            UiText.Format("shop.remove.blocked", "덱이 {0}장 이하라 제거할 수 없습니다.", BigNumberFormat.ToText(minimumDeck));
+        public static string RemoveConfirm(string cardName) =>
+            UiText.Format("shop.remove.confirm", "{0} 카드를 제거할까요?", cardName);
         public static string DeckTitle(int count) =>
             UiText.Format("deck.view.deck", "덱 {0}장", BigNumberFormat.ToText(count));
         public static string CurrentFaces => UiText.Get("shop.currentFaces", "현재 면");

@@ -37,6 +37,25 @@ namespace Game.Presentation.Shop
         ShopFatalPreview? ForModification(ShopPurchaseOption option);
         ShopFatalPreview? ForCard(ShopCardOffer offer);
         ShopFatalPreview? ForReroll();
+        /// <summary>카드 제거의 결제 후 체력(Core 값). 기본 구현은 null(경고 없음).</summary>
+        ShopFatalPreview? ForCardRemoval() => null;
+    }
+
+    /// <summary>카드 제거 칸의 읽기 전용 스냅샷(T76). 가격·가능 여부·이유는 Core 견적 그대로다(화면 계산 없음).</summary>
+    public sealed class ShopRemovalView
+    {
+        public BigInteger? Price { get; }
+        public CardRemovalBlock Block { get; }
+        public ShopFatalPreview? Fatal { get; }
+        public bool IsAvailable => Block == CardRemovalBlock.None;
+        public bool WouldBeFatal => Fatal.HasValue && Fatal.Value.WouldBeFatal;
+
+        public ShopRemovalView(BigInteger? price, CardRemovalBlock block, ShopFatalPreview? fatal = null)
+        {
+            Price = price;
+            Block = block;
+            Fatal = fatal;
+        }
     }
 
     /// <summary>진열 한 칸의 읽기 전용 스냅샷. Core 상태를 그대로 옮기며 가격·가용성은 Core 값이다(A-8).</summary>
@@ -130,11 +149,15 @@ namespace Game.Presentation.Shop
         public bool IsOpen { get; }
         /// <summary>현재 덱(Core 그대로). 덱 보기 목록이 읽는다.</summary>
         public IReadOnlyList<CardDefinition> Deck { get; }
+        /// <summary>카드 제거 칸. null이면 이 상점에 없음(칸을 숨긴다).</summary>
+        public ShopRemovalView Removal { get; }
 
         public ShopViewModel(IReadOnlyList<ShopItemView> diceItems, IReadOnlyList<ShopItemView> cardItems,
             IReadOnlyList<SixSidedDie> dice, BigInteger health, BigInteger? nextRerollCost,
-            ShopFatalPreview? rerollFatal = null, bool isOpen = true, IReadOnlyList<CardDefinition> deck = null)
+            ShopFatalPreview? rerollFatal = null, bool isOpen = true, IReadOnlyList<CardDefinition> deck = null,
+            ShopRemovalView removal = null)
         {
+            Removal = removal;
             Deck = deck ?? Array.Empty<CardDefinition>();
             DiceItems = diceItems;
             CardItems = cardItems;
@@ -155,8 +178,12 @@ namespace Game.Presentation.Shop
             var options = run.GetModificationOptions();
             var diceItems = run.ModificationOffers.Select(offer => new ShopItemView(offer, options, fatality)).ToArray();
             var cardItems = run.CardOffers.Select(offer => new ShopItemView(offer, fatality)).ToArray();
+            var quote = run.CardRemovalQuote;
+            var removal = quote.HasValue && quote.Value.Block != CardRemovalBlock.NotOffered
+                ? new ShopRemovalView(quote.Value.Price, quote.Value.Block, fatality?.ForCardRemoval())
+                : null;
             return new ShopViewModel(diceItems, cardItems, run.Dice, run.Health, run.NextRerollCost,
-                fatality?.ForReroll(), true, run.Deck);
+                fatality?.ForReroll(), true, run.Deck, removal);
         }
     }
 }

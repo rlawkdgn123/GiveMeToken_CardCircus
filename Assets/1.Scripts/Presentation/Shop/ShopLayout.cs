@@ -67,7 +67,7 @@ namespace Game.Presentation.Shop
         public static readonly Vector3 CardRowSignFoot = new Vector3(-4.0f, CardShelfTop, CardFootZ);
         public static readonly Vector2 RowSignSize = new Vector2(0.8f, 0.45f);
         /// <summary>덱 보기 팻말: 테이블 앞 왼쪽 바닥(기둥 + 기울인 판). 나가기 팻말·미리보기 띠 왼쪽 끝과 겹치지 않는다.</summary>
-        public static readonly Vector3 DeckSignFoot = new Vector3(-4.2f, 0f, -2.4f);
+        public static readonly Vector3 DeckSignFoot = new Vector3(-3.9f, 0f, -1.45f);
         public static readonly Vector2 DeckSignSize = new Vector2(1.1f, 0.55f);
         /// <summary>카드 제거 서비스 칸(고정 1칸): 아랫단 카드 선반을 오른쪽으로 연장한 자리. 리롤 대상이 아니다.</summary>
         public static readonly Vector3 RemoveSlotFoot = new Vector3(3.9f, CardShelfTop, CardFootZ);

@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Game.App.Runs;
 using Game.Core.Combat;
+using Game.Data.Simulation;
 using Game.Presentation.Art;
 using Game.Presentation.Common;
 using TMPro;
@@ -24,6 +25,11 @@ namespace Game.Presentation.Battle
         private Action<BattleStatus> onFinished;
         private bool sequenceBusy;
         private int pendingFatalIndex = -1;
+        private CardListPanel pileList;
+        private bool pileClicksHooked;
+        private int pileListClosedFrame = -1;
+        private EventGoalBoardView eventGoals;
+        private Func<CardDefinition, int> tierRank;
         private HealthMeterView healthMeter;
         private PassBellView passBell;
         private Transform submitAnchor;
@@ -48,6 +54,8 @@ namespace Game.Presentation.Battle
             passBell = PassBellView.Create(transform, cam, catalog,
                 BattleLayout.OnTable(BattleLayout.PassObjectSpot), CameraPose.BattlePitch);
             passBell.Clicked += OnPassClicked;
+            // 이벤트 목표 간판(§6.8): 테이블 왼쪽 뒤 모서리 위(화면 왼쪽 위 빈 자리, 720p 약 x 210~450·y 80~200 계산값).
+            eventGoals = EventGoalBoardView.Create(transform, new Vector3(-4.6f, 1.54f, 3.06f), CameraPose.BattlePitch);
             hand.CardClicked += OnCardClicked;
 
             var submit = BattleLayout.SubmitZone.Center;
@@ -56,12 +64,14 @@ namespace Game.Presentation.Battle
             submitAnchor.rotation = Quaternion.Euler(90f, 0f, 0f);
 
             // 안내 배너(UI 패널 3D 규칙): 두께 있는 간판 + 앞면 글자. 간판 폭은 문구 길이에 맞춘다(ShowBanner).
+            // 자리: 화면 맨 위 빈 띠(스탠디 이름표·적 정보 간판 사이 위). 주사위 줄·체력 간판·체력 미리보기를 가리지 않는다
+            // (Codex 정적 투영 후보 A, pitch 40·FOV 35, 720p y≈7~47).
             bannerRoot = PrimitiveFactory.Empty(transform, "Banner").transform;
-            bannerRoot.position = new Vector3(0f, 2.2f, -1.4f);
+            bannerRoot.position = new Vector3(0f, 4.44f, 0.48f);
             bannerRoot.rotation = Quaternion.Euler(CameraPose.BattlePitch, 0f, 0f);
-            bannerBoard = PanelModels.Create(bannerRoot, "BannerBoard", new Vector2(6f, 0.75f), new Vector3(0f, 0f, 0.01f),
+            bannerBoard = PanelModels.Create(bannerRoot, "BannerBoard", new Vector2(6f, 0.46f), new Vector3(0f, 0f, 0.01f),
                 ArtPalette.Soot, 0.1f).transform;
-            banner = PrimitiveFactory.Text(bannerRoot, "BannerText", string.Empty, 4f, ArtPalette.Bone, Vector3.zero, true);
+            banner = PrimitiveFactory.Text(bannerRoot, "BannerText", string.Empty, 2.45f, ArtPalette.Bone, Vector3.zero, true);
             bannerRoot.gameObject.SetActive(false);
 
             // 적 공격 결과 줄(T67): 상대 주사위 줄 왼쪽 빈 테이블 위 3D 명판에 「눈 합 → 피해」(주사위를 가리지 않게).
@@ -96,6 +106,7 @@ namespace Game.Presentation.Battle
             if (sampleRoll != null) StopCoroutine(sampleRoll);
             sampleRoll = null;
             sequenceBusy = false;
+            HookPileClicks();
 
             var battle = run.Battle;
             ShowEnemy(battle.Enemy);
@@ -126,6 +137,7 @@ namespace Game.Presentation.Battle
             discardPile.SetCount(battle.DiscardPile.Count);
             healthMeter.Show(battle.PlayerHealth);
             healthMeter.HidePreview();
+            eventGoals.Show(run.CurrentEventBattleGoals); // 이벤트 전투가 아니면 null → 숨김
             enemyInfo.SetManpower(battle.EnemyManpower);
             enemyInfo.SetRemainingCount(battle.RemainingEnemyCount);
             ShowOpponentDiceCount(battle.CurrentAttackDiceCount);
@@ -152,7 +164,7 @@ namespace Game.Presentation.Battle
         /// <summary>사망 경고 대기(같은 카드 재클릭 확인, T65)를 우클릭 또는 Esc로 취소한다.</summary>
         private void UpdatePendingCancel()
         {
-            if (pendingFatalIndex < 0) return;
+            if (pendingFatalIndex < 0 || PileListOpen) return;
             var mouse = UnityEngine.InputSystem.Mouse.current;
             var keyboard = UnityEngine.InputSystem.Keyboard.current;
             var cancel = (mouse != null && mouse.rightButton.wasPressedThisFrame) ||
@@ -170,7 +182,7 @@ namespace Game.Presentation.Battle
             UpdatePendingCancel();
             var battle = run.Battle;
             var index = hand.HoveredIndex;
-            if (sequenceBusy || battle == null || battle.Status != BattleStatus.Ongoing || index < 0 || index >= battle.Hand.Count)
+            if (sequenceBusy || PileListOpen || battle == null || battle.Status != BattleStatus.Ongoing || index < 0 || index >= battle.Hand.Count)
             {
                 healthMeter.HidePreview();
                 if (bannerIsHoverWarning && pendingFatalIndex < 0) HideBanner();
@@ -192,7 +204,7 @@ namespace Game.Presentation.Battle
 
         private void OnCardClicked(int index)
         {
-            if (run == null || sequenceBusy || run.Battle.Status != BattleStatus.Ongoing) return;
+            if (run == null || sequenceBusy || PileListOpen || run.Battle.Status != BattleStatus.Ongoing) return;
             if (index < 0 || index >= run.Battle.Hand.Count) return;
 
             var preview = run.Battle.PreviewCard(index);
@@ -217,7 +229,7 @@ namespace Game.Presentation.Battle
 
         private void OnPassClicked()
         {
-            if (run == null || sequenceBusy || run.Battle.Status != BattleStatus.Ongoing) return;
+            if (run == null || sequenceBusy || PileListOpen || run.Battle.Status != BattleStatus.Ongoing) return;
             StartCoroutine(PassSequence());
         }
 
@@ -424,10 +436,51 @@ namespace Game.Presentation.Battle
             }
         }
 
+        /// <summary>더미 목록 간판이 열려 있으면 전투 입력(카드·벨·Esc 취소)을 막는다.</summary>
+        private bool PileListOpen => (pileList != null && pileList.IsOpen) || Time.frameCount == pileListClosedFrame; // 닫는 클릭이 뒤 사물을 누르지 않게 그 프레임도 막음
+
+        /// <summary>드로우·버린 더미 클릭(T77). 연출 중에는 열지 않는다.</summary>
+        private void HookPileClicks()
+        {
+            if (pileClicksHooked || drawPile == null || discardPile == null) return;
+            pileClicksHooked = true;
+            drawPile.Clicked += () => OpenPileList(true);
+            discardPile.Clicked += () => OpenPileList(false);
+        }
+
+        /// <summary>
+        /// 더미 목록(T77): 드로우 더미는 코어 DrawPileCards를, 버린 더미는 DiscardPile을 같은 카드끼리 묶어
+        /// 등급(강한→일반→기본) → 카드 ID 순으로 보인다. 드로우 더미는 정렬로 실제 순서를 숨기고 그 사실을 한 줄 적는다.
+        /// 등급은 상점 카드 설정(데이터) 그대로 읽는다(등급 조회 공개 API가 생기면 교체).
+        /// </summary>
+        private void OpenPileList(bool draw)
+        {
+            if (run == null || run.Battle == null || sequenceBusy || PileListOpen) return;
+            if (tierRank == null)
+                tierRank = CardListPanel.TierRankFrom(SimulationDataLoader.LoadDefault().Settings.Shop.Cards.Products);
+
+            var battle = run.Battle;
+            var cards = draw ? battle.DrawPileCards : battle.DiscardPile;
+            var entries = CardListPanel.GroupAndSort(cards.Select(card => new CardListEntry(card.Definition, card)), tierRank);
+            var title = draw
+                ? UiText.Format("deck.view.draw", "뽑을 카드 {0}장", BigNumberFormat.ToText(cards.Count))
+                : UiText.Format("deck.view.discard", "버린 카드 {0}장", BigNumberFormat.ToText(cards.Count));
+            var note = draw ? UiText.Get("deck.view.drawHint", "뽑을 순서는 보이지 않습니다") : null;
+
+            pendingFatalIndex = -1;
+            hand.ClearSelection();
+            HideBanner();
+            healthMeter.HidePreview();
+            pileList = CardListPanel.Open(transform, cam, catalog, CardListPanel.CenterInFront(cam), CameraPose.BattlePitch,
+                title, entries, null, note, null, run.BaseCardFaceBonus);
+            pileList.Closed += () => pileListClosedFrame = Time.frameCount;
+        }
+
         private IEnumerator FinishSequence(BattleStatus status)
         {
             passBell.SetInteractable(false);
             healthMeter.Show(run.Battle.PlayerHealth);
+            eventGoals.Show(run.CurrentEventBattleGoals); // 전투가 끝난 뒤 최종 판정(달성·실패)을 그대로 보인다
             if (status == BattleStatus.Won)
                 ShowBanner(UiText.Get("battle.result.won", "승리"), ArtPalette.Candle);
             else if (status == BattleStatus.Dead)
@@ -458,9 +511,17 @@ namespace Game.Presentation.Battle
             banner.text = text;
             banner.color = color;
             bannerRoot.gameObject.SetActive(true);
-            // 간판 폭 = 문구 폭 + 좌우 여백(PanelModels 루트 localScale이 크기·두께).
+            // 간판 폭 = 문구 폭 + 좌우 여백(PanelModels 루트 localScale이 크기·두께). 문구가 5.2를 넘으면 글자를 비례 축소해
+            // 간판이 6.0을 넘지 않게 한다(맨 위 띠 안에 머물게).
+            banner.fontSize = 2.45f;
             banner.ForceMeshUpdate();
-            var width = Mathf.Max(2f, banner.preferredWidth + 0.8f);
+            if (banner.preferredWidth > 5.2f)
+            {
+                banner.fontSize = 2.45f * 5.2f / banner.preferredWidth;
+                banner.ForceMeshUpdate();
+            }
+
+            var width = Mathf.Clamp(banner.preferredWidth + 0.8f, 2f, 6f);
             bannerBoard.localScale = new Vector3(width, bannerBoard.localScale.y, bannerBoard.localScale.z);
         }
 

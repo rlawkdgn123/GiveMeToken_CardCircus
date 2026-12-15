@@ -81,6 +81,9 @@ namespace Game.Presentation.Shop
         private ShopHotspot hovered;
         private CardListPanel deckPanel;
         private bool deckWasOpen;
+        private Transform removeRoot;
+        private ShopHotspot removeHotspot;
+        private int? minimumDeck;
         private IReadOnlyList<ShopCardProduct> tierProducts;
         private readonly List<ItemView> itemViews = new List<ItemView>();
 
@@ -289,7 +292,7 @@ namespace Game.Presentation.Shop
             BuildLever();
             BuildExit();
             BuildDeckSign();
-            BuildRemoveSlot();
+            removeRoot = Empty(transform, "RemoveSlotRoot");
             BuildHealth();
 
             // 토스트 뒷판(3D 판 2.4x0.5): 메시지가 있을 때만 보인다.
@@ -429,12 +432,17 @@ namespace Game.Presentation.Shop
         }
 
         /// <summary>
-        /// 카드 제거 서비스 칸(고정 1칸): 아랫단 선반 오른쪽 연장 자리, Blood 띠 테두리. 코어·App API가 정해지기 전이라
-        /// 자리와 표시만 두고 입력·가격은 연결하지 않는다(가격은 Core 값을 받을 때까지 줄표).
+        /// 카드 제거 서비스 칸(고정 1칸, T76): 아랫단 선반 오른쪽 연장 자리, Blood 띠 테두리. 가격·가능 여부·이유는
+        /// Core 견적(vm.Removal) 그대로. 상점을 다시 읽을 때마다 새로 그린다. NotOffered(vm.Removal null)면 칸을 숨긴다.
         /// </summary>
-        private void BuildRemoveSlot()
+        private void RefreshRemoveSlot()
         {
-            var root = Empty(transform, "RemoveSlot", ShopLayout.RemoveSlotFoot);
+            ClearChildren(removeRoot);
+            removeHotspot = null;
+            var removal = vm.Removal;
+            if (removal == null) return;
+
+            var root = Empty(removeRoot, "RemoveSlot", ShopLayout.RemoveSlotFoot);
             var stand = Empty(root, "Stand");
             stand.localRotation = Quaternion.Euler(ShopLayout.StandLean, 0f, 0f);
             var face = Empty(stand, "Face", new Vector3(0f, ShopLayout.CardHeight * 0.5f, 0f));
@@ -447,25 +455,131 @@ namespace Game.Presentation.Shop
             var effectLabel = Label(face, "Effect", ShopStrings.RemoveEffect, 0.15f, ArtPalette.Ink, new Vector2(0f, -0.2f));
             FitText(effectLabel, new Vector2(1.3f, 0.7f), 0.7f, 1.5f, true);
 
-            // 가격 원(자리 표시): 값은 API 연결 뒤 Core 값으로.
+            if (!removal.IsAvailable)
+            {
+                Quad(face, "Cover", new Vector2(ShopLayout.CardWidth, ShopLayout.CardHeight),
+                    new Color32(ArtPalette.Void.r, ArtPalette.Void.g, ArtPalette.Void.b, 170), new Vector3(0f, 0f, -0.04f), true);
+                var reason = Label(face, "Reason", RemovalReason(removal.Block), 0.15f, ArtPalette.Bone, Vector2.zero, -0.07f);
+                FitText(reason, new Vector2(1.3f, 0.9f), 0.7f, 1.5f, true);
+            }
+
+            // 가격 원: 선반 앞 모서리에 65도로 눕힘. 값은 Core 견적 그대로, 치명이면 Blood 링 + 경고 아이콘.
             var price = Empty(root, "Price",
                 new Vector3(0f, ShopLayout.PriceDiameter * 0.5f * Mathf.Cos(ShopLayout.PriceTilt * Mathf.Deg2Rad) + 0.02f,
                     -ShopLayout.PriceFrontOffset));
             price.localRotation = Quaternion.Euler(ShopLayout.PriceTilt, 0f, 0f);
+            var fatal = removal.IsAvailable && removal.WouldBeFatal;
+            if (fatal)
+            {
+                var ring = PrimitiveFactory.Cylinder(price, "FatalRing", 0.66f, 0.08f,
+                    MaterialLibrary.Unlit(ArtPalette.Blood), new Vector3(0f, 0f, 0.014f));
+                ring.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                AddWarningIcon(price, new Vector2(-0.55f, 0f));
+            }
+
             var coin = ArtResolver.CreateSlot(price, ArtSlotKeys.ShopPriceTag, catalog, Vector3.zero);
             coin.transform.localScale = new Vector3(ShopLayout.PriceDiameter, ShopLayout.PriceDiameter, 1f);
-            Label(price, "Price", "-", 0.3f, ArtPalette.Ink, Vector2.zero, -0.06f);
+            var priceColor = fatal ? ArtPalette.Blood : ArtPalette.Ink;
+            var priceLabel = Label(price, "Price", "-", 0.3f, priceColor, Vector2.zero, -0.06f);
+            if (removal.Price.HasValue)
+                priceLabel.gameObject.AddComponent<BigNumberText>().Show(removal.Price.Value, 4.4f, priceColor);
+
+            removeHotspot = Hit(face, "Hit", new Vector2(ShopLayout.CardWidth, ShopLayout.CardHeight), Vector2.zero);
+            removeHotspot.Interactable = mode == Mode.Browse;
+            removeHotspot.Hover = on =>
+            {
+                if (mode != Mode.Browse) return;
+                ShowFatalHint(on && fatal ? removal.Fatal : null);
+            };
+            removeHotspot.Click = OnRemoveClicked;
+        }
+
+        private string RemovalReason(CardRemovalBlock block)
+        {
+            switch (block)
+            {
+                case CardRemovalBlock.UsedThisVisit: return ShopStrings.RemoveUsed;
+                case CardRemovalBlock.DeckAtMinimum:
+                    // 최소 덱 장수는 Core 설정 값(화면 상수 아님). 설정이 없으면 이 칸 자체가 안 나온다.
+                    if (minimumDeck == null)
+                        minimumDeck = SimulationDataLoader.LoadDefault().Settings.Shop.CardRemoval?.MinimumDeckSize ?? 0;
+                    return ShopStrings.RemoveBlocked(minimumDeck.Value);
+                default: return string.Empty;
+            }
+        }
+
+        /// <summary>카드 제거 클릭: 불가면 이유를 알리고, 가능하면 덱 목록을 선택 모드로 연다(카드 고르기 → 확인 → 실행).</summary>
+        private void OnRemoveClicked()
+        {
+            if (mode != Mode.Browse || closed || DeckOpen) return;
+            var removal = vm.Removal;
+            if (removal == null) return;
+            if (!removal.IsAvailable)
+            {
+                ShowToast(RemovalReason(removal.Block));
+                return;
+            }
+
+            OpenDeckList(ShopStrings.RemoveName, OnRemovePicked);
+        }
+
+        private void OnRemovePicked(CardListEntry entry)
+        {
+            var deckIndex = -1;
+            for (var i = 0; i < vm.Deck.Count; i++)
+            {
+                if (vm.Deck[i].Id != entry.Definition.Id) continue;
+                deckIndex = i;
+                break;
+            }
+
+            if (deckIndex < 0) return;
+            if (deckPanel != null) deckPanel.Close();
+            var fatal = vm.Removal != null && vm.Removal.WouldBeFatal;
+            var text = ShopStrings.RemoveConfirm(Battle.DefaultCardTextSource.GetName(entry.Definition));
+            if (fatal) text += "\n" + ShopStrings.FatalConfirm;
+            AskConfirm(() => DoRemove(deckIndex), text, fatal);
+        }
+
+        private void DoRemove(int deckIndex)
+        {
+            if (!commands.TryRemoveCard(deckIndex))
+            {
+                CancelPick();
+                Reject(previewRoot);
+                return;
+            }
+
+            mode = Mode.Browse;
+            ClearChildren(modalRoot);
+            SetItemsInteractable(true);
+            Refresh(false);
+            if (!vm.IsOpen)
+            {
+                StartCoroutine(DeathSequence());
+                return;
+            }
+
+            ShowToast(ShopStrings.Removed);
         }
 
         /// <summary>덱 보기: RunProgression 덱을 공용 목록에 넘긴다(묶음·정렬은 패널 도우미). 열린 동안 상점 입력은 잠긴다.</summary>
         private void OnDeckClicked()
         {
             if (mode != Mode.Browse || closed || DeckOpen) return;
+            OpenDeckList(ShopStrings.DeckTitle(vm.Deck.Count), null);
+        }
+
+        private void OpenDeckList(string title, Action<CardListEntry> onPick)
+        {
             if (tierProducts == null) tierProducts = SimulationDataLoader.LoadDefault().Settings.Shop.Cards.Products;
             var entries = CardListPanel.GroupAndSort(vm.Deck.Select(card => new CardListEntry(card)),
                 CardListPanel.TierRankFrom(tierProducts));
+            // CardListPanel.onPick은 칸 번호(Action<int>, 공용 API 유지). 상점은 그 칸의 항목으로 바꿔 넘긴다.
+            Action<int> pickIndex = null;
+            if (onPick != null) pickIndex = index => onPick(entries[index]);
             deckPanel = CardListPanel.Open(transform, cam, catalog, CardListPanel.CenterInFront(cam),
-                ShopLayout.CameraPitch, ShopStrings.DeckTitle(vm.Deck.Count), entries);
+                ShopLayout.CameraPitch, title, entries, pickIndex);
         }
 
         private bool DeckOpen => deckPanel != null && deckPanel.IsOpen;
@@ -492,6 +606,7 @@ namespace Game.Presentation.Shop
             for (var i = 0; i < vm.CardItems.Count && i < ShopLayout.CardSlotCount; i++)
                 AddItem(vm.CardItems[i], ShopLayout.CardSlotCenter(i), ShopLayout.DiceSlotCount + i, popIn);
 
+            RefreshRemoveSlot();
             healthMeter.Show(vm.Health);
             ShowCost(vm.NextRerollCost);
             ShowPreviewHint();
@@ -757,8 +872,8 @@ namespace Game.Presentation.Shop
                 var target = item.AssignedTargetIndex.Value;
                 Label(previewRoot, "Title", $"{name}  →  {ShopStrings.DieLabel(target)}", 0.2f, ArtPalette.Bone,
                     c + new Vector2(-1.6f, 0.5f), -0.02f);
-                // 개조 후 면은 Core 공개 API가 생기면 그 값으로 채운다(화면은 계산하지 않음). 지금은 null → 현재 줄만.
-                ShowFaceRows(c, vm.Dice[target], null);
+                // 개조 후 면은 Core 값(결정적 개조만). null(무작위·면 미선택·자격 없음)이면 현재 줄 + 합계 변화(기대)만.
+                ShowFaceRows(c, vm.Dice[target], DiceModification.PreviewFaces(item.ProductId, vm.Dice[target]));
                 var info = item.NeedsFaceSelection
                     ? ShopStrings.ChooseFace
                     : item.Options.Count > 0
@@ -804,16 +919,25 @@ namespace Game.Presentation.Shop
                 c + new Vector2(labelX, lower.y - c.y), -0.02f);
             BuildDieStrip(previewRoot, "Strip", current, upper, tile, null, null);
             BuildDieStrip(previewRoot, "AfterStrip", after, lower, tile, null, null);
+            AddChangeMarks(previewRoot, current, after, upper.x, tile, upper.y, lower.y);
+        }
+
+        /// <summary>
+        /// 변한 칸 표시: 아래(개조 후) 줄 칸에 Candle 윤곽, 두 줄 사이에 증가 Candle ▲ / 감소 Blood ▼.
+        /// 면은 항상 오름차순 정렬이라 같은 칸 번호끼리 비교한다(Core가 준 두 주사위 값 그대로, 화면 재계산 없음).
+        /// </summary>
+        private void AddChangeMarks(Transform parent, SixSidedDie current, SixSidedDie after, float stripX, float tile,
+            float upperY, float lowerY)
+        {
             var pitch = tile * 1.1f;
             for (var i = 0; i < SixSidedDie.FaceCount; i++)
             {
                 var diff = after.Faces[i].CompareTo(current.Faces[i]);
                 if (diff == 0) continue;
                 var x = stripX + (i - 2.5f) * pitch;
-                Quad(previewRoot, $"Changed{i}", Vector2.one * (tile + 0.1f), ArtPalette.Candle,
-                    new Vector3(x, lower.y, -0.01f - 0.0f));
-                Label(previewRoot, $"Arrow{i}", diff > 0 ? "▲" : "▼", 0.16f,
-                    diff > 0 ? ArtPalette.Candle : ArtPalette.Blood, new Vector2(x, (upper.y + lower.y) * 0.5f), -0.04f);
+                Quad(parent, $"Changed{i}", Vector2.one * (tile + 0.1f), ArtPalette.Candle, new Vector3(x, lowerY, -0.01f));
+                Label(parent, $"Arrow{i}", diff > 0 ? "▲" : "▼", 0.16f,
+                    diff > 0 ? ArtPalette.Candle : ArtPalette.Blood, new Vector2(x, (upperY + lowerY) * 0.5f), -0.04f);
             }
         }
 
@@ -829,7 +953,7 @@ namespace Game.Presentation.Shop
         /// faceClickable과 onFace가 있으면 각 면이 눌리는 칸이 된다(클릭 불가 면은 어둡게).
         /// </summary>
         private Transform BuildDieStrip(Transform parent, string name, SixSidedDie die, Vector2 center, float tile,
-            Func<int, bool> faceClickable, Action<int> onFace)
+            Func<int, bool> faceClickable, Action<int> onFace, Action<int, bool> onFaceHover = null)
         {
             var root = Empty(parent, name, new Vector3(center.x, center.y, -0.03f)).transform;
             var pitch = tile * 1.1f;
@@ -856,7 +980,11 @@ namespace Game.Presentation.Shop
                 border.SetActive(false);
                 var hit = Hit(face, "Hit", Vector2.one * tile, Vector2.zero);
                 var captured = i;
-                hit.Hover = on => border.SetActive(on);
+                hit.Hover = on =>
+                {
+                    border.SetActive(on);
+                    onFaceHover?.Invoke(captured, on);
+                };
                 hit.Click = () => onFace(captured);
             }
 
@@ -946,8 +1074,22 @@ namespace Game.Presentation.Shop
 
             var faces = item.SelectableFaces(target);
             var c = ShopLayout.PreviewCenter;
-            BuildDieStrip(previewRoot, "FacePick", vm.Dice[target], c + new Vector2(0f, -0.2f), 0.8f,
-                face => faces.Contains(face), face => TryBuyModification(item, target, face, null));
+            // 면에 올리면 그 면을 고른 경우의 개조 후 면(Core 값)을 아래 줄에 보인다. null(무작위 등)이면 아래 줄 없음.
+            const float tile = 0.45f;
+            var die = vm.Dice[target];
+            var afterRoot = Empty(previewRoot, "PickAfter");
+            BuildDieStrip(previewRoot, "FacePick", die, c + new Vector2(0f, 0.15f), tile,
+                face => faces.Contains(face), face => TryBuyModification(item, target, face, null),
+                (face, on) =>
+                {
+                    ClearChildren(afterRoot);
+                    if (!on) return;
+                    var after = DiceModification.PreviewFaces(item.ProductId, die, face);
+                    if (after == null) return;
+                    var lower = c.y - 0.42f;
+                    BuildDieStrip(afterRoot, "AfterStrip", after, new Vector2(c.x, lower), tile, null, null);
+                    AddChangeMarks(afterRoot, die, after, c.x, tile, c.y + 0.15f, lower);
+                });
         }
 
         /// <summary>선택 모드 공통 준비: 미리보기를 비우고 제목·취소 안내를 올리며 진열대를 어둡게 한다.</summary>
@@ -1034,7 +1176,7 @@ namespace Game.Presentation.Shop
         /// 확인 간판(Ui.Warning.Confirm, §6.11): 「사망합니다. 계속할까요?」 + 「계속」(Blood) · 「취소」(Bone).
         /// 계속을 누르면 proceed를 실행하고, 취소·우클릭·Esc는 진열대로 돌아간다.
         /// </summary>
-        private void AskConfirm(Action proceed)
+        private void AskConfirm(Action proceed, string message = null, bool warning = true)
         {
             mode = Mode.Confirm;
             SetItemsInteractable(false);
@@ -1046,8 +1188,10 @@ namespace Game.Presentation.Shop
                 new Color32(ArtPalette.Void.r, ArtPalette.Void.g, ArtPalette.Void.b, 120), new Vector3(0f, 0f, -0.5f), true);
             var sign = ArtResolver.CreateSlot(modalRoot, ArtSlotKeys.UiWarningConfirm, catalog, new Vector3(0f, 0f, -0.8f));
             sign.transform.localScale = new Vector3(4.8f, 3.2f, 1f);
-            AddWarningIcon(modalRoot, new Vector2(0f, 0.8f), 0.8f);
-            Label(modalRoot, "ConfirmText", ShopStrings.FatalConfirm, 0.28f, ArtPalette.Bone, new Vector2(0f, 0.0f), -0.9f);
+            if (warning) AddWarningIcon(modalRoot, new Vector2(0f, 0.8f), 0.8f);
+            var confirmText = Label(modalRoot, "ConfirmText", message ?? ShopStrings.FatalConfirm, 0.28f, ArtPalette.Bone,
+                new Vector2(0f, 0.0f), -0.9f);
+            if (message != null) FitText(confirmText, new Vector2(4.4f, 1.1f), 1f, 2.8f, true);
 
             AddConfirmButton("Continue", ShopStrings.Continue, ArtPalette.Blood, ArtPalette.Bone, new Vector2(-1.15f, -0.95f), proceed);
             AddConfirmButton("Cancel", ShopStrings.Cancel, ArtPalette.Bone, ArtPalette.Ink, new Vector2(1.15f, -0.95f), CancelPick);
@@ -1149,6 +1293,7 @@ namespace Game.Presentation.Shop
 
             if (leverHotspot != null) leverHotspot.Interactable = value;
             if (exitHotspot != null) exitHotspot.Interactable = value;
+            if (removeHotspot != null) removeHotspot.Interactable = value;
         }
 
         // ───────────────────────── 매 프레임 ─────────────────────────
