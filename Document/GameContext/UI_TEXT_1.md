@@ -54,5 +54,6 @@
 | shop.currentFaces | 현재 면 | Current faces | — |
 | shop.preview.afterFaces | 개조 후 | After | — |
 | shop.expectedChange | 합계 변화(기대) | Expected total change | — (숫자는 화면이 BigNumberFormat.Signed로 뒤에 붙임, 코어 ExpectedTotalChange) |
+| shop.chooseFace | 개조할 면을 고르세요 | Choose a face to modify | — (면 선택 상품 안내) |
 
-세 키 모두 코드 ShopTexts.cs의 이름 그대로다.
+네 키 모두 코드 ShopTexts.cs의 이름 그대로다.
