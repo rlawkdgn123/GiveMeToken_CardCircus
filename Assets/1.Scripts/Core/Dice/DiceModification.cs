@@ -29,6 +29,42 @@ namespace Game.Core.Dice
             return preview.Total - die.Total;
         }
 
+        /// <summary>
+        /// 상점 미리보기용 개조 후 주사위(ART_BIBLE 6.6, 현재 면 → 개조 후 면). 결과가 정해진 개조면 구매 결과와 같은
+        /// 주사위를, 결과가 난수에 달린 개조이거나 자격이 없거나 면 선택 상품에 면이 없으면 null을 준다.
+        /// 계산은 TryApply와 같은 규칙(Resolve)이다. 화면은 이 값을 그대로 표시하고 규칙을 다시 계산하지 않는다.
+        /// </summary>
+        public static SixSidedDie PreviewFaces(int productId, SixSidedDie die, int? faceIndex = null)
+        {
+            if (die == null)
+                throw new ArgumentNullException(nameof(die));
+            if (!HasFixedOutcome(productId) || (RequiresFaceSelection(productId) && !faceIndex.HasValue))
+                return null;
+
+            return Resolve(productId, die, faceIndex, null);
+        }
+
+        /// <summary>개조 결과가 난수 없이 정해지는지(같은 주사위·면이면 늘 같은 결과).</summary>
+        public static bool HasFixedOutcome(int productId)
+        {
+            Rule rule = GetRule(productId);
+            switch (rule.Effect)
+            {
+                case Effect.Random:
+                    return rule.Count >= SixSidedDie.FaceCount; // 모든 면을 고르면 고르는 순서와 상관없다
+                case Effect.RandomGamble:
+                case Effect.RandomSacrifice:
+                case Effect.Redistribute:
+                    return false;
+                case Effect.LowestGamble:
+                case Effect.HighestGamble:
+                case Effect.SelectedGamble:
+                    return rule.Amount == rule.Bonus; // 폭이 0이면 결과가 하나다
+                default:
+                    return true;
+            }
+        }
+
         public static bool TryApply(int productId, SixSidedDie die, int? faceIndex, Random random,
             out SixSidedDie result)
         {

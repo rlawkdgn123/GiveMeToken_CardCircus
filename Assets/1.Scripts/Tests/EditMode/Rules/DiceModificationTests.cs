@@ -134,6 +134,70 @@ namespace Game.Project.Tests
             Assert.That(result.Faces, Is.EqualTo(expected), $"Faces for product {productId}");
         }
 
+        [Test]
+        public void PreviewFacesEqualEveryPurchaseResultForFixedOutcomesAndIsNullOtherwise()
+        {
+            var dice = new[]
+            {
+                new SixSidedDie(0, 1, 2, 3, 4, 6), new SixSidedDie(1, 2, 3, 4, 5, 6), new SixSidedDie(2, 2, 3, 3, 5, 5),
+                new SixSidedDie(7, 7, 7, 7, 7, 7)
+            };
+            int fixedProducts = 0;
+            for (int productId = 1; productId <= 64; productId++)
+            {
+                bool isFixed = DiceModification.HasFixedOutcome(productId);
+                if (isFixed) fixedProducts++;
+                bool selects = DiceModification.RequiresFaceSelection(productId);
+                var faces = selects ? Enumerable.Range(0, SixSidedDie.FaceCount).Select(face => (int?)face) : new int?[] { null };
+                foreach (var die in dice)
+                {
+                    if (selects)
+                        Assert.That(DiceModification.PreviewFaces(productId, die), Is.Null, $"Product {productId} without a face");
+
+                    foreach (var face in faces)
+                    {
+                        string context = $"Product {productId}, die [{string.Join(",", die.Faces)}], face {face}";
+                        var preview = DiceModification.PreviewFaces(productId, die, face);
+                        bool eligible = DiceModification.IsEligible(productId, die, face);
+                        if (!isFixed || !eligible)
+                        {
+                            Assert.That(preview, Is.Null, context);
+                            continue;
+                        }
+
+                        Assert.That(preview, Is.Not.Null, context);
+                        for (int seed = 1; seed <= 3; seed++)
+                        {
+                            Assert.That(DiceModification.TryApply(productId, die, face, new Random(seed), out var bought), Is.True, context);
+                            Assert.That(bought.Faces, Is.EqualTo(preview.Faces), context + $" seed {seed}");
+                        }
+                    }
+                }
+            }
+
+            // 무작위 14종: 01·02·03·07·08·13·14(무작위 면), 18·19·20·54(도박 폭 1~5), 35(무작위 희생), 63·64(재분배).
+            Assert.That(fixedProducts, Is.EqualTo(50));
+        }
+
+        [Test]
+        public void ProductsWithoutAFixedOutcomeReallyProduceMoreThanOneResult()
+        {
+            var die = new SixSidedDie(0, 1, 2, 3, 4, 6); // 첫 테스트에서 26번 외 전부 자격 있음(26번은 무작위가 아님)
+            for (int productId = 1; productId <= 64; productId++)
+            {
+                if (DiceModification.HasFixedOutcome(productId))
+                    continue;
+
+                int? face = DiceModification.RequiresFaceSelection(productId) ? 2 : (int?)null;
+                var outcomes = Enumerable.Range(1, 60).Select(seed =>
+                {
+                    Assert.That(DiceModification.TryApply(productId, die, face, new Random(seed), out var bought), Is.True);
+                    return string.Join(",", bought.Faces);
+                }).Distinct().Count();
+                Assert.That(outcomes, Is.GreaterThan(1), $"Product {productId}");
+            }
+        }
+
         private sealed class SequenceRandom : Random
         {
             private readonly int[] draws;
