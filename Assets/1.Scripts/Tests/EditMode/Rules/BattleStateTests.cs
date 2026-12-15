@@ -76,6 +76,27 @@ namespace Game.Project.Tests
             Assert.That(battle.DiscardPile.Select(card => card.InstanceId), Is.EqualTo(new[] { 2 }));
         }
 
+        [Test]
+        public void DrawPileCardsListsTheRemainingDrawPileInActualDrawOrderAsASnapshot()
+        {
+            var balance = CombatDataLoader.LoadDefault();
+            var random = new ScriptedRandom(Enumerable.Repeat(0, 10).ToArray());
+            var battle = BattleState.Start(balance, Enemy(100, 10), FlatDice(1), random, 10,
+                deck: Enumerable.Repeat(balance.BaseCard, 7));
+
+            var opening = battle.DrawPileCards;
+            Assert.That(opening.Select(card => card.InstanceId), Is.EqualTo(new[] { 4, 5, 6 }));
+            Assert.That(battle.DrawCount, Is.EqualTo(3));
+
+            battle.PlayCard(0);
+            Assert.That(battle.Hand.Last().InstanceId, Is.EqualTo(opening[0].InstanceId), "index 0 is the next card drawn");
+            Assert.That(battle.DrawPileCards.Select(card => card.InstanceId), Is.EqualTo(new[] { 5, 6 }));
+            Assert.That(opening.Select(card => card.InstanceId), Is.EqualTo(new[] { 4, 5, 6 }), "earlier result is a snapshot");
+
+            var all = battle.DrawPileCards.Concat(battle.Hand).Concat(battle.DiscardPile).Select(card => card.InstanceId);
+            Assert.That(all.OrderBy(id => id), Is.EqualTo(Enumerable.Range(0, 7)));
+        }
+
         [TestCase(3, 0)]
         [TestCase(2, -1)]
         public void FatalPaymentIsPreviewedAndEndsBattleBeforeAnyOtherProcessing(int startingHealth, int remainingHealth)

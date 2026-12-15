@@ -11,6 +11,7 @@
     "strongWeight": 20,
     "catalogResource": "CardCircus/CardSet1"
   },
+  "cardRemoval": { "basePrice": 4, "priceStep": 2, "minimumDeckSize": 4 },
   "dieChoiceSurcharge": 1,
   "faceChoiceSurcharge": 1,
   "rarityWeights": [92, 3, 5],

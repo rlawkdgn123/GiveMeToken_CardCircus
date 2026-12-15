@@ -233,6 +233,49 @@ namespace Game.Core.Shop
             return true;
         }
 
+        /// <summary>이번 방문에서 카드 제거를 이미 결제했는지(T76 방문당 1회). 리롤과 무관하다.</summary>
+        public bool CardRemovalUsed { get; private set; }
+
+        /// <summary>
+        /// 카드 제거 칸의 가격과 사용 가능 여부(T76). completedRemovals는 이번 판에 이미 제거한 횟수, deckSize는 현재 덱 장수.
+        /// </summary>
+        public CardRemovalQuote QuoteCardRemoval(int completedRemovals, int deckSize)
+        {
+            var removal = settings.CardRemoval;
+            if (removal == null)
+                return new CardRemovalQuote(null, CardRemovalBlock.NotOffered);
+
+            var price = removal.PriceAfter(completedRemovals);
+            if (CardRemovalUsed)
+                return new CardRemovalQuote(price, CardRemovalBlock.UsedThisVisit);
+            if (deckSize <= removal.MinimumDeckSize)
+                return new CardRemovalQuote(price, CardRemovalBlock.DeckAtMinimum);
+            return new CardRemovalQuote(price, CardRemovalBlock.None);
+        }
+
+        public HealthPaymentPreview? PreviewCardRemoval(int completedRemovals, int deckSize, BigInteger balance)
+        {
+            var quote = QuoteCardRemoval(completedRemovals, deckSize);
+            return balance > 0 && quote.IsAvailable
+                ? new HealthPaymentPreview(balance, quote.Price.Value)
+                : (HealthPaymentPreview?)null;
+        }
+
+        /// <summary>
+        /// 카드 제거 값을 결제한다(T56 결제 규칙: 치명 결제 허용 설정이면 결제 후 0 이하도 받는다). 성공하면 이번 방문은 사용 완료.
+        /// 덱에서 카드를 빼는 일은 덱을 가진 쪽(RunState)이 한다.
+        /// </summary>
+        public bool TryPayCardRemoval(int completedRemovals, int deckSize, BigInteger balance, out HealthPaymentPreview payment)
+        {
+            payment = default;
+            var quote = QuoteCardRemoval(completedRemovals, deckSize);
+            if (!quote.IsAvailable || !TryGetPayment(balance, quote.Price.Value, out payment))
+                return false;
+
+            CardRemovalUsed = true;
+            return true;
+        }
+
         private bool TryGetPayment(BigInteger balance, BigInteger cost, out HealthPaymentPreview payment)
         {
             payment = new HealthPaymentPreview(balance, cost);

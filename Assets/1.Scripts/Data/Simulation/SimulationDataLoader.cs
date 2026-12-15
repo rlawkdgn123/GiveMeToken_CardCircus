@@ -70,7 +70,7 @@ namespace Game.Data.Simulation
                     data.rerollPriceStep, data.dieChoiceSurcharge, data.faceChoiceSurcharge,
                     data.tiers.SelectMany((tier, index) => tier.productIds.Select(id => new ShopProduct(id, (ShopTier)index))),
                     data.tiers.Select(tier => tier.price).ToArray(), data.rarityWeights,
-                    data.phases.Select(phase => phase.commonWeights), LoadCards(data.cards));
+                    data.phases.Select(phase => phase.commonWeights), LoadCards(data.cards), LoadCardRemoval(data.cardRemoval));
                 var settings = new SimulationSettings(shop,
                     data.phases.SelectMany(phase => phase.independentBudgets),
                     data.phases.Select(phase => phase.reserveHealth));
@@ -91,6 +91,18 @@ namespace Game.Data.Simulation
             {
                 throw new InvalidDataException($"Invalid shop simulation data in '{asset.name}'.", exception);
             }
+        }
+
+        /// <summary>카드 제거 칸(T76). 행이 없으면(JsonUtility는 0으로 채운다) 카드 제거 없음. 최소 덱은 시작 손패 이상이어야 한다.</summary>
+        private static CardRemovalSettings LoadCardRemoval(CardRemovalRow row)
+        {
+            if (row == null || (row.basePrice == 0 && row.priceStep == 0 && row.minimumDeckSize == 0))
+                return null;
+
+            var setup = CombatDataLoader.LoadDefault().BattleSetup;
+            if (setup != null && row.minimumDeckSize < setup.OpeningHandCount)
+                throw new InvalidDataException($"Card removal minimum deck size {row.minimumDeckSize} is below the opening hand {setup.OpeningHandCount}.");
+            return new CardRemovalSettings(row.basePrice, row.priceStep, row.minimumDeckSize);
         }
 
         private static ShopCardSettings LoadCards(CardRow row)
@@ -132,6 +144,7 @@ namespace Game.Data.Simulation
             public int choiceTargetSlots;
             public int rerollPriceStep;
             public CardRow cards;
+            public CardRemovalRow cardRemoval;
             public int dieChoiceSurcharge;
             public int faceChoiceSurcharge;
             public int[] rarityWeights;
@@ -139,6 +152,14 @@ namespace Game.Data.Simulation
             public Phase[] phases;
             public StartingSet[] startingSets;
             public IncomeProfile[] incomeProfiles;
+        }
+
+        [Serializable]
+        private sealed class CardRemovalRow
+        {
+            public int basePrice;
+            public int priceStep;
+            public int minimumDeckSize;
         }
 
         [Serializable]

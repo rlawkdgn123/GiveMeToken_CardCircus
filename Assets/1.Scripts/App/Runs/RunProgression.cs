@@ -211,6 +211,24 @@ namespace Game.App.Runs
         public HealthPaymentPreview? PreviewReroll() =>
             Phase == RunPhase.Shop ? run.PreviewReroll() : null;
 
+        /// <summary>이번 판에 완료한 카드 제거 횟수.</summary>
+        public int CardRemovals => run.CardRemovals;
+
+        /// <summary>상점 카드 제거 칸의 가격·사용 가능 여부(T76). 상점 단계가 아니면 null.</summary>
+        public CardRemovalQuote? CardRemovalQuote => Phase == RunPhase.Shop ? run.CardRemovalQuote : null;
+
+        public HealthPaymentPreview? PreviewCardRemoval() =>
+            Phase == RunPhase.Shop ? run.PreviewCardRemoval() : null;
+
+        /// <summary>Deck의 deckIndex 위치 카드를 제거한다. 결제로 사망하면 런은 Dead가 된다.</summary>
+        public bool TryRemoveCard(int deckIndex, out CardRemovalResult result)
+        {
+            RequirePhase(RunPhase.Shop);
+            bool removed = run.TryRemoveCard(deckIndex, out result);
+            CheckDeath();
+            return removed;
+        }
+
         public bool TryPurchaseCard(ShopCardOffer offer, out ShopCardPurchaseResult result)
         {
             RequirePhase(RunPhase.Shop);

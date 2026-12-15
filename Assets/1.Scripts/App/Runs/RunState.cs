@@ -86,6 +86,42 @@ namespace Game.App.Runs
 
         public HealthPaymentPreview? PreviewReroll() => shop?.PreviewReroll(health);
 
+        /// <summary>이번 판에 완료한 카드 제거 횟수(T76 가격 누적 기준).</summary>
+        public int CardRemovals { get; private set; }
+
+        /// <summary>열린 상점의 카드 제거 칸 가격·사용 가능 여부. 상점이 없으면 null.</summary>
+        public CardRemovalQuote? CardRemovalQuote => shop?.QuoteCardRemoval(CardRemovals, deck.Count);
+
+        public HealthPaymentPreview? PreviewCardRemoval() =>
+            health > 0 ? shop?.PreviewCardRemoval(CardRemovals, deck.Count, health) : null;
+
+        /// <summary>
+        /// 덱의 deckIndex 위치 카드를 제거한다(T76, 기본 카드 포함 아무 카드). 결제로 사망하면 체력만 빠지고 카드는 남는다(T56).
+        /// </summary>
+        public bool TryRemoveCard(int deckIndex, out CardRemovalResult result)
+        {
+            result = null;
+            if (shop == null || health <= 0 || deckIndex < 0 || deckIndex >= deck.Count)
+                return false;
+
+            var quote = shop.QuoteCardRemoval(CardRemovals, deck.Count);
+            if (!shop.TryPayCardRemoval(CardRemovals, deck.Count, health, out var payment))
+                return false;
+
+            health = payment.HealthAfterPayment;
+            CardDefinition removed = null;
+            bool completed = !payment.WouldBeFatal;
+            if (completed)
+            {
+                removed = deck[deckIndex];
+                deck.RemoveAt(deckIndex);
+                CardRemovals++;
+            }
+
+            result = new CardRemovalResult(removed, deckIndex, quote.Price.Value, health, completed);
+            return true;
+        }
+
         public IReadOnlyList<ShopPurchaseOption> GetModificationOptions()
         {
             return shop == null || health <= 0 ? Array.Empty<ShopPurchaseOption>() : shop.GetPurchaseOptions();

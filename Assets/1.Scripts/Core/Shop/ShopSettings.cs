@@ -42,6 +42,9 @@ namespace Game.Core.Shop
         public int SlotCount { get; }
         public int TotalSlotCount { get; }
         public ShopCardSettings Cards { get; }
+
+        /// <summary>카드 제거 서비스 칸(T76). null이면 이 상점 설정에는 카드 제거가 없다.</summary>
+        public CardRemovalSettings CardRemoval { get; }
         public int RerollPriceStep { get; }
         public int DieChoiceSurcharge { get; }
         public int FaceChoiceSurcharge { get; }
@@ -50,7 +53,7 @@ namespace Game.Core.Shop
         public ShopSettings(int phaseSize, int fixedTargetSlots, int choiceTargetSlots, int rerollPriceStep,
             int dieChoiceSurcharge, int faceChoiceSurcharge, IEnumerable<ShopProduct> products,
             IReadOnlyList<int> tierPrices, IReadOnlyList<int> rarityWeights,
-            IEnumerable<IReadOnlyList<int>> phasePriceWeights, ShopCardSettings cards = null)
+            IEnumerable<IReadOnlyList<int>> phasePriceWeights, ShopCardSettings cards = null, CardRemovalSettings cardRemoval = null)
         {
             if (phaseSize <= 0)
                 throw new ArgumentOutOfRangeException(nameof(phaseSize));
@@ -88,6 +91,7 @@ namespace Game.Core.Shop
             ChoiceTargetSlots = choiceTargetSlots;
             SlotCount = checked(fixedTargetSlots + choiceTargetSlots);
             Cards = cards;
+            CardRemoval = cardRemoval;
             TotalSlotCount = checked(SlotCount + (cards?.SlotCount ?? 0));
             RerollPriceStep = rerollPriceStep;
             DieChoiceSurcharge = dieChoiceSurcharge;

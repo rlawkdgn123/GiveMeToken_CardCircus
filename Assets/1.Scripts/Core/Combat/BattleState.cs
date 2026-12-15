@@ -34,6 +34,12 @@ namespace Game.Core.Combat
         public IReadOnlyList<BattleCard> DiscardPile { get; }
         public int DrawCount => drawPile.Count;
 
+        /// <summary>
+        /// 드로우 더미 카드의 읽기 전용 사본(N37 덱 보기). 실제 순서 그대로이며 0번이 다음에 뽑힐 카드다.
+        /// 화면은 T77대로 정렬해 순서를 숨긴다. 부를 때마다 그 시점의 사본을 새로 만든다.
+        /// </summary>
+        public IReadOnlyList<BattleCard> DrawPileCards => Array.AsReadOnly(drawPile.ToArray());
+
         public static BattleState Start(CombatData balance, EnemyDefinition enemy, IEnumerable<SixSidedDie> dice,
             Random random, int leverageTenths, BigInteger? startingHealth = null,
             BigInteger baseCardFaceBonus = default, IEnumerable<CardDefinition> deck = null, int startingRerollStacks = 0)
