@@ -822,6 +822,14 @@ MonoBehaviour:
     m_Localized: "\uCCB4\uB825\uC774 0 \uC774\uD558\uAC00 \uB418\uC5B4 \uC0AC\uB9DD\uD569\uB2C8\uB2E4"
     m_Metadata:
       m_Items: []
+  - m_Id: 378007322615808
+    m_Localized: "\uB208 \uD569 {0} \u2192 \uD53C\uD574 {1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 378007364558848
+    m_Localized: "\uB208 \uD569 {0} \xD7 {1} (\uC62C\uB9BC) \u2192 \uD53C\uD574 {2}"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

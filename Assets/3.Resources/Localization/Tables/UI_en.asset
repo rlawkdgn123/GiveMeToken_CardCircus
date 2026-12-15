@@ -822,6 +822,14 @@ MonoBehaviour:
     m_Localized: Your health drops to 0 or below and you die
     m_Metadata:
       m_Items: []
+  - m_Id: 378007322615808
+    m_Localized: "Face total {0} \u2192 damage {1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 378007364558848
+    m_Localized: "Face total {0} \xD7 {1} (rounded up) \u2192 damage {2}"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []
