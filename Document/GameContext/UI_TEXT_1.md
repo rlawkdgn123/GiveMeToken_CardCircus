@@ -37,6 +37,7 @@
 | shop.remove.blocked | 덱이 {0}장이라 더 제거할 수 없습니다 | Your deck has only {0} cards and can't get smaller | {0} 최소 덱 장수(4) |
 | shop.remove.used | 이번 상점에서는 이미 제거했습니다 | Already used in this shop | — |
 | shop.remove.confirm | 제거할 카드: {0} | Remove: {0} | {0} 카드 이름 |
+| shop.removed | 카드를 제거했습니다. | Card removed. | — (제거 완료 토스트) |
 | deck.view.deck | 덱 {0}장 | Deck ({0}) | {0} 총 장수 |
 | deck.view.draw | 뽑을 카드 {0}장 | Draw pile ({0}) | {0} 장수 |
 | deck.view.discard | 버린 카드 {0}장 | Discard pile ({0}) | {0} 장수 |
