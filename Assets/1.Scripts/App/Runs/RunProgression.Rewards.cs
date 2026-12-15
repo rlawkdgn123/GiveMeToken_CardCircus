@@ -42,6 +42,15 @@ namespace Game.App.Runs
                     battle.Status == BattleStatus.Dead);
             }
         }
+        /// <summary>
+        /// 이벤트 전투가 끝나면 복원될 체력(전투 시작 전 체력, BOSS_EVENT_1 §5·T83). CompleteBattle이 이 값으로 되돌린다.
+        /// 이벤트 전투 중(Phase Battle)에만 값이 있고, 이벤트 전투가 아니거나 패배(복원 없음)면 null.
+        /// </summary>
+        public BigInteger? EventBattleRestoreHealth =>
+            eventOption != null && Phase == RunPhase.Battle && Battle != null && Battle.Status != BattleStatus.Dead
+                ? healthBeforeEventBattle
+                : (BigInteger?)null;
+
         public IReadOnlyList<CardDefinition> EventCardChoices { get; private set; } = Array.Empty<CardDefinition>();
         public IReadOnlyList<ShopProduct> EventModificationChoices { get; private set; } = Array.Empty<ShopProduct>();
 

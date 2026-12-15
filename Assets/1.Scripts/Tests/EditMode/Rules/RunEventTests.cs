@@ -24,16 +24,20 @@ namespace Game.Project.Tests
             var before = run.Health;
 
             Assert.That(run.PreviewEventPayment(0), Is.Null);
+            Assert.That(run.EventBattleRestoreHealth, Is.Null, "not in the event battle yet");
             Assert.That(run.TryChooseEventOption(0), Is.True);
             Assert.That(run.Battle.Enemy.Tier, Is.EqualTo(EnemyTier.Medium));
             Assert.That(run.Battle.LeverageTenths, Is.EqualTo(10));
+            Assert.That(run.EventBattleRestoreHealth, Is.EqualTo((BigInteger?)before));
             run.PlayCard(0);
             run.PlayCard(0);
             Assert.That(run.Battle.Status, Is.EqualTo(BattleStatus.Won));
             Assert.That(run.Health, Is.Not.EqualTo(before));
+            Assert.That(run.EventBattleRestoreHealth, Is.EqualTo((BigInteger?)before), "shown on the win screen before CompleteBattle");
             run.CompleteBattle();
 
             Assert.That(run.Health, Is.EqualTo(before));
+            Assert.That(run.EventBattleRestoreHealth, Is.Null);
             Assert.That(run.LastEventGoalMet, Is.EqualTo(meetGoal));
             Assert.That(run.ShopVisits, Is.Zero);
             if (meetGoal)
