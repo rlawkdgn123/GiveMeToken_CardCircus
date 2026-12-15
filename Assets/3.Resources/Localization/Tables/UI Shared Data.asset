@@ -247,6 +247,518 @@ MonoBehaviour:
     m_Key: enemy.chapter-3-boss.name
     m_Metadata:
       m_Items: []
+  - m_Id: 304911123210254
+    m_Key: shop.mod.1.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210255
+    m_Key: shop.mod.1.effect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210256
+    m_Key: shop.mod.2.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210257
+    m_Key: shop.mod.2.effect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210258
+    m_Key: shop.mod.3.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210259
+    m_Key: shop.mod.3.effect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210260
+    m_Key: shop.mod.4.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210261
+    m_Key: shop.mod.4.effect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210262
+    m_Key: shop.mod.5.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210263
+    m_Key: shop.mod.5.effect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210264
+    m_Key: shop.mod.6.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210265
+    m_Key: shop.mod.6.effect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210266
+    m_Key: shop.mod.7.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210267
+    m_Key: shop.mod.7.effect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210268
+    m_Key: shop.mod.8.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210269
+    m_Key: shop.mod.8.effect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210270
+    m_Key: shop.mod.9.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210271
+    m_Key: shop.mod.9.effect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210272
+    m_Key: shop.mod.10.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210273
+    m_Key: shop.mod.10.effect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210274
+    m_Key: shop.mod.11.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210275
+    m_Key: shop.mod.11.effect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210276
+    m_Key: shop.mod.12.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210277
+    m_Key: shop.mod.12.effect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210278
+    m_Key: shop.mod.13.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210279
+    m_Key: shop.mod.13.effect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210280
+    m_Key: shop.mod.14.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210281
+    m_Key: shop.mod.14.effect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210282
+    m_Key: shop.mod.15.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210283
+    m_Key: shop.mod.15.effect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210284
+    m_Key: shop.mod.16.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210285
+    m_Key: shop.mod.16.effect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210286
+    m_Key: shop.mod.17.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210287
+    m_Key: shop.mod.17.effect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210288
+    m_Key: shop.mod.18.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210289
+    m_Key: shop.mod.18.effect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210290
+    m_Key: shop.mod.19.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210291
+    m_Key: shop.mod.19.effect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210292
+    m_Key: shop.mod.20.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210293
+    m_Key: shop.mod.20.effect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210294
+    m_Key: shop.mod.21.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210295
+    m_Key: shop.mod.21.effect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210296
+    m_Key: shop.mod.22.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210297
+    m_Key: shop.mod.22.effect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210298
+    m_Key: shop.mod.23.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210299
+    m_Key: shop.mod.23.effect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210300
+    m_Key: shop.mod.24.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210301
+    m_Key: shop.mod.24.effect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210302
+    m_Key: shop.mod.25.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210303
+    m_Key: shop.mod.25.effect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210304
+    m_Key: shop.mod.26.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210305
+    m_Key: shop.mod.26.effect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210306
+    m_Key: shop.mod.27.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210307
+    m_Key: shop.mod.27.effect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210308
+    m_Key: shop.mod.28.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210309
+    m_Key: shop.mod.28.effect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210310
+    m_Key: shop.mod.29.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210311
+    m_Key: shop.mod.29.effect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210312
+    m_Key: shop.mod.30.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210313
+    m_Key: shop.mod.30.effect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210314
+    m_Key: shop.mod.31.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210315
+    m_Key: shop.mod.31.effect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210316
+    m_Key: shop.mod.32.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210317
+    m_Key: shop.mod.32.effect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210318
+    m_Key: shop.mod.33.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210319
+    m_Key: shop.mod.33.effect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210320
+    m_Key: shop.mod.34.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210321
+    m_Key: shop.mod.34.effect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210322
+    m_Key: shop.mod.35.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210323
+    m_Key: shop.mod.35.effect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210324
+    m_Key: shop.mod.36.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210325
+    m_Key: shop.mod.36.effect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210326
+    m_Key: shop.mod.37.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210327
+    m_Key: shop.mod.37.effect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210328
+    m_Key: shop.mod.38.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210329
+    m_Key: shop.mod.38.effect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210330
+    m_Key: shop.mod.39.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210331
+    m_Key: shop.mod.39.effect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210332
+    m_Key: shop.mod.40.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210333
+    m_Key: shop.mod.40.effect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210334
+    m_Key: shop.mod.41.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210335
+    m_Key: shop.mod.41.effect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210336
+    m_Key: shop.mod.42.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210337
+    m_Key: shop.mod.42.effect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210338
+    m_Key: shop.mod.43.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210339
+    m_Key: shop.mod.43.effect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210340
+    m_Key: shop.mod.44.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210341
+    m_Key: shop.mod.44.effect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210342
+    m_Key: shop.mod.45.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210343
+    m_Key: shop.mod.45.effect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210344
+    m_Key: shop.mod.46.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210345
+    m_Key: shop.mod.46.effect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210346
+    m_Key: shop.mod.47.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210347
+    m_Key: shop.mod.47.effect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210348
+    m_Key: shop.mod.48.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210349
+    m_Key: shop.mod.48.effect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210350
+    m_Key: shop.mod.49.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210351
+    m_Key: shop.mod.49.effect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210352
+    m_Key: shop.mod.50.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210353
+    m_Key: shop.mod.50.effect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210354
+    m_Key: shop.mod.51.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210355
+    m_Key: shop.mod.51.effect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210356
+    m_Key: shop.mod.52.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210357
+    m_Key: shop.mod.52.effect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210358
+    m_Key: shop.mod.53.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210359
+    m_Key: shop.mod.53.effect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210360
+    m_Key: shop.mod.54.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210361
+    m_Key: shop.mod.54.effect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210362
+    m_Key: shop.mod.55.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210363
+    m_Key: shop.mod.55.effect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210364
+    m_Key: shop.mod.56.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210365
+    m_Key: shop.mod.56.effect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210366
+    m_Key: shop.mod.57.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210367
+    m_Key: shop.mod.57.effect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210368
+    m_Key: shop.mod.58.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210369
+    m_Key: shop.mod.58.effect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210370
+    m_Key: shop.mod.59.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210371
+    m_Key: shop.mod.59.effect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210372
+    m_Key: shop.mod.60.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210373
+    m_Key: shop.mod.60.effect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210374
+    m_Key: shop.mod.61.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210375
+    m_Key: shop.mod.61.effect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210376
+    m_Key: shop.mod.62.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210377
+    m_Key: shop.mod.62.effect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210378
+    m_Key: shop.mod.63.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210379
+    m_Key: shop.mod.63.effect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210380
+    m_Key: shop.mod.64.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210381
+    m_Key: shop.mod.64.effect
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

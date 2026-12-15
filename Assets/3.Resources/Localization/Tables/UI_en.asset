@@ -250,6 +250,518 @@ MonoBehaviour:
     m_Localized: Chapter 3 Boss
     m_Metadata:
       m_Items: []
+  - m_Id: 304911123210254
+    m_Localized: "Random Boost I"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210255
+    m_Localized: "One random face +1"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210256
+    m_Localized: "Random Boost II"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210257
+    m_Localized: "One random face +2"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210258
+    m_Localized: "Twin Boost I"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210259
+    m_Localized: "Two random faces, +1 each"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210260
+    m_Localized: "Low Boost I"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210261
+    m_Localized: "Lowest face +2"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210262
+    m_Localized: "High Boost I"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210263
+    m_Localized: "Highest face +2"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210264
+    m_Localized: "Pole Boost I"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210265
+    m_Localized: "Lowest and highest faces, +1 each"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210266
+    m_Localized: "Random Boost III"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210267
+    m_Localized: "One random face +3"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210268
+    m_Localized: "Triple Boost"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210269
+    m_Localized: "Three random faces, +1 each"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210270
+    m_Localized: "Bottom Three Boost"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210271
+    m_Localized: "Lowest three faces, +1 each"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210272
+    m_Localized: "Top Three Boost"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210273
+    m_Localized: "Highest three faces, +1 each"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210274
+    m_Localized: "Low Boost II"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210275
+    m_Localized: "Lowest face +3"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210276
+    m_Localized: "High Boost II"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210277
+    m_Localized: "Highest face +3"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210278
+    m_Localized: "Quad Boost"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210279
+    m_Localized: "Four random faces, +1 each"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210280
+    m_Localized: "Twin Boost II"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210281
+    m_Localized: "Two random faces, +2 each"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210282
+    m_Localized: "Pole Boost II"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210283
+    m_Localized: "Lowest and highest faces, +2 each"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210284
+    m_Localized: "Bottom Two Boost"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210285
+    m_Localized: "Lowest two faces, +2 each"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210286
+    m_Localized: "Top Two Boost"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210287
+    m_Localized: "Highest two faces, +2 each"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210288
+    m_Localized: "Gamble Boost"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210289
+    m_Localized: "One random face +1 to +5"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210290
+    m_Localized: "Low Gamble Boost"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210291
+    m_Localized: "Lowest face +1 to +5"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210292
+    m_Localized: "High Gamble Boost"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210293
+    m_Localized: "Highest face +1 to +5"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210294
+    m_Localized: "Odd Face Boost"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210295
+    m_Localized: "All odd faces +1"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210296
+    m_Localized: "Even Face Boost"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210297
+    m_Localized: "All even faces +1"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210298
+    m_Localized: "Low Sweep Boost"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210299
+    m_Localized: "All faces equal to the lowest face, +1 each"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210300
+    m_Localized: "High Sweep Boost"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210301
+    m_Localized: "All faces equal to the highest face, +1 each"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210302
+    m_Localized: "Multiple-of-3 Boost"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210303
+    m_Localized: "All faces that are multiples of 3, +1 each"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210304
+    m_Localized: "Duplicate Boost"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210305
+    m_Localized: "All faces whose value appears more than once, +1 each"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210306
+    m_Localized: "Unique Boost"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210307
+    m_Localized: "All faces whose value appears only once, +1 each"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210308
+    m_Localized: "Rise Sacrifice"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210309
+    m_Localized: "Lowest face above 0 \u22121, highest face +2"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210310
+    m_Localized: "Fall Sacrifice I"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210311
+    m_Localized: "Highest face above 0 \u22121, lowest face +2"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210312
+    m_Localized: "Fall Sacrifice II"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210313
+    m_Localized: "Highest face above 1 \u22122, lowest face +4"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210314
+    m_Localized: "Two-Face Rise Sacrifice"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210315
+    m_Localized: "Lowest two faces above 0, \u22121 each. Highest face +5"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210316
+    m_Localized: "Two-Face Fall Sacrifice"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210317
+    m_Localized: "Highest two faces above 0, \u22121 each. Lowest face +5"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210318
+    m_Localized: "Three-Face Rise Sacrifice"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210319
+    m_Localized: "Lowest three faces above 0, \u22121 each. Highest face +6"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210320
+    m_Localized: "Three-Face Fall Sacrifice"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210321
+    m_Localized: "Highest three faces above 0, \u22121 each. Lowest face +6"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210322
+    m_Localized: "Random Sacrifice"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210323
+    m_Localized: "One random face above 1 \u22122, another random face +5"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210324
+    m_Localized: "Zero Transfer I"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210325
+    m_Localized: "Lowest face above 0 becomes 0. Highest face gains the amount removed, +2"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210326
+    m_Localized: "One Transfer I"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210327
+    m_Localized: "Lowest face above 1 becomes 1. Highest face gains the amount removed, +1"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210328
+    m_Localized: "Zero Transfer II"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210329
+    m_Localized: "Lowest face above 0 becomes 0. Highest face gains the amount removed, +4"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210330
+    m_Localized: "One Transfer II"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210331
+    m_Localized: "Lowest face above 1 becomes 1. Highest face gains the amount removed, +3"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210332
+    m_Localized: "Zero Transfer III"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210333
+    m_Localized: "Lowest two faces above 0 become 0. Highest face gains the amount removed, +4"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210334
+    m_Localized: "One Transfer III"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210335
+    m_Localized: "Lowest two faces above 1 become 1. Highest face gains the amount removed, +3"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210336
+    m_Localized: "Odd Concentrate"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210337
+    m_Localized: "Each odd face except the highest \u22121. Highest face +2 per face reduced"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210338
+    m_Localized: "Even Concentrate"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210339
+    m_Localized: "Each even face above 0 except the highest \u22121. Highest face +2 per face reduced"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210340
+    m_Localized: "Rise Concentrate"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210341
+    m_Localized: "Each face above 1 except the highest \u22122. Highest face +3 per face reduced"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210342
+    m_Localized: "Fall Concentrate"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210343
+    m_Localized: "Each face above 1 except the lowest \u22122. Lowest face +3 per face reduced"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210344
+    m_Localized: "Odd Shift"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210345
+    m_Localized: "All odd faces +1, all even faces \u22121"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210346
+    m_Localized: "Even Shift"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210347
+    m_Localized: "All even faces +1, all odd faces \u22121"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210348
+    m_Localized: "Rise Shift"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210349
+    m_Localized: "Lowest three faces \u22121 each, highest three faces +2 each"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210350
+    m_Localized: "Fall Shift"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210351
+    m_Localized: "Highest three faces \u22121 each, lowest three faces +2 each"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210352
+    m_Localized: "Precision Boost I"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210353
+    m_Localized: "Chosen face +1"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210354
+    m_Localized: "Precision Boost II"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210355
+    m_Localized: "Chosen face +2"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210356
+    m_Localized: "Precision Boost III"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210357
+    m_Localized: "Chosen face +3"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210358
+    m_Localized: "Precision Boost IV"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210359
+    m_Localized: "Chosen face +4"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210360
+    m_Localized: "Precision Gamble Boost"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210361
+    m_Localized: "Chosen face +1 to +5"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210362
+    m_Localized: "All-Face Boost"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210363
+    m_Localized: "All faces +1"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210364
+    m_Localized: "Ultra Precision Boost"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210365
+    m_Localized: "Chosen face +6"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210366
+    m_Localized: "Highlander"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210367
+    m_Localized: "If no two faces match, all faces +2 each"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210368
+    m_Localized: "Flip Reading"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210369
+    m_Localized: "All 6s become 9"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210370
+    m_Localized: "Sequence"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210371
+    m_Localized: "If the total is 15 or more, faces become the smallest run of six consecutive integers whose sum is at least the current total"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210372
+    m_Localized: "Extremize"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210373
+    m_Localized: "Faces become 1, 1, 1, 1, 1 and (total \u22122). Available only if the total is 2 or more"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210374
+    m_Localized: "Homogenize"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210375
+    m_Localized: "All faces become the average (rounded up)"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210376
+    m_Localized: "Bisect"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210377
+    m_Localized: "The lowest three faces and the highest three faces each become their group\u0027s average (rounded up)"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210378
+    m_Localized: "Reshuffle"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210379
+    m_Localized: "Total +3, then all faces are redistributed randomly"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210380
+    m_Localized: "Grand Reshuffle"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210381
+    m_Localized: "Total +6, then all faces are redistributed randomly"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []
