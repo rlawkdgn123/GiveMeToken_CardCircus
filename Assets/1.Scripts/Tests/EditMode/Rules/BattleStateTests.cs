@@ -105,6 +105,25 @@ namespace Game.Project.Tests
         }
 
         [Test]
+        public void AtUnitLeverageEnemyDamageEqualsSumOfRecordedRollsForCardAndPass()
+        {
+            var random = new ScriptedRandom(0, 1, 2, 3, 5, 0, 2, 3, 4, 2);
+            var battle = BattleState.Start(CombatDataLoader.LoadDefault(), Enemy(100, 1, 3), FlatDice(1), random, 10);
+            var card = battle.PlayCard(0);
+            var pass = battle.Pass();
+
+            Assert.That(card.EnemyAttackRolls, Is.EqualTo(new BigInteger[] { 3, 1, 2 }));
+            Assert.That(pass.EnemyAttackRolls, Is.EqualTo(new BigInteger[] { 2, 3, 2 }));
+            foreach (var result in new[] { card, pass })
+            {
+                var total = result.EnemyAttackRolls.Aggregate(BigInteger.Zero, (sum, face) => sum + face);
+                Assert.That(result.EnemyDamage, Is.EqualTo(total));
+            }
+            Assert.That(battle.IncomingDamage, Is.EqualTo(card.EnemyDamage + pass.EnemyDamage));
+            Assert.That(random.Bounds, Is.EqualTo(Enumerable.Repeat(6, 10)));
+        }
+
+        [Test]
         public void PassKeepsActualEnemyFacesInOrderBeforeApplyingLeverageToTheirSum()
         {
             var random = new ScriptedRandom(5, 0, 2, 1, 1, 1);
