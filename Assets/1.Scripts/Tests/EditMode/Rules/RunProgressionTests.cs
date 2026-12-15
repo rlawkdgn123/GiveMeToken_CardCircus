@@ -24,6 +24,10 @@ namespace Game.Rules.Tests
 
             var strong = shop.Cards.Products.First(p => p.Tier == ShopCardTier.Strong).Card;
             var normal = shop.Cards.Products.First(p => p.Tier == ShopCardTier.Normal).Card;
+            Assert.That(run.GetCardGrade(strong.Id), Is.EqualTo(CardGrade.Strong));
+            Assert.That(run.GetCardGrade(normal.Id), Is.EqualTo(CardGrade.Normal));
+            Assert.That(run.GetCardGrade(combat.BaseCard.Id), Is.EqualTo(CardGrade.Basic));
+            Assert.That(run.GetCardGrade("unlisted"), Is.EqualTo(CardGrade.Basic));
             Assert.That(run.CardGradeRank(new CardDefinition(strong.Id, strong.Cost)), Is.Zero);
             Assert.That(run.CardGradeRank(normal), Is.EqualTo(1));
             Assert.That(run.CardGradeRank(combat.BaseCard), Is.EqualTo(2));

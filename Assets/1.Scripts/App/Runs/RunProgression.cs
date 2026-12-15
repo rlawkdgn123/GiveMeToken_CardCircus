@@ -10,6 +10,14 @@ using Game.Core.Shop;
 
 namespace Game.App.Runs
 {
+    /// <summary>T77 카드 목록의 등급 순서.</summary>
+    public enum CardGrade
+    {
+        Strong = 0,
+        Normal = 1,
+        Basic = 2
+    }
+
     public enum RunPhase
     {
         ChapterSelect,
@@ -57,21 +65,23 @@ namespace Game.App.Runs
         public IReadOnlyList<CardDefinition> Deck => run.Deck;
         public int? MinimumDeckSize => shopSettings.CardRemoval?.MinimumDeckSize;
 
-        /// <summary>T77 목록 정렬 순위. 강한 0, 일반 1, 기본 및 카탈로그에 없는 카드 2.</summary>
-        public int CardGradeRank(CardDefinition card)
+        /// <summary>런의 상점 카탈로그에 없는 ID는 T77에 따라 기본 등급으로 표시한다.</summary>
+        public CardGrade GetCardGrade(string cardId)
         {
             var products = shopSettings.Cards?.Products;
-            if (card == null || products == null) return 2;
+            if (string.IsNullOrEmpty(cardId) || products == null) return CardGrade.Basic;
 
             foreach (var product in products)
             {
-                if (product.Card.Id == card.Id)
-                    return product.Tier == ShopCardTier.Strong ? 0 : 1;
+                if (product.Card.Id == cardId)
+                    return product.Tier == ShopCardTier.Strong ? CardGrade.Strong : CardGrade.Normal;
             }
 
             // 상점 상품 목록에서는 기본 카드를 제외한다.
-            return 2;
+            return CardGrade.Basic;
         }
+
+        public int CardGradeRank(CardDefinition card) => (int)GetCardGrade(card?.Id);
 
         public IReadOnlyList<SixSidedDie> Dice => run.Dice;
         public IReadOnlyList<ShopOffer> ModificationOffers => Phase == RunPhase.Shop ? run.ModificationOffers : Array.Empty<ShopOffer>();
