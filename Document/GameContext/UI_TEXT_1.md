@@ -24,3 +24,20 @@
 | battle.enemy.unnamed | (이름 미정) | (Unnamed) | — |
 
 메모: 화면에 보이는 수치는 코어가 내보낸 값 그대로 쓴다(숫자 = 실제 계산). `battle.card.damage`와 `battle.card.damageFactor`의 구체 문구는 카드 효과 문구(CARD_SET_1 5절)와 따로 쓰는 화면용 한 줄이다.
+
+## 2. 상점 카드 제거·덱 보기 문구 (제안 키, T76·T77)
+
+아래 키는 기획 제안이다. 코드의 키 이름이 다르면 프로그래밍 쪽 키를 따르고 이 표를 맞춘다. 가격 숫자는 문구에 넣지 않고 데이터 값(가격 표시)으로 따로 보인다(숫자 = 실제 계산).
+
+| 키 | 한국어 | English | 자리표시자 |
+|---|---|---|---|
+| shop.remove.name | 카드 제거 | Remove a Card | — |
+| shop.remove.effect | 덱에서 카드 한 장을 없앱니다. | Remove one card from your deck. | — |
+| shop.remove.blocked | 덱이 {0}장이라 더 제거할 수 없습니다 | Your deck has only {0} cards and can't get smaller | {0} 최소 덱 장수(4) |
+| shop.remove.used | 이번 상점에서는 이미 제거했습니다 | Already used in this shop | — |
+| shop.remove.confirm | 제거할 카드: {0} | Remove: {0} | {0} 카드 이름 |
+| deck.view.deck | 덱 {0}장 | Deck ({0}) | {0} 총 장수 |
+| deck.view.draw | 뽑을 카드 {0}장 | Draw pile ({0}) | {0} 장수 |
+| deck.view.discard | 버린 카드 {0}장 | Discard pile ({0}) | {0} 장수 |
+| deck.view.drawHint | 뽑을 순서는 보이지 않습니다 | Draw order is hidden | — |
+| deck.view.count | ×{0} | ×{0} | {0} 같은 카드 장수 |
