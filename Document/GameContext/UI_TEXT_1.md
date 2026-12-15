@@ -87,3 +87,20 @@
 | warning.fatal.confirm | 사망합니다. 계속할까요? | This will be fatal. Continue? | — |
 | warning.fatal.continue | 계속 | Continue | — |
 | warning.fatal.cancel | 취소 | Cancel | — |
+
+## 5. 이벤트 목표 간판 문구 (ART_BIBLE 6.8, T82)
+
+키 이름과 한국어는 코드 기본값 기준이다. 목표 뜻은 BOSS_EVENT_1 5-1·5-2절과 대조했다.
+
+| 키 | 한국어 | English | 자리표시자 |
+|---|---|---|---|
+| battle.event.goals | 이벤트 목표 | Event Goals | — (간판 제목) |
+| battle.event.goal.cards | 카드 {0}장 이내 | Win within {0} cards | {0} 목표 장수(장수 · 느슨/빡빡) |
+| battle.event.goal.damage | 받은 피해 {0} 이하 | Take {0} damage or less | {0} 피해 상한(피해 · 느슨/빡빡) |
+| battle.event.goal.noDamage | 받은 피해 0 (코드 기본값 「피해 0」에서 고침 권장) | Take no damage | — (피해 상한 0인 목표) |
+| battle.event.goal.overkill | 오버킬 | Overkill | — |
+| battle.event.goal.progress | {0}/{1} | {0}/{1} | {0} 현재 값, {1} 목표 값 |
+| battle.event.restoreNote | 이벤트 전투: 승리하면 체력 복원 | Event battle: win to restore your health | — |
+
+- **규칙 대조:** `restoreNote`는 규칙과 맞다. 이벤트 전투는 이기면 목표 달성 여부와 상관없이 체력이 전투 전 값으로 돌아오고(달성하면 보상도), 지면 사망이다(BOSS_EVENT_1 5-1절, N23).
+- **noDamage 문구:** 「피해 0」은 「준 피해 0」으로도 읽혀서, 목표 정의(받은 피해 합계 0 이하)에 맞게 「받은 피해 0」을 권장한다. 영어는 그 뜻으로 썼다.
