@@ -1,4 +1,4 @@
-using BigInteger = System.Numerics.BigInteger;
+﻿using BigInteger = System.Numerics.BigInteger;
 using Game.Core.Combat;
 using Game.Presentation.Art;
 using Game.Presentation.Common;
@@ -16,7 +16,7 @@ namespace Game.Presentation.Battle
     {
         public const float Width = 1.5f;
         public const float Height = 2.1f;
-        public const float Thickness = 0.04f;
+        public const float Thickness = 0.02f;
 
         private const float Follow = 14f;
 
@@ -29,6 +29,8 @@ namespace Game.Presentation.Battle
 
         private GameObject outline;
         private TextMeshPro costText;
+        private GameObject warning;
+        private GameObject dim;
 
         public CardDefinition Definition { get; private set; }
         /// <summary>실제 전투 카드(없으면 샘플·미리보기용).</summary>
@@ -56,13 +58,14 @@ namespace Game.Presentation.Battle
             box.size = new Vector3(Width, Height, Thickness);
             box.center = new Vector3(0f, 0f, Thickness * 0.5f);
 
-            // 두께: Rail 색 직육면체(앞면 뒤쪽 +Z로 두께만큼).
-            PrimitiveFactory.Cube(transform, "Body", new Vector3(Width, Height, Thickness),
-                MaterialLibrary.Lit(ArtPalette.Rail, 0.2f), new Vector3(0f, 0f, Thickness * 0.5f));
-
-            // 선택·호버 윤곽: 앞면보다 약간 크게 Candle 사각을 뒤에 깐다.
-            outline = PrimitiveFactory.Quad(transform, "Outline", new Vector2(Width * 1.08f, Height * 1.06f),
-                MaterialLibrary.Unlit(ArtPalette.Candle), new Vector3(0f, 0f, -0.0005f));
+            var edge = ModelMesh.Part(transform, "CardEdge", MaterialLibrary.Lit(ArtPalette.Rail), m => m.Panel(0.04f, 1f));
+            edge.transform.localScale = new Vector3(Width, Height, Thickness);
+            var back = ArtResolver.CreateSlot(transform, ArtSlotKeys.CardBackBattle, catalog, Vector3.forward * (Thickness + 0.001f));
+            back.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+            back.transform.localScale = new Vector3(Width, Height, 1f);
+            outline = ModelMesh.Part(transform, "CardGlow", MaterialLibrary.Unlit(ArtPalette.Candle), m => m.Panel(0.04f, 0f));
+            outline.transform.localScale = new Vector3(Width + 0.08f, Height + 0.08f, 1f);
+            outline.transform.localPosition = Vector3.back * 0.0005f;
             outline.SetActive(false);
 
             var face = ArtResolver.CreateSlot(transform, ArtSlotKeys.CardFaceBattle, catalog, new Vector3(0f, 0f, -0.002f));
@@ -71,6 +74,27 @@ namespace Game.Presentation.Battle
             var art = ArtResolver.CreateSlot(transform, ArtSlotKeys.CardArt, catalog, new Vector3(0f, Height * 0.15f, -0.006f));
             art.transform.localScale = new Vector3(Width * 0.88f, Height * 0.38f, 1f);
 
+            if (art.FillKind == ArtFillKind.Placeholder)
+            {
+                var symbol = PrimitiveFactory.Empty(transform, "Symbol", art.transform.localPosition + Vector3.back * 0.006f);
+                BattleCardArt.AddSymbol(symbol.transform, definition.Id == "basic");
+                if (definition.Id == "basic")
+                {
+                    var number = definition.Damage != null && definition.Damage.Dice.Count > 0
+                        ? definition.Damage.Dice[0] : 1;
+                    PrimitiveFactory.Text(symbol.transform, "DieNumber", BigNumberFormat.ToText(number), 3.1f,
+                        ArtPalette.Ink, Vector3.back * 0.01f, true);
+                    if (baseCardFaceBonus > 0)
+                    {
+                        var mark = ArtResolver.CreateSlot(symbol.transform, ArtSlotKeys.CardBasePlusMark, catalog,
+                            new Vector3(0.41f, 0f, 0f));
+                        mark.transform.localScale = new Vector3(0.33f, 0.28f, 1f);
+                        Fit(PrimitiveFactory.Text(symbol.transform, "Bonus", BigNumberFormat.Signed(baseCardFaceBonus),
+                            1.8f, ArtPalette.Ink, mark.transform.localPosition + Vector3.back * 0.01f, true), 0.3f);
+                    }
+                }
+            }
+            AddDiceLabels(definition);
             var costPos = new Vector3(-Width * 0.5f + Width * 0.15f, Height * 0.5f - Height * 0.08f, -0.01f);
             var cost = ArtResolver.CreateSlot(transform, ArtSlotKeys.CardCost, catalog, costPos);
             cost.transform.localScale = Vector3.one * (Width * 0.22f);
@@ -78,16 +102,56 @@ namespace Game.Presentation.Battle
             costText = PrimitiveFactory.Text(transform, "CostText", BigNumberFormat.ToText(definition.Cost), 2.2f, ArtPalette.Ink,
                 costPos + new Vector3(0f, 0f, -0.016f), true);
 
-            PrimitiveFactory.Text(transform, "NameText", DefaultCardTextSource.GetName(definition), 1.5f, ArtPalette.Ink,
-                new Vector3(Width * 0.07f, Height * 0.5f - Height * 0.08f, -0.012f), true);
+            Fit(costText, 0.27f);
+            warning = PrimitiveFactory.Empty(transform, "FatalWarning");
+            var rim = PrimitiveFactory.Cylinder(warning.transform, "CostRim", 0.38f, 0.002f,
+                MaterialLibrary.Unlit(ArtPalette.Blood), costPos + Vector3.forward * 0.002f);
+            rim.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            var iconPos = costPos + new Vector3(0f, -0.37f, -0.016f);
+            var icon = ArtResolver.CreateSlot(warning.transform, ArtSlotKeys.UiIconWarning, catalog, iconPos);
+            icon.transform.localScale = Vector3.one * 0.28f;
+            PrimitiveFactory.Text(warning.transform, "Alert", "!", 1.6f, ArtPalette.Bone,
+                iconPos + new Vector3(0f, -0.035f, -0.008f), true);
+            warning.SetActive(false);
+            Fit(PrimitiveFactory.Text(transform, "NameText", DefaultCardTextSource.GetName(definition), 1.5f, ArtPalette.Ink,
+                new Vector3(Width * 0.07f, Height * 0.5f - Height * 0.08f, -0.012f), true), Width * 0.65f);
 
-            var body = PrimitiveFactory.Text(transform, "EffectText", textSource.Describe(definition, baseCardFaceBonus), 1.1f, ArtPalette.Ink,
-                new Vector3(0f, -Height * 0.27f, -0.012f), false);
-            body.rectTransform.sizeDelta = new Vector2(Width * 0.84f, Height * 0.4f);
+            var body = PrimitiveFactory.Text(transform, "EffectText", textSource.Describe(definition, baseCardFaceBonus), 1.35f, ArtPalette.Ink,
+                new Vector3(0f, -Height * 0.255f, -0.012f), false);
+            body.rectTransform.sizeDelta = new Vector2(Width * 0.88f, Height * 0.37f);
             body.textWrappingMode = TextWrappingModes.Normal;
             body.overflowMode = TextOverflowModes.Overflow;
 
+            dim = ModelMesh.Part(transform, "DisabledCard", MaterialLibrary.Unlit(
+                ArtPalette.WithAlpha(ArtPalette.Void, 0.4f), null, true), m => m.Panel(0.04f, 0f));
+            dim.transform.localScale = new Vector3(Width, Height, 1f);
+            dim.transform.localPosition = Vector3.back * 0.045f;
+            dim.SetActive(false);
             ApplyImmediate(Vector3.zero, 0f, 1f);
+        }
+
+        public void SetSupported(bool supported) => dim.SetActive(!supported);
+
+        private static void Fit(TextMeshPro label, float width)
+        {
+            var needed = label.GetPreferredValues(label.text).x;
+            if (needed > width) label.fontSize *= width / needed;
+        }
+
+        private void AddDiceLabels(CardDefinition definition)
+        {
+            if (definition.Damage == null) return;
+            var dice = definition.Damage.Dice;
+            for (var i = 0; i < dice.Count; i++)
+            {
+                var pos = new Vector3(0.55f - (dice.Count - 1 - i) * 0.21f, -0.015f, -0.02f);
+                var badge = ModelMesh.Part(transform, "TargetDie", MaterialLibrary.Unlit(ArtPalette.Bone),
+                    m => m.Panel(0.16f, 0f));
+                badge.transform.localPosition = pos;
+                badge.transform.localScale = new Vector3(0.18f, 0.18f, 1f);
+                PrimitiveFactory.Text(transform, "TargetNumber", BigNumberFormat.ToText(dice[i]), 1.45f,
+                    ArtPalette.Ink, pos + Vector3.back * 0.004f, true);
+            }
         }
 
         /// <summary>손패 루트 기준 로컬 목표를 정한다(다음 프레임부터 부드럽게 이동).</summary>
@@ -125,6 +189,7 @@ namespace Game.Presentation.Battle
         /// <summary>사망 경고(§6.11): 비용 숫자를 Blood로. 어둡게 하지 않는다(낼 수 있는 카드).</summary>
         public void SetFatalWarning(bool fatal)
         {
+            warning.SetActive(fatal);
             costText.color = fatal ? ArtPalette.Blood : (Color)ArtPalette.Ink;
         }
 

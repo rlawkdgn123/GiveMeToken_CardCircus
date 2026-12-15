@@ -1,4 +1,4 @@
-using Unity.Scripting.LifecycleManagement;
+﻿using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace Game.Presentation.Art
@@ -32,9 +32,9 @@ namespace Game.Presentation.Art
         }
 
         /// <summary>가운데가 center, 가장자리가 edge인 방사형 그라디언트(스포트라이트 천 표현).</summary>
-        public static Texture2D Radial(Color32 center, Color32 edge, int size = 128, float power = 1.5f)
+        public static Texture2D Radial(Color32 center, Color32 edge, int size = 128, float power = 1.5f, float grain = 0f)
         {
-            var key = $"rad:{Hex(center)}:{Hex(edge)}:{size}:{power:0.##}";
+            var key = $"rad:{Hex(center)}:{Hex(edge)}:{size}:{power:0.##}:{grain:0.###}";
             return GetOrCreate(key, () =>
             {
                 var pixels = new Color32[size * size];
@@ -46,7 +46,10 @@ namespace Game.Presentation.Art
                         var dx = (x - half) / half;
                         var dy = (y - half) / half;
                         var d = Mathf.Clamp01(Mathf.Sqrt(dx * dx + dy * dy));
-                        pixels[y * size + x] = Color32.Lerp(center, edge, Mathf.Pow(d, power));
+                        var color = Color32.Lerp(center, edge, Mathf.Pow(d, power));
+                        if (grain > 0f)
+                            color = ArtPalette.Darken(color, grain * Hash01(x, y, 23));
+                        pixels[y * size + x] = color;
                     }
                 }
 

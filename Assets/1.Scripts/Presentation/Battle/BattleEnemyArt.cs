@@ -1,18 +1,18 @@
-using Game.Presentation.Art;
+﻿using Game.Presentation.Art;
 using UnityEngine;
 
 namespace Game.Presentation.Battle
 {
     /// <summary>
-    /// 적 슬롯의 코드 생성 임시 아트(ART_BIBLE §6.4, §8.4). 스탠디는 발밑이 원점이고 높이 1, 너비 0.75인 단위 도형이며
-    /// 슬롯 scale = (H, H, 1)로 크기를 정한다(비율이 그대로 유지됨). 등급별 장식(뿔, 왕관, 외곽선 색)은 EnemyStandeeView가 슬롯 밖에서 얹는다.
+    /// 적 슬롯의 코드 생성 임시 아트(ART_BIBLE §6.4, §8.4). 스탠디는 발밑이 원점이고 높이 1, 너비 1인 단위 도형이며
+    /// 슬롯 scale = (W, H, 1)로 크기를 정한다(비율이 그대로 유지됨). 등급별 장식(뿔, 왕관, 외곽선 색)은 EnemyStandeeView가 슬롯 밖에서 얹는다.
     /// </summary>
     public static class BattleEnemyArt
     {
         public static void RegisterAll()
         {
             ArtResolver.RegisterPlaceholderIfAbsent(ArtSlotKeys.EnemyStandee, BuildStandee);
-            ArtResolver.RegisterPlaceholderIfAbsent(ArtSlotKeys.EnemyBase, BuildBase);
+            ProceduralModels.RegisterAll();
             ArtResolver.RegisterPlaceholderIfAbsent(ArtSlotKeys.EnemyShadow, BuildShadow);
             ArtResolver.RegisterPlaceholderIfAbsent(ArtSlotKeys.EnemyNameTag, BuildNameTag);
             ArtResolver.RegisterPlaceholderIfAbsent(ArtSlotKeys.EnemyInfoBoard, BuildInfoBoard);
@@ -22,32 +22,41 @@ namespace Game.Presentation.Battle
         private static GameObject BuildStandee(ArtSlot slot)
         {
             var root = PrimitiveFactory.Empty(slot.transform, "Standee");
-            var bodyMaterial = MaterialLibrary.Lit(ArtPalette.Soot, 0.1f);
-            var skin = MaterialLibrary.Lit(ArtPalette.BoneDim, 0.1f);
+            var bodyMaterial = MaterialLibrary.Unlit(ArtPalette.Soot);
+            var skin = MaterialLibrary.Unlit(ArtPalette.BoneDim);
             var ink = MaterialLibrary.Unlit(ArtPalette.Ink);
             var grin = MaterialLibrary.Unlit(ArtPalette.Bone);
 
-            // 몸통(어깨가 넓은 사각) + 가슴 장식 줄무늬 한 줄(Stripe)
-            PrimitiveFactory.Quad(root.transform, "Body", new Vector2(0.62f, 0.58f), bodyMaterial, new Vector3(0f, 0.29f, 0f));
-            PrimitiveFactory.Quad(root.transform, "Sash", new Vector2(0.62f, 0.07f),
-                MaterialLibrary.Unlit(ArtPalette.Darken(ArtPalette.Stripe, 0.2f)), new Vector3(0f, 0.36f, -0.002f));
-            PrimitiveFactory.Quad(root.transform, "Neck", new Vector2(0.14f, 0.1f), bodyMaterial, new Vector3(0f, 0.62f, 0f));
-
-            // 머리 원판(카메라를 향해 세워 둠)
-            var head = PrimitiveFactory.Cylinder(root.transform, "Head", 0.34f, 0.01f, skin, new Vector3(0f, 0.78f, -0.003f));
+            var panel = ModelMesh.Part(root.transform, "StandeePanel", bodyMaterial, m => m.Panel(0.035f, 1f));
+            panel.transform.localScale = new Vector3(1f, 1f, 0.03f);
+            panel.transform.localPosition = new Vector3(0f, 0.5f, 0.005f);
+            ModelMesh.Part(root.transform, "TrapezeCoat", MaterialLibrary.Unlit(ArtPalette.FeltDeep), m =>
+                m.Quad(new Vector3(-0.31f, 0f, 0f), new Vector3(-0.42f, 0.56f, 0f),
+                    new Vector3(0.42f, 0.56f, 0f), new Vector3(0.31f, 0f, 0f)));
+            PrimitiveFactory.Quad(root.transform, "Sash", new Vector2(0.76f, 0.065f),
+                MaterialLibrary.Unlit(ArtPalette.Stripe), new Vector3(0f, 0.36f, -0.002f));
+            var head = PrimitiveFactory.Cylinder(root.transform, "Head", 0.34f, 0.01f, skin, new Vector3(0f, 0.755f, -0.003f));
             head.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-            PrimitiveFactory.Quad(root.transform, "EyeL", new Vector2(0.05f, 0.05f), ink, new Vector3(-0.07f, 0.82f, -0.012f));
-            PrimitiveFactory.Quad(root.transform, "EyeR", new Vector2(0.05f, 0.05f), ink, new Vector3(0.07f, 0.82f, -0.012f));
-            // 웃는 입: 가운데 가로 선 + 양 끝을 올린 작은 사각
-            PrimitiveFactory.Quad(root.transform, "GrinMid", new Vector2(0.15f, 0.018f), grin, new Vector3(0f, 0.725f, -0.012f));
-            PrimitiveFactory.Quad(root.transform, "GrinL", new Vector2(0.018f, 0.04f), grin, new Vector3(-0.075f, 0.74f, -0.012f));
-            PrimitiveFactory.Quad(root.transform, "GrinR", new Vector2(0.018f, 0.04f), grin, new Vector3(0.075f, 0.74f, -0.012f));
+            head.transform.localScale = Vector3.Scale(head.transform.localScale, new Vector3(1.28f, 1f, 1f));
+            foreach (var side in new[] { -1, 1 })
+            {
+                var eye = ProceduralModels.Triangle(root.transform, ArtPalette.Ink);
+                eye.transform.localPosition = new Vector3(side * 0.09f, 0.8f, -0.012f);
+                eye.transform.localScale = new Vector3(0.075f, 0.07f, 1f);
+                eye.transform.localRotation = Quaternion.Euler(0f, 0f, side * -18f);
+            }
+            ModelMesh.Part(root.transform, "Grin", grin, m =>
+            {
+                Vector3 Lip(float x, float y) => new Vector3(x * 0.125f, 0.69f + 0.05f * x * x + y, -0.012f);
+                for (var i = 0; i < 12; i++)
+                {
+                    var a = i / 6f - 1f;
+                    var b = (i + 1) / 6f - 1f;
+                    m.Quad(Lip(a, 0f), Lip(a, 0.02f), Lip(b, 0.02f), Lip(b, 0f));
+                }
+            });
             return root;
         }
-
-        /// <summary>받침: Rail 원판. 슬롯 scale = (지름, 1, 지름).</summary>
-        private static GameObject BuildBase(ArtSlot slot) =>
-            PrimitiveFactory.Cylinder(slot.transform, "Base", 1f, 0.08f, MaterialLibrary.Lit(ArtPalette.Rail, 0.25f));
 
         /// <summary>바닥 그림자: 어두운 반투명 타원판. 슬롯 scale = (너비, 1, 깊이).</summary>
         private static GameObject BuildShadow(ArtSlot slot) =>

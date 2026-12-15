@@ -1,6 +1,7 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Linq;
 using Game.Core.Combat;
+using BigInteger = System.Numerics.BigInteger;
 using Game.Data.Simulation;
 using Game.Presentation.Art;
 using Game.Presentation.Common;
@@ -12,7 +13,7 @@ namespace Game.Presentation.Battle
     /// 전투 화면 진입점(A-8): 빈 씬 루트에 이 컴포넌트 하나만 두면 테이블·조명·배경·카메라를 코드로 만든다.
     /// 규칙은 계산하지 않는다. 이 단계(P1)는 빈 테이블 정적 배치까지이고, 카드·주사위·적·연결은 P2~P5에서 추가한다.
     /// </summary>
-    public sealed class BattleScreen : MonoBehaviour
+    public sealed partial class BattleScreen : MonoBehaviour
     {
         [SerializeField] private ArtSlotCatalog catalog;
         [SerializeField] private Camera targetCamera;
@@ -62,6 +63,17 @@ namespace Game.Presentation.Battle
             BuildHandAndPiles();
             BuildDice();
             BuildEnemy();
+            BuildRunObjects();
+        }
+
+        private void OnEnable() => UnityEngine.Rendering.RenderPipelineManager.beginCameraRendering += OnBeginCameraRendering;
+
+        private void OnDisable() => UnityEngine.Rendering.RenderPipelineManager.beginCameraRendering -= OnBeginCameraRendering;
+
+        /// <summary>렌더 직전마다 비네트를 그 카메라의 실제 출력 비율에 맞춘다(배치 캡처·해상도 변경 때 4:3로 남는 문제 방지).</summary>
+        private void OnBeginCameraRendering(UnityEngine.Rendering.ScriptableRenderContext context, Camera rendering)
+        {
+            if (rendering == cam) FitVignette();
         }
 
         private void LateUpdate()
@@ -69,6 +81,7 @@ namespace Game.Presentation.Battle
             FitVignette();
             UpdateSampleInput();
             UpdateSampleEnemyInput();
+            UpdateRunHover();
         }
 
         private void SetupCamera()
@@ -93,7 +106,8 @@ namespace Game.Presentation.Battle
             var height = 2f * distance * Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad);
             vignette.localPosition = new Vector3(0f, 0f, distance);
             vignette.localRotation = Quaternion.identity;
-            vignette.localScale = new Vector3(height * cam.aspect * 1.02f, height * 1.02f, 1f);
+            var aspect = cam.pixelHeight > 0 ? (float)cam.pixelWidth / cam.pixelHeight : cam.aspect;
+            vignette.localScale = new Vector3(height * aspect * 1.02f, height * 1.02f, 1f);
         }
 
         private void BuildTable()
@@ -109,7 +123,9 @@ namespace Game.Presentation.Battle
             var h = BattleLayout.RailHeight;
             // 레일은 천 가장자리 바깥에 둔다. 윗면이 천보다 살짝 위(h/2)에 오게 한다.
             AddRail("Rail.Far", new Vector3(0f, h * 0.5f - 0.02f, d * 0.5f + t * 0.5f), new Vector3(w + t * 2f, h, t));
-            AddRail("Rail.Near", new Vector3(0f, h * 0.5f - 0.02f, -d * 0.5f - t * 0.5f), new Vector3(w + t * 2f, h, t));
+            // 앞 레일은 낮게: 세워 둔 손패 카드 아래 끝을 가리지 않게 한다(Battle-P1-P4 캡처에서 확인).
+            const float nearH = 0.12f;
+            AddRail("Rail.Near", new Vector3(0f, nearH * 0.5f - 0.02f, -d * 0.5f - t * 0.5f), new Vector3(w + t * 2f, nearH, t));
             AddRail("Rail.Left", new Vector3(-w * 0.5f - t * 0.5f, h * 0.5f - 0.02f, 0f), new Vector3(t, h, d));
             AddRail("Rail.Right", new Vector3(w * 0.5f + t * 0.5f, h * 0.5f - 0.02f, 0f), new Vector3(t, h, d));
 
@@ -227,6 +243,7 @@ namespace Game.Presentation.Battle
             if (enemyInfo != null) Destroy(enemyInfo.gameObject);
 
             var spot = BattleLayout.OnTable(BattleLayout.EnemyStandeeSpot);
+            opponentDice.SetOpponentCount(enemy.AttackDiceCount);
             enemyStandee = EnemyStandeeView.Create(transform, catalog, enemy, spot, CameraPose.BattlePitch);
             var infoSpot = BattleLayout.OnTable(BattleLayout.EnemyInfoBoardSpot, 1.6f);
             enemyInfo = EnemyInfoBoardView.Create(transform, catalog, enemy, infoSpot, CameraPose.BattlePitch);
@@ -234,10 +251,12 @@ namespace Game.Presentation.Battle
 
         private void BuildEnemy()
         {
-            if (showSampleHand) ShowEnemy(SampleEnemy());
+            if (!showSampleHand) return;
+            var sample = SampleEnemy();
+            ShowEnemy(sample);
         }
 
-        /// <summary>확인용 샘플 적(규칙 데이터 아님). 보스 등급으로 크기·장식을 확인한다. H=피격, A=공격, K=처치 키로 반응을 본다.</summary>
+        /// <summary>확인용 샘플 적(규칙 데이터 아님). 엘리트 등급으로 크기·장식을 확인한다. H=피격, A=공격, K=처치 키로 반응을 본다.</summary>
         private static EnemyDefinition SampleEnemy() =>
             new EnemyDefinition("sample.elite", 1, EnemyTier.Elite, 36, 2, 2, new[] { 2, 3, 3, 4, 4, 5 });
 
@@ -255,9 +274,9 @@ namespace Game.Presentation.Battle
         private void BuildDice()
         {
             var playerCenter = BattleLayout.OnTable(BattleLayout.PlayerDiceZone.Center);
-            playerDice = DiceRowView.Create(transform, catalog, "PlayerDice", playerCenter, 4, 2.0f, true);
+            playerDice = DiceRowView.Create(transform, catalog, "PlayerDice", playerCenter, CardEvaluator.DiceCount, BattleLayout.DiceSpacing, true);
             var opponentCenter = BattleLayout.OnTable(BattleLayout.OpponentDiceZone.Center);
-            opponentDice = DiceRowView.Create(transform, catalog, "OpponentDice", opponentCenter, 3, 2.0f, false);
+            opponentDice = DiceRowView.Create(transform, catalog, "OpponentDice", opponentCenter, 4, BattleLayout.DiceSpacing, false);
 
             if (showSampleHand) ShowSampleDice();
         }
@@ -282,15 +301,15 @@ namespace Game.Presentation.Battle
                 playerDice.ShowValue(i, i == 0 ? faces[0] : faces[5]);
             }
 
-            var enemyFaces = new List<System.Numerics.BigInteger>();
+            var enemyFaces = new List<BigInteger>();
             foreach (var face in new[] { 2, 3, 3, 4, 4, 5 }) enemyFaces.Add(face);
             for (var i = 0; i < opponentDice.Count; i++) opponentDice.SetFaces(i, enemyFaces);
             opponentDice.ShowUnknown();
         }
 
-        private List<System.Numerics.BigInteger> SampleFaceList(int die)
+        private List<BigInteger> SampleFaceList(int die)
         {
-            var list = new List<System.Numerics.BigInteger>();
+            var list = new List<BigInteger>();
             foreach (var face in SampleFaces[die]) list.Add(face);
             return list;
         }
@@ -305,7 +324,7 @@ namespace Game.Presentation.Battle
 
         private System.Collections.IEnumerator PlaySampleRoll()
         {
-            var rolled = new List<System.Numerics.BigInteger>();
+            var rolled = new List<BigInteger>();
             for (var i = 0; i < SampleFaces.Length; i++)
             {
                 var faces = SampleFaces[i];
@@ -319,8 +338,9 @@ namespace Game.Presentation.Battle
         /// <summary>손패 줄과 드로우·버림 더미를 만든다(P2). 손패는 화면과 평행하게 세워 두고 더미는 테이블에 눕힌다.</summary>
         private void BuildHandAndPiles()
         {
-            var handPosition = new Vector3(BattleLayout.HandZone.Center.x, 1.15f, -3.9f);
+            var handPosition = BattleLayout.OnTable(BattleLayout.HandZone.Center, BattleLayout.HandHeight);
             hand = HandView.Create(transform, cam, catalog, new DefaultCardTextSource(), handPosition, CameraPose.BattlePitch);
+            hand.transform.localScale = Vector3.one * BattleLayout.HandScale;
 
             drawPile = PileView.Create(transform, ArtSlotKeys.TableDeckDraw, catalog,
                 BattleLayout.OnTable(BattleLayout.DrawPileSpot), CameraPose.BattlePitch);

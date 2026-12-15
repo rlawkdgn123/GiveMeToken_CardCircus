@@ -1,4 +1,4 @@
-using System.Collections;
+﻿using System.Collections;
 using System.Text;
 using Game.Core.Combat;
 using Game.Presentation.Art;
@@ -56,9 +56,10 @@ namespace Game.Presentation.Battle
             countText = PrimitiveFactory.Text(transform, "Count", string.Empty, 1.7f, ArtPalette.Bone,
                 new Vector3(0f, -Height * 0.22f, -0.02f), false);
 
-            attackText = PrimitiveFactory.Text(transform, "Attack", DescribeAttack(enemy), 1.3f, ArtPalette.BoneDim,
+            attackText = PrimitiveFactory.Text(transform, "Attack", string.Empty, 1.55f, ArtPalette.BoneDim,
                 new Vector3(0f, -Height * 0.38f, -0.02f), false);
 
+            SetAttack(enemy.AttackDiceCount);
             SetManpower(enemy.Manpower);
             SetRemainingCount(enemy.CardsPerAction);
         }
@@ -79,17 +80,20 @@ namespace Game.Presentation.Battle
         }
 
         /// <summary>공격 줄: 주사위 개수와 면(규칙 값 그대로).</summary>
-        private static string DescribeAttack(EnemyDefinition enemy)
+        public void SetAttack(int attackDiceCount)
         {
             var faces = new StringBuilder();
-            for (var i = 0; i < enemy.AttackFaces.Count; i++)
+            for (var i = 0; i < Definition.AttackFaces.Count; i++)
             {
                 if (i > 0) faces.Append('/');
-                faces.Append(enemy.AttackFaces[i]);
+                faces.Append(Definition.AttackFaces[i]);
             }
 
-            return UiText.Format("battle.enemy.attack", "공격 주사위 {0}개 · 눈 {1}",
-                BigNumberFormat.ToText(enemy.AttackDiceCount), faces.ToString());
+            attackText.text = UiText.Format("battle.enemy.attack", "공격 주사위 {0}개 · 눈 {1}",
+                BigNumberFormat.ToText(attackDiceCount), faces.ToString());
+            attackText.fontSize = 1.55f;
+            var width = attackText.GetPreferredValues(attackText.text).x;
+            if (width > Width * 0.93f) attackText.fontSize *= Width * 0.93f / width;
         }
     }
 }

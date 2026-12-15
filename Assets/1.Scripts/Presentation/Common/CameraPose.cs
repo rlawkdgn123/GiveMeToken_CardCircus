@@ -1,4 +1,4 @@
-using System.Collections;
+﻿using System.Collections;
 using UnityEngine;
 
 namespace Game.Presentation.Common
@@ -11,7 +11,7 @@ namespace Game.Presentation.Common
     {
         public const float DefaultFov = 35f;
         public const float BattlePitch = 40f;
-        public const float ShopPitch = 50f;
+        public const float ShopPitch = 45f;
         public const float SelectPitch = 30f;
 
         public Vector3 Position { get; }

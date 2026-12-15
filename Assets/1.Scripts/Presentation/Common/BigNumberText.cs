@@ -1,4 +1,4 @@
-using System.Numerics;
+﻿using System.Numerics;
 using TMPro;
 using UnityEngine;
 
@@ -19,7 +19,7 @@ namespace Game.Presentation.Common
         public bool NeedsAssistiveDisplay { get; private set; }
 
         /// <summary>faceHeight: 글자가 놓일 면의 높이를 TMP 글꼴 크기 단위로(월드 단위 높이 × 10, 월드 텍스트 기준).</summary>
-        public void Show(BigInteger value, float faceHeight, Color color, bool bold = true)
+        public void Show(BigInteger value, float faceHeight, Color color, bool bold = true, float maxWidth = 0f)
         {
             var text = BigNumberFormat.ToText(value);
             var ratio = DiceFaceSizing.HeightRatio(text.Length);
@@ -34,6 +34,11 @@ namespace Game.Presentation.Common
             l.fontSize = faceHeight * ratio;
             l.color = color;
             l.text = text;
+            if (maxWidth <= 0f) return;
+
+            var width = l.GetPreferredValues(text).x;
+            if (width > maxWidth) l.fontSize *= maxWidth / width;
+            NeedsAssistiveDisplay |= text.Length >= 4 || l.fontSize < faceHeight * DiceFaceSizing.MinReadableRatio;
         }
     }
 }

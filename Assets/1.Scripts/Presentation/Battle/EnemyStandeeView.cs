@@ -1,4 +1,4 @@
-using System.Collections;
+﻿using System.Collections;
 using Game.Core.Combat;
 using Game.Presentation.Art;
 using Game.Presentation.Common;
@@ -60,7 +60,7 @@ namespace Game.Presentation.Battle
             var shadow = ArtResolver.CreateSlot(transform, ArtSlotKeys.EnemyShadow, catalog, new Vector3(0.1f, 0.01f, 0.08f));
             shadow.transform.localScale = new Vector3(width * 1.05f, 1f, width * 0.45f);
             var basePlate = ArtResolver.CreateSlot(transform, ArtSlotKeys.EnemyBase, catalog, new Vector3(0f, 0.04f, 0f));
-            basePlate.transform.localScale = new Vector3(width * 0.8f, 1f, width * 0.8f);
+            basePlate.transform.localScale = new Vector3(width * 0.8f, 0.08f, width * 0.65f);
 
             // 판: 발밑 피벗에서 뒤로 기울임
             pivot = PrimitiveFactory.Empty(transform, "Pivot", new Vector3(0f, 0.08f, 0f)).transform;
@@ -68,12 +68,12 @@ namespace Game.Presentation.Battle
 
             var outlineColor = OutlineFor(enemy.Tier);
             PrimitiveFactory.Quad(pivot, "Outline", new Vector2(width * 1.05f, height * 1.03f),
-                MaterialLibrary.Unlit(outlineColor), new Vector3(0f, height * 0.5f, 0.004f));
+                MaterialLibrary.Unlit(outlineColor), new Vector3(0f, height * 0.5f, 0.038f));
 
             var standee = ArtResolver.CreateSlot(pivot, ArtSlotKeys.EnemyStandee, catalog);
-            standee.transform.localScale = new Vector3(height, height, 1f);
+            standee.transform.localScale = new Vector3(width, height, 1f);
 
-            AddTierDecor(enemy.Tier, width);
+            if (standee.FillKind == ArtFillKind.Placeholder) AddTierDecor(enemy.Tier, width);
 
             // 피격 플래시·처치 어둠 덮개(슬롯 내용과 무관하게 동작)
             flash = PrimitiveFactory.Quad(pivot, "Flash", new Vector2(width * 1.05f, height * 1.03f),
@@ -83,14 +83,18 @@ namespace Game.Presentation.Battle
                 MaterialLibrary.Unlit(ArtPalette.WithAlpha(ArtPalette.Void, 0.65f), null, true), new Vector3(0f, height * 0.5f, -0.022f));
             shade.SetActive(false);
 
-            // 이름표: 판 위쪽에 따로 둔다(기울이지 않음)
-            var tag = ArtResolver.CreateSlot(transform, ArtSlotKeys.EnemyNameTag, catalog, new Vector3(0f, height + 0.45f, 0.1f));
-            tag.transform.localScale = new Vector3(2.2f, 0.5f, 1f);
-            tag.transform.rotation = Quaternion.Euler(pitch, 0f, 0f);
-            var name = EnemyText.Name(enemy);
-            var label = PrimitiveFactory.Text(tag.transform, "Name", name, 0.22f * 10f, ArtPalette.Ink, new Vector3(0f, 0f, -0.01f), true);
-            label.transform.localScale = new Vector3(1f / 2.2f, 1f / 0.5f, 1f); // 슬롯 scale 보정
-            label.textWrappingMode = TextWrappingModes.NoWrap;
+            // 이름과 그림을 형제로 두고 보스도 상단 안전 영역 안에 둔다.
+            var header = PrimitiveFactory.Empty(transform, "Header", new Vector3(0f, Mathf.Min(height + 0.24f, 3.02f), 0f)).transform;
+            header.rotation = Quaternion.Euler(pitch, 0f, 0f);
+            var tag = ArtResolver.CreateSlot(header, ArtSlotKeys.EnemyNameTag, catalog);
+            tag.transform.localScale = new Vector3(2.6f, 0.4f, 1f);
+            var label = PrimitiveFactory.Text(header, "Name", EnemyText.Name(enemy), 2.2f, ArtPalette.Ink,
+                Vector3.back * 0.01f, true);
+            var widthNeeded = label.GetPreferredValues(label.text).x;
+            if (widthNeeded > 2.4f) label.fontSize *= 2.4f / widthNeeded;
+            // 조명 앞에 떠 있는 이름표가 뒤 레일에 직사각형 그림자를 남기지 않게 한다.
+            foreach (var renderer in header.GetComponentsInChildren<Renderer>())
+                renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
 
         private static Color32 OutlineFor(EnemyTier tier)
@@ -103,31 +107,17 @@ namespace Game.Presentation.Battle
             }
         }
 
-        /// <summary>엘리트: 뿔 한 쌍. 보스: 왕관(세운 막대 세 개). 임시 장식이라 슬롯 밖에 얹는다.</summary>
         private void AddTierDecor(EnemyTier tier, float width)
         {
             if (tier != EnemyTier.Elite && tier != EnemyTier.Boss) return;
-
-            var color = tier == EnemyTier.Boss ? ArtPalette.Mustard : ArtPalette.Stripe;
-            var material = MaterialLibrary.Lit(color, 0.35f);
-            var headY = height * 0.78f + height * 0.17f;
-            if (tier == EnemyTier.Elite)
+            var boss = tier == EnemyTier.Boss;
+            for (var i = -1; i <= 1; i++)
             {
-                foreach (var side in new[] { -1f, 1f })
-                {
-                    var horn = PrimitiveFactory.Cube(pivot, side < 0 ? "HornL" : "HornR", new Vector3(0.1f, height * 0.16f, 0.03f), material,
-                        new Vector3(side * height * 0.14f, headY, -0.015f));
-                    horn.transform.localRotation = Quaternion.Euler(0f, 0f, -side * 28f);
-                }
-            }
-            else
-            {
-                for (var i = -1; i <= 1; i++)
-                {
-                    var spike = PrimitiveFactory.Cube(pivot, $"Crown{i + 2}", new Vector3(0.09f, height * (i == 0 ? 0.16f : 0.12f), 0.03f),
-                        material, new Vector3(i * height * 0.1f, headY, -0.015f));
-                    spike.transform.localRotation = Quaternion.Euler(0f, 0f, i * -10f);
-                }
+                if (!boss && i == 0) continue;
+                var spike = ProceduralModels.Triangle(pivot, boss ? ArtPalette.Mustard : ArtPalette.Stripe);
+                spike.transform.localScale = new Vector3(width * 0.14f, height * (i == 0 ? 0.15f : 0.12f), 1f);
+                spike.transform.localPosition = new Vector3(i * width * (boss ? 0.12f : 0.18f), height * 0.93f, -0.015f);
+                spike.transform.localRotation = Quaternion.Euler(0f, 0f, -i * (boss ? 12f : 28f));
             }
         }
 

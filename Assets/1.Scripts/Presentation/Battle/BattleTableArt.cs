@@ -11,12 +11,16 @@ namespace Game.Presentation.Battle
     {
         public static void RegisterAll()
         {
+            // 절차적 메시 모델(Art/Models)을 먼저 등록한다. 아래 기존 생성기는 IfAbsent라 같은 키는 건너뛴다(상점도 이 함수를 먼저 부른다).
+            ProceduralModels.RegisterAll();
             RegisterOnce(ArtSlotKeys.TableCloth, BuildCloth);
             RegisterOnce(ArtSlotKeys.TableRail, BuildRail);
             RegisterOnce(ArtSlotKeys.TableCorner, BuildCorner);
             RegisterOnce(ArtSlotKeys.BackdropTent, BuildTent);
             RegisterOnce(ArtSlotKeys.BackdropFlag, BuildFlag);
             RegisterOnce(ArtSlotKeys.FrameVignette, BuildVignette);
+            RegisterOnce(ArtSlotKeys.TableHealthMeter, BuildHealthMeter);
+            RegisterOnce(ArtSlotKeys.TablePassObject, BuildPassBell);
         }
 
         private static void RegisterOnce(string key, System.Func<ArtSlot, GameObject> builder)
@@ -72,6 +76,28 @@ namespace Game.Presentation.Battle
         {
             var material = MaterialLibrary.Unlit(ArtPalette.Darken(ArtPalette.Stripe, 0.4f));
             return PrimitiveFactory.Quad(slot.transform, "Flag", Vector2.one, material);
+        }
+
+        /// <summary>내 체력 간판(§6.11, §8 Table.HealthMeter): Rail 판 + Mustard 테두리. 슬롯 scale = (너비, 높이, 1).</summary>
+        private static GameObject BuildHealthMeter(ArtSlot slot)
+        {
+            var root = PrimitiveFactory.Empty(slot.transform, "HealthMeter");
+            PrimitiveFactory.Quad(root.transform, "Frame", Vector2.one, MaterialLibrary.Unlit(ArtPalette.Mustard));
+            PrimitiveFactory.Quad(root.transform, "Plate", new Vector2(0.95f, 0.92f), MaterialLibrary.Unlit(ArtPalette.Soot),
+                new Vector3(0f, 0f, -0.002f));
+            return root;
+        }
+
+        /// <summary>행동 패스 임시 사물(§6.5): 놋쇠 서비스 벨. 받침 원통 + 반구 + 누름 꼭지. 슬롯 scale = 지름(1 단위 기준).</summary>
+        private static GameObject BuildPassBell(ArtSlot slot)
+        {
+            var root = PrimitiveFactory.Empty(slot.transform, "PassBell");
+            var brass = MaterialLibrary.Lit(ArtPalette.Mustard, 0.55f);
+            PrimitiveFactory.Cylinder(root.transform, "Base", 1f, 0.12f, MaterialLibrary.Lit(ArtPalette.Rail, 0.3f), new Vector3(0f, 0.06f, 0f));
+            PrimitiveFactory.Sphere(root.transform, "Dome", 0.8f, brass, new Vector3(0f, 0.14f, 0f));
+            PrimitiveFactory.Cylinder(root.transform, "Stem", 0.08f, 0.16f, brass, new Vector3(0f, 0.6f, 0f));
+            PrimitiveFactory.Sphere(root.transform, "Knob", 0.16f, brass, new Vector3(0f, 0.7f, 0f));
+            return root;
         }
 
         /// <summary>화면 비네트: 중앙 투명, 가장자리 Void. 카메라 앞에 붙이는 쿼드용. 슬롯 scale = 화면을 덮는 크기.</summary>

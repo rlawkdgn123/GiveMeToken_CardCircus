@@ -13,12 +13,12 @@ namespace Game.Presentation.Shop
     }
 
     /// <summary>
-    /// 기본 공급자: 문자열 표 키 shop.mod.{번호}.name / .effect 를 조회하고 없으면 번호 이름과 빈 효과를 쓴다.
+    /// 기본 공급자: 문자열 표 키 shop.mod.{번호}.name / .effect 를 조회하고 없으면 「(이름 미정)」과 빈 효과를 쓴다(ID는 화면에 노출하지 않는다).
     /// </summary>
     public sealed class DefaultShopTextSource : IShopTextSource
     {
         public string ModificationName(int productId) =>
-            UiText.Get($"shop.mod.{productId}.name", $"개조 {productId:00}");
+            UiText.Get($"shop.mod.{productId}.name", ShopStrings.NameUnknown);
 
         public string ModificationEffect(int productId) =>
             UiText.Get($"shop.mod.{productId}.effect", string.Empty);
@@ -27,6 +27,8 @@ namespace Game.Presentation.Shop
     /// <summary>상점 화면의 고정 문구. 문자열 표(UiText) 키 shop.* 를 조회하고 없으면 기본 한국어 문구를 쓴다.</summary>
     public static class ShopStrings
     {
+        public static string NameUnknown => UiText.Get("shop.mod.unknown.name", "(이름 미정)");
+        public static string EffectUnknown => UiText.Get("shop.mod.unknown.effect", "(효과 미정)");
         public static string DiceRow => UiText.Get("shop.row.dice", "주사위");
         public static string CardRow => UiText.Get("shop.row.card", "카드");
         public static string Sold => UiText.Get("shop.sold", "품절");

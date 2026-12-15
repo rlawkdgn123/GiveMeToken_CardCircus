@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.Collections.Generic;
 using Game.Core.Combat;
@@ -19,6 +19,11 @@ namespace Game.Presentation.Battle
         private readonly List<DieView> dice = new List<DieView>();
         private readonly List<IReadOnlyList<BigInteger>> faces = new List<IReadOnlyList<BigInteger>>();
 
+        private readonly List<Transform> wells = new List<Transform>();
+        private float slotSpacing;
+        private BigNumberText stackText;
+        private ArtSlotCatalog artCatalog;
+
         public int Count => dice.Count;
         public DieView DieAt(int index) => dice[index];
 
@@ -35,6 +40,8 @@ namespace Game.Presentation.Battle
 
         private void Build(ArtSlotCatalog catalog, int count, float spacing, bool numbered)
         {
+            artCatalog = catalog;
+            slotSpacing = spacing;
             var half = (count - 1) * 0.5f;
             for (var i = 0; i < count; i++)
             {
@@ -42,12 +49,18 @@ namespace Game.Presentation.Battle
                 var worldPosition = transform.position + offset;
 
                 var well = ArtResolver.CreateSlot(transform, ArtSlotKeys.DiceWell, catalog, offset + new Vector3(0f, 0.01f, 0f));
+                wells.Add(well.transform);
                 well.transform.localScale = new Vector3(DieView.Size * 1.5f, 1f, DieView.Size * 1.5f);
 
                 if (numbered)
                 {
                     // 번호 명판: 우물 앞(-Z) 테이블 면에 눕힌 숫자. 순서는 고정(기획서 §3).
-                    var label = PrimitiveFactory.Text(transform, $"Number{i + 1}", BigNumberFormat.ToText(i + 1), 3f, ArtPalette.Mustard,
+                    var plate = ModelMesh.Part(transform, "DieNumberPlate", MaterialLibrary.Lit(ArtPalette.Mustard, 0.4f),
+                        m => m.Panel(0.18f, 1f));
+                    plate.transform.localPosition = offset + new Vector3(0f, 0.018f, -DieView.Size * 1.1f);
+                    plate.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                    plate.transform.localScale = new Vector3(0.5f, 0.36f, 0.015f);
+                    var label = PrimitiveFactory.Text(transform, $"Number{i + 1}", BigNumberFormat.ToText(i + 1), 2.8f, ArtPalette.Ink,
                         offset + new Vector3(0f, 0.02f, -DieView.Size * 1.1f), true);
                     label.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
                 }
@@ -57,8 +70,48 @@ namespace Game.Presentation.Battle
             }
         }
 
+        /// <summary>적 공격 수가 바뀌면 빈 홈과 주사위를 함께 접고 남은 자리를 가운데로 맞춘다.</summary>
+        public void SetOpponentCount(int count)
+        {
+            for (var i = 0; i < dice.Count; i++)
+            {
+                var visible = i < count;
+                dice[i].gameObject.SetActive(visible);
+                wells[i].gameObject.SetActive(visible);
+                if (!visible) continue;
+                var x = (i - (count - 1) * 0.5f) * slotSpacing;
+                wells[i].localPosition = new Vector3(x, 0.01f, 0f);
+                dice[i].SetRestPosition(new Vector3(x, DieView.Size * 0.5f, 0f));
+            }
+        }
+
         /// <summary>각 주사위의 현재 여섯 면(최댓값 강조와 굴림 중 면 표시에 쓴다).</summary>
         public void SetFaces(int index, IReadOnlyList<BigInteger> dieFaces) => faces[index] = dieFaces;
+
+        // 실제 런을 연결한 플레이어 줄에서만 호출한다. 샘플에 임의 스택을 표시하지 않는다.
+        public void ShowRerollStack(int remaining)
+        {
+            if (stackText == null)
+            {
+                var anchor = PrimitiveFactory.Empty(transform, "RerollCounter").transform;
+                anchor.position = BattleLayout.OnTable(BattleLayout.RerollStackSpot, 1.55f);
+                anchor.rotation = Quaternion.Euler(CameraPose.BattlePitch, 0f, 0f);
+                var counter = ArtResolver.CreateSlot(anchor, ArtSlotKeys.TableRerollStack, artCatalog);
+                counter.transform.localScale = new Vector3(1.35f, 0.9f, 1f);
+                var label = PrimitiveFactory.Text(anchor, "Stacks", "", 4f, ArtPalette.Candle,
+                    Vector3.back * 0.02f, true);
+                stackText = label.gameObject.AddComponent<BigNumberText>();
+            }
+            stackText.Show(remaining, 8f, ArtPalette.Candle, maxWidth: 1.05f);
+        }
+
+        private IEnumerator Tick()
+        {
+            var start = stackText.transform.localPosition;
+            yield return Tween.Run(0.14f, Ease.OutCubic,
+                t => stackText.transform.localPosition = start + Vector3.up * (0.15f * (1f - t)));
+            stackText.transform.localPosition = start;
+        }
 
         public void ShowUnknown()
         {
@@ -70,35 +123,36 @@ namespace Game.Presentation.Battle
         /// <summary>
         /// 카드 한 장을 낼 때의 굴림 연출. rolled는 굴린 눈(재굴림 반영 후), adjusted는 카드 효과 적용 후 값(같으면 변화 표시 없음),
         /// rerolls는 최솟값 재굴림 기록(없으면 null). onRerollStack(스택 전, 스택 후)는 재굴림 스택 표시를 갱신하는 콜백이다.
-        /// 한 주사위 약 0.22초, 재굴림이 있으면 그 자리에서 약 0.5초 더 걸린다.
+        /// 한 주사위 약 0.22초, 재굴림이 있으면 그 자리에서 약 0.25초 더 걸린다.
         /// </summary>
         public IEnumerator PlayCardRolls(IReadOnlyList<BigInteger> rolled, IReadOnlyList<BigInteger> adjusted,
             IReadOnlyList<DieReroll> rerolls, Action<int, int> onRerollStack = null, float perDie = 0.22f)
         {
-            var finals = new BigInteger[dice.Count];
             for (var i = 0; i < dice.Count; i++)
             {
-                var reroll = FindReroll(rerolls, i + 1);
-                if (reroll.HasValue)
+                var rerolled = false;
+                if (rerolls != null)
                 {
-                    yield return dice[i].Roll(reroll.Value.InitialFace, faces[i], perDie);
-                    yield return dice[i].FlashMinimum();
-                    onRerollStack?.Invoke(reroll.Value.StacksBefore, reroll.Value.StacksAfter);
-                    yield return new WaitForSecondsRealtime(0.1f);
-                    yield return dice[i].Roll(reroll.Value.FinalFace, faces[i], perDie);
-                    finals[i] = reroll.Value.FinalFace;
+                    foreach (var reroll in rerolls)
+                    {
+                        if (reroll.DieNumber != i + 1) continue;
+                        yield return dice[i].Roll(reroll.InitialFace, faces[i], perDie);
+                        yield return dice[i].FlashMinimum();
+                        onRerollStack?.Invoke(reroll.StacksBefore, reroll.StacksAfter);
+                        if (stackText != null) StartCoroutine(Tick());
+                        yield return dice[i].Roll(reroll.FinalFace, faces[i], 0.18f);
+                        rerolled = true;
+                    }
                 }
-                else
-                {
-                    yield return dice[i].Roll(rolled[i], faces[i], perDie);
-                    finals[i] = rolled[i];
-                }
+                if (!rerolled) yield return dice[i].Roll(rolled[i], faces[i], perDie);
             }
 
             // 카드 효과로 값이 바뀐 주사위만 한 번 튀며 새 값으로 바꾼다.
             for (var i = 0; i < dice.Count && adjusted != null && i < adjusted.Count; i++)
             {
-                if (adjusted[i] == finals[i]) continue;
+                if (adjusted[i] == rolled[i]) continue;
+                FloatingText.Spawn(this, transform, BigNumberFormat.Signed(adjusted[i] - rolled[i]), ArtPalette.Candle,
+                    dice[i].transform.position + Vector3.up * DieView.Size, CameraPose.BattlePitch, 2.8f, 0.55f);
                 dice[i].ShowValue(adjusted[i], faces[i]);
                 yield return dice[i].Pulse();
             }
@@ -111,17 +165,6 @@ namespace Game.Presentation.Battle
             {
                 yield return dice[i].Roll(values[i], faces[i], perDie);
             }
-        }
-
-        private static DieReroll? FindReroll(IReadOnlyList<DieReroll> rerolls, int dieNumber)
-        {
-            if (rerolls == null) return null;
-            foreach (var reroll in rerolls)
-            {
-                if (reroll.DieNumber == dieNumber) return reroll;
-            }
-
-            return null;
         }
     }
 }

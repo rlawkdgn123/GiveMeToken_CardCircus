@@ -84,16 +84,12 @@ namespace Game.Presentation.Shop
             return root;
         }
 
-        /// <summary>어두운 선반 한 줄. 슬롯 scale = (너비, 높이, 1).</summary>
+        /// <summary>선반·뒷벽 상자(Shop.Shelf).</summary>
         private static GameObject BuildShelf(ArtSlot slot)
         {
             var root = PrimitiveFactory.Empty(slot.transform, "Shelf");
-            var gradient = ProceduralTextures.VerticalGradient(ArtPalette.Soot, ArtPalette.Void);
-            PrimitiveFactory.Quad(root.transform, "Back", Vector2.one, MaterialLibrary.Unlit(White, gradient));
-            PrimitiveFactory.Quad(root.transform, "Board", new Vector2(1f, 0.04f),
-                MaterialLibrary.Unlit(ArtPalette.Rail), new Vector3(0f, -0.5f, -0.01f));
-            PrimitiveFactory.Quad(root.transform, "Edge", new Vector2(1f, 0.012f),
-                MaterialLibrary.Unlit(ArtPalette.Mustard), new Vector3(0f, -0.48f, -0.02f));
+            // 두께 있는 상자 한 개. 슬롯 scale = (너비, 높이, 깊이), 부모 위치가 상자 중심(노점 선반·뒷벽 공용).
+            PrimitiveFactory.Cube(root.transform, "Block", Vector3.one, MaterialLibrary.Lit(ArtPalette.Rail, 0.25f));
             return root;
         }
 

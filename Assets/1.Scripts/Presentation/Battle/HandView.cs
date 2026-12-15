@@ -31,7 +31,7 @@ namespace Game.Presentation.Battle
         private const float HoverLift = 0.45f;
         private const float HoverScale = 1.12f;
         private const float HoverTowardCamera = 0.3f;
-        private const float SelectedLift = 0.3f;
+        private const float SelectedLift = 0.12f; // 호버 상승과 겹쳐도 주사위 번호를 덮지 않게(DIFF_REVIEW)
 
         private readonly List<CardView> views = new List<CardView>();
         private Camera cam;
@@ -45,6 +45,7 @@ namespace Game.Presentation.Battle
 
         public int Count => views.Count;
         public int SelectedIndex => selectedIndex;
+        public int HoveredIndex => hoveredIndex;
         public CardView ViewAt(int index) => views[index];
 
         public static HandView Create(Transform parent, Camera camera, ArtSlotCatalog catalog, ICardTextSource textSource,
@@ -93,6 +94,20 @@ namespace Game.Presentation.Battle
         public void ClearSelection()
         {
             selectedIndex = -1;
+        }
+
+        /// <summary>카드 한 장을 손패에서 떼어 다른 부모로 옮긴다(낸 카드 연출용). 월드 위치는 유지되고 손패는 남은 카드로 다시 펼쳐진다.</summary>
+        public CardView Detach(int index, Transform newParent)
+        {
+            if (index < 0 || index >= views.Count) return null;
+            var view = views[index];
+            views.RemoveAt(index);
+            hoveredIndex = -1;
+            selectedIndex = -1;
+            view.transform.SetParent(newParent, true);
+            view.SetHovered(false);
+            view.SetSelected(false);
+            return view;
         }
 
         private HandSlotPose[] Poses() => HandFanLayout.Compute(views.Count, BattleLayout.HandZone.Size.x,

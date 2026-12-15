@@ -1,4 +1,4 @@
-using Unity.Scripting.LifecycleManagement;
+﻿using Unity.Scripting.LifecycleManagement;
 using Game.Presentation.Common;
 using UnityEngine;
 
@@ -37,27 +37,29 @@ namespace Game.Presentation.Battle
             }
         }
 
-        // 위(적) → 가운데(주사위·제출) → 아래(손패) 세 띠. 적 구역이 화면 위쪽 약 45 %를 차지하게 잡았다.
-        public static readonly Zone EnemyZone = new Zone("Enemy", 0f, 3.1f, 15f, 2.8f);
-        public static readonly Zone OpponentDiceZone = new Zone("OpponentDice", -1.5f, 1.0f, 9f, 1.1f);
-        public static readonly Zone PlayerDiceZone = new Zone("PlayerDice", -1.5f, -0.4f, 9f, 1.3f);
-        public static readonly Zone SubmitZone = new Zone("Submit", 5.2f, -0.1f, 4.4f, 2.6f);
-        public static readonly Zone HandZone = new Zone("Hand", 0f, -3.4f, 10f, 2.0f);
+        // 중앙은 손패 → 내 주사위 → 상대 주사위 → 적, 양옆은 자원과 행동 전용이다.
+        public const float DiceSpacing = 1.48f;
+        public const float HandHeight = 1f;
+        public const float HandScale = 0.9f;
+        public static readonly Zone EnemyZone = new Zone("Enemy", 0f, 3.15f, 13.6f, 2.4f);
+        public static readonly Zone OpponentDiceZone = new Zone("OpponentDice", 0f, 1.17f, 6.05f, 1.25f);
+        public static readonly Zone PlayerDiceZone = new Zone("PlayerDice", 0f, -0.28f, 6.05f, 1.35f);
+        public static readonly Zone SubmitZone = new Zone("Submit", 4.18f, 0.1f, 1.86f, 2.4f);
+        public static readonly Zone HandZone = new Zone("Hand", 0f, -3.8f, 7.3f, 2.1f);
 
         public static readonly Zone[] OutlinedZones =
         {
-            EnemyZone, OpponentDiceZone, PlayerDiceZone, SubmitZone, HandZone
+            OpponentDiceZone, PlayerDiceZone, SubmitZone
         };
 
-        // 테이블 사물 자리(XZ, y는 사물이 정한다).
         public static readonly Vector2 EnemyStandeeSpot = new Vector2(0f, 2.9f);
-        public static readonly Vector2 EnemyInfoBoardSpot = new Vector2(5.5f, 3.2f);
-        public static readonly Vector2 HealthMeterSpot = new Vector2(-6.8f, -1.3f);
-        public static readonly Vector2 DrawPileSpot = new Vector2(-5.8f, -2.9f);
-        public static readonly Vector2 DiscardPileSpot = new Vector2(5.8f, -2.9f);
-        public static readonly Vector2 PassObjectSpot = new Vector2(6.8f, -1.3f);
-        public static readonly Vector2 RerollStackSpot = new Vector2(-6.8f, 0.3f);
-        public static readonly Vector2 GoalBoardSpot = new Vector2(6.8f, 1.0f);
+        public static readonly Vector2 EnemyInfoBoardSpot = new Vector2(4.18f, 3.05f);
+        public static readonly Vector2 HealthMeterSpot = new Vector2(-4.85f, -0.78f);
+        public static readonly Vector2 DrawPileSpot = new Vector2(-4.85f, -3.17f);
+        public static readonly Vector2 DiscardPileSpot = new Vector2(4.85f, -3.17f);
+        public static readonly Vector2 PassObjectSpot = new Vector2(6.03f, -0.8f);
+        public static readonly Vector2 RerollStackSpot = new Vector2(-4.85f, 3.05f);
+        public static readonly Vector2 GoalBoardSpot = new Vector2(-6.6f, 2.7f);
 
         /// <summary>손패 부채꼴/주사위 자리 좌표를 계산할 때 쓰는 보조(P2·P3).</summary>
         public static Vector3 OnTable(Vector2 spot, float height = 0f) => new Vector3(spot.x, height, spot.y);

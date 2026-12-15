@@ -1,4 +1,4 @@
-using Unity.Scripting.LifecycleManagement;
+﻿using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace Game.Presentation.Art
@@ -10,6 +10,8 @@ namespace Game.Presentation.Art
     [NoAutoStaticsCleanup]
     public static class ArtPalette
     {
+        // 텍스처 원색 보존용 곱셈 항등값. 단색 표면에는 쓰지 않는다.
+        public static readonly Color32 TextureTint = new Color32(255, 255, 255, 255);
         public static readonly Color32 Void = new Color32(0x12, 0x0B, 0x0C, 0xFF);
         public static readonly Color32 Soot = new Color32(0x24, 0x17, 0x16, 0xFF);
         public static readonly Color32 Rail = new Color32(0x3A, 0x24, 0x18, 0xFF);

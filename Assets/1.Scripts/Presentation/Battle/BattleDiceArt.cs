@@ -1,4 +1,4 @@
-using Game.Presentation.Art;
+﻿using Game.Presentation.Art;
 using UnityEngine;
 
 namespace Game.Presentation.Battle
@@ -11,14 +11,10 @@ namespace Game.Presentation.Battle
     {
         public static void RegisterAll()
         {
-            ArtResolver.RegisterPlaceholderIfAbsent(ArtSlotKeys.DiceBody, BuildBody);
+            ProceduralModels.RegisterAll();
             ArtResolver.RegisterPlaceholderIfAbsent(ArtSlotKeys.DiceFace, BuildFace);
             ArtResolver.RegisterPlaceholderIfAbsent(ArtSlotKeys.DiceWell, BuildWell);
         }
-
-        /// <summary>몸통: Bone 큐브(뼈 주사위 톤). 슬롯 scale = 한 변.</summary>
-        private static GameObject BuildBody(ArtSlot slot) =>
-            PrimitiveFactory.Cube(slot.transform, "Body", Vector3.one, MaterialLibrary.Lit(ArtPalette.BoneDim, 0.2f));
 
         /// <summary>면 판: Bone 사각 한 장(숫자 바탕). 슬롯 scale = (너비, 높이, 1).</summary>
         private static GameObject BuildFace(ArtSlot slot) =>
