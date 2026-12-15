@@ -1,4 +1,4 @@
-﻿using BigInteger = System.Numerics.BigInteger;
+using BigInteger = System.Numerics.BigInteger;
 using System.Collections.Generic;
 using Game.Core.Combat;
 using Game.Presentation.Art;
@@ -119,10 +119,22 @@ namespace Game.Presentation.Battle
 
             var body = PrimitiveFactory.Text(transform, "EffectText", textSource.Describe(definition, baseCardFaceBonus), 1.35f, ArtPalette.Ink,
                 new Vector3(0f, -Height * 0.255f, -0.012f), false);
+            // 칩 하단 -0.105와 아래 테두리 사이에 고정한다. 문구를 자르지 않고 크기부터 맞춘다.
+            body.alignment = TextAlignmentOptions.Top;
             body.rectTransform.sizeDelta = new Vector2(Width * 0.88f, Height * 0.37f);
             BalanceTwoLines(body);
             body.textWrappingMode = TextWrappingModes.Normal;
-            body.overflowMode = TextOverflowModes.Overflow;
+            body.fontSizeMin = 1.05f;
+            body.fontSizeMax = 1.35f;
+            body.enableAutoSizing = true;
+            body.ForceMeshUpdate(true);
+            if (body.isTextOverflowing)
+            {
+                // 글꼴 하한에서도 넘치는 여러 줄 문구에만 TMP의 줄 간격 축소를 허용한다.
+                body.fontSizeMax = body.fontSizeMin;
+                body.lineSpacingAdjustment = -18f;
+                body.ForceMeshUpdate(true);
+            }
 
             dim = ModelMesh.Part(transform, "DisabledCard", MaterialLibrary.Unlit(
                 ArtPalette.WithAlpha(ArtPalette.Void, 0.4f), null, true), m => m.Panel(0.04f, 0f));
