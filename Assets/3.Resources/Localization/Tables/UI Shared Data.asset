@@ -759,6 +759,62 @@ MonoBehaviour:
     m_Key: shop.mod.64.effect
     m_Metadata:
       m_Items: []
+  - m_Id: 304911123210382
+    m_Key: battle.health
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210383
+    m_Key: battle.health.preview
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210384
+    m_Key: battle.pass
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210385
+    m_Key: battle.enemy.count
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210386
+    m_Key: battle.enemy.attack
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210387
+    m_Key: battle.card.damage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210388
+    m_Key: battle.card.damageFactor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210389
+    m_Key: battle.card.unsupported
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210390
+    m_Key: battle.boss.phase
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210391
+    m_Key: battle.overkill
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210392
+    m_Key: battle.warning.confirmAgain
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210393
+    m_Key: battle.result.won
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210394
+    m_Key: battle.result.dead
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210395
+    m_Key: battle.enemy.unnamed
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

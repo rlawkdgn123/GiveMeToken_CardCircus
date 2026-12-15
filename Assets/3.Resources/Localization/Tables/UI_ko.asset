@@ -762,6 +762,62 @@ MonoBehaviour:
     m_Localized: "\uCD1D\uD569\uC5D0 +6\uC744 \uB354\uD558\uACE0 \uBAA8\uB4E0 \uB208\uC744 \uBB34\uC791\uC704 \uC7AC\uBD84\uBC30"
     m_Metadata:
       m_Items: []
+  - m_Id: 304911123210382
+    m_Localized: "\uCCB4\uB825"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210383
+    m_Localized: "\uCCB4\uB825 {0} \u2192 {1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210384
+    m_Localized: "\uB118\uAE30\uAE30"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210385
+    m_Localized: "\uD589\uB3D9\uAE4C\uC9C0 {0}\uC7A5"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210386
+    m_Localized: "\uACF5\uACA9 \uC8FC\uC0AC\uC704 {0}\uAC1C \u00B7 \uB208 {1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210387
+    m_Localized: "\uD53C\uD574: {0}\uBC88 \uC8FC\uC0AC\uC704 \uB208"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210388
+    m_Localized: "\uD53C\uD574: {0}\uBC88 \uC8FC\uC0AC\uC704 \uB208\uC758 \uD569 \u00D7{1} (\uB0B4\uB9BC)"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210389
+    m_Localized: "\uC544\uC9C1 \uD6A8\uACFC\uAC00 \uAD6C\uD604\uB418\uC9C0 \uC54A\uC740 \uCE74\uB4DC\uC785\uB2C8\uB2E4"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210390
+    m_Localized: "\uBCF4\uC2A4\uAC00 \uBCF8\uBAA8\uC2B5\uC744 \uB4DC\uB7EC\uB0C5\uB2C8\uB2E4"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210391
+    m_Localized: "\uC624\uBC84\uD0AC"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210392
+    m_Localized: "\uC0AC\uB9DD\uD569\uB2C8\uB2E4. \uAC19\uC740 \uCE74\uB4DC\uB97C \uD55C \uBC88 \uB354 \uB204\uB974\uBA74 \uACC4\uC18D\uD569\uB2C8\uB2E4"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210393
+    m_Localized: "\uC2B9\uB9AC"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210394
+    m_Localized: "\uC0AC\uB9DD"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210395
+    m_Localized: "(\uC774\uB984 \uBBF8\uC815)"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

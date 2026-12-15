@@ -762,6 +762,62 @@ MonoBehaviour:
     m_Localized: "Total +6, then all faces are redistributed randomly"
     m_Metadata:
       m_Items: []
+  - m_Id: 304911123210382
+    m_Localized: "Health"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210383
+    m_Localized: "Health {0} \u2192 {1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210384
+    m_Localized: "Pass"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210385
+    m_Localized: "Cards until it acts: {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210386
+    m_Localized: "Attack dice: {0} \u00B7 Faces: {1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210387
+    m_Localized: "Damage: die {0} face"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210388
+    m_Localized: "Damage: sum of die {0} faces \u00D7{1} (rounded down)"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210389
+    m_Localized: "This card\u0027s effect is not implemented yet"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210390
+    m_Localized: "The boss reveals its true form"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210391
+    m_Localized: "Overkill"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210392
+    m_Localized: "This will be fatal. Press the same card again to continue"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210393
+    m_Localized: "Victory"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210394
+    m_Localized: "Dead"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210395
+    m_Localized: "(Unnamed)"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []
