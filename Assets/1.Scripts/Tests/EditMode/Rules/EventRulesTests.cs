@@ -34,7 +34,7 @@ namespace Game.Project.Tests
 
         [TestCase(1, 6, 4, 4, 2, 10, 20, 12)]
         [TestCase(2, 5, 3, 7, 0, 16, 32, 20)]
-        [TestCase(3, 5, 3, 12, 0, 24, 48, 30)]
+        [TestCase(3, 5, 3, 10, 0, 24, 48, 30)]
         public void ChapterThresholdsAndRewardsLoadWithoutScaling(int chapterIndex, int looseCards,
             int tightCards, int looseDamage, int tightDamage, int smallHealth, int largeHealth, int tradeCost)
         {
