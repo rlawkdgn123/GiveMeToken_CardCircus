@@ -1,6 +1,6 @@
 # 전투 UI 문구 (한국어·영어, 임시)
 
-키와 한국어 기본값은 코드의 값이다. 영어는 임시이며 담백하게 쓴다(N4). `{0}`, `{1}` 자리표시자는 그대로 둔다. 다른 표에 이미 있는 문구(카드 이름·효과, 적 이름, 이벤트, 상점 개조)는 여기 넣지 않는다. 결정 로그 T68.
+키와 한국어 기본값은 코드의 값이다. 영어는 임시이며 담백하게 쓴다(N4). `{0}`, `{1}` 자리표시자는 그대로 둔다. 다른 표에 이미 있는 문구(카드 이름·효과, 적 이름, 이벤트, 상점 개조)는 여기 넣지 않는다. 결정 로그 T68(14개 키).
 
 | 키 | 한국어 | English | 자리표시자 |
 |---|---|---|---|
@@ -10,11 +10,13 @@
 | battle.enemy.count | 행동까지 {0}장 | Cards until it acts: {0} | {0} 남은 장수 |
 | battle.enemy.attack | 공격 주사위 {0}개 · 눈 {1} | Attack dice: {0} · Faces: {1} | {0} 개수, {1} 눈 목록 |
 | battle.card.damage | 피해: {0}번 주사위 눈 | Damage: die {0} face | {0} 주사위 번호 |
+| battle.card.damageFactor | 피해: {0}번 주사위 눈의 합 ×{1} (내림) | Damage: sum of die {0} faces ×{1} (rounded down) | {0} 주사위 번호 목록, {1} 소수 배율(T61) |
 | battle.card.unsupported | 아직 효과가 구현되지 않은 카드입니다 | This card's effect is not implemented yet | — |
 | battle.boss.phase | 보스가 본모습을 드러냅니다 | The boss reveals its true form | — |
 | battle.overkill | 오버킬 | Overkill | — |
+| battle.warning.confirmAgain | 사망합니다. 같은 카드를 한 번 더 누르면 계속합니다 | This will be fatal. Press the same card again to continue | — |
 | battle.result.won | 승리 | Victory | — |
 | battle.result.dead | 사망 | Dead | — |
 | battle.enemy.unnamed | (이름 미정) | (Unnamed) | — |
 
-메모: 화면에 보이는 수치는 코어가 내보낸 값 그대로 쓴다(숫자 = 실제 계산). `battle.card.damage`의 구체 문구는 카드 효과 문구(CARD_SET_1 5절)와 따로 쓰는 화면용 한 줄이다.
+메모: 화면에 보이는 수치는 코어가 내보낸 값 그대로 쓴다(숫자 = 실제 계산). `battle.card.damage`와 `battle.card.damageFactor`의 구체 문구는 카드 효과 문구(CARD_SET_1 5절)와 따로 쓰는 화면용 한 줄이다.
