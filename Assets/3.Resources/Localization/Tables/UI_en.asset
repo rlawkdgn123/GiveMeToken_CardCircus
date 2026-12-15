@@ -830,6 +830,14 @@ MonoBehaviour:
     m_Localized: "Face total {0} \xD7 {1} (rounded up) \u2192 damage {2}"
     m_Metadata:
       m_Items: []
+  - m_Id: 378872687222784
+    m_Localized: Reroll
+    m_Metadata:
+      m_Items: []
+  - m_Id: 378872720777216
+    m_Localized: Phase 2
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

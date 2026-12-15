@@ -827,6 +827,14 @@ MonoBehaviour:
     m_Key: battle.enemy.attackResultLeverage
     m_Metadata:
       m_Items: []
+  - m_Id: 378872687222784
+    m_Key: battle.reroll.stack
+    m_Metadata:
+      m_Items: []
+  - m_Id: 378872720777216
+    m_Key: battle.boss.phaseMark
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:
