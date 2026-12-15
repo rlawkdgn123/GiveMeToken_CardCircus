@@ -1034,6 +1034,10 @@ MonoBehaviour:
     m_Localized: Your deck is at its minimum size and can't get smaller
     m_Metadata:
       m_Items: []
+  - m_Id: 420832823205888
+    m_Localized: "Health {0} \u2192 {1} (restored)"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

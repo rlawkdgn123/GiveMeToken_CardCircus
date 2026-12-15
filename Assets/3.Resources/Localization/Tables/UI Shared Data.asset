@@ -1031,6 +1031,10 @@ MonoBehaviour:
     m_Key: shop.remove.blocked.generic
     m_Metadata:
       m_Items: []
+  - m_Id: 420832823205888
+    m_Key: battle.event.restored
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

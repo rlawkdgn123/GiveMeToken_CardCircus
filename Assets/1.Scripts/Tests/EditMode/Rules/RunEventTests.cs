@@ -59,6 +59,29 @@ namespace Game.Project.Tests
             Assert.That(run.ShopVisits, Is.Zero);
         }
 
+        [TestCase(true)]
+        [TestCase(false)]
+        public void EventBattleWinRestoresFirstThenAddsOnlyTheMetGoalHealthReward(bool meetGoal)
+        {
+            // T83 / BOSS_EVENT_1 5-1: 일반 승리 보상은 남지 않고 진입 체력으로 복원, 목표 달성 때만 선택지 체력 보상(작은 보상 10)을 더한다.
+            var option = new EventOption(EventOptionKind.Battle,
+                new[] { meetGoal ? EventGoalKind.CardsLoose : EventGoalKind.CardsTight }, EventRewardKind.HealthSmall);
+            var run = EnterEvent(option, new CardDefinition("reward", 3));
+            var before = run.Health;
+
+            Assert.That(run.TryChooseEventOption(0), Is.True);
+            run.PlayCard(0);
+            var win = run.PlayCard(0);
+            Assert.That(win.Status, Is.EqualTo(BattleStatus.Won));
+            Assert.That(win.VictoryReward, Is.GreaterThan(BigInteger.Zero), "the battle itself still computes a victory reward");
+            run.CompleteBattle();
+
+            Assert.That(run.LastEventGoalMet, Is.EqualTo(meetGoal));
+            Assert.That(run.Health, Is.EqualTo(meetGoal ? before + 10 : before));
+            Assert.That(run.Phase, Is.EqualTo(RunPhase.NodeSelect));
+            Assert.That(run.ShopVisits, Is.Zero);
+        }
+
         [Test]
         public void CurrentEventBattleGoalsTrackTheChosenOptionDuringTheEventBattleOnly()
         {

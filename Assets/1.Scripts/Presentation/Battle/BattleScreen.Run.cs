@@ -484,7 +484,22 @@ namespace Game.Presentation.Battle
             healthMeter.Show(run.Battle.PlayerHealth);
             eventGoals.Show(run.CurrentEventBattleGoals); // 전투가 끝난 뒤 최종 판정(달성·실패)을 그대로 보인다
             if (status == BattleStatus.Won)
+            {
                 ShowBanner(UiText.Get("battle.result.won", "승리"), ArtPalette.Candle);
+
+                // 이벤트 전투 승리(T83): 체력은 전투 전 값으로 복원된다. 코어가 준 복원 값(EventBattleRestoreHealth)으로
+                // 「체력 35 → 30 (복원)」을 띄우고 간판을 복원 값으로 바꾼다. 목표 보상은 다음 보상 화면이 보인다.
+                var restore = run.EventBattleRestoreHealth;
+                if (restore.HasValue)
+                {
+                    yield return new WaitForSecondsRealtime(0.5f);
+                    FloatingText.Spawn(this, transform,
+                        UiText.Format("battle.event.restored", "체력 {0} → {1} (복원)",
+                            BigNumberFormat.ToText(run.Battle.PlayerHealth), BigNumberFormat.ToText(restore.Value)),
+                        ArtPalette.Bone, healthMeter.FloatAnchor, CameraPose.BattlePitch, 3f, 1.2f);
+                    healthMeter.Show(restore.Value);
+                }
+            }
             else if (status == BattleStatus.Dead)
             {
                 ShowBanner(UiText.Get("battle.result.dead", "사망"), ArtPalette.Blood);
