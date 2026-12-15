@@ -689,7 +689,8 @@ namespace Game.Presentation.Shop
                 var target = item.AssignedTargetIndex.Value;
                 Label(previewRoot, "Title", $"{name}  →  {ShopStrings.DieLabel(target)}", 0.2f, ArtPalette.Bone,
                     c + new Vector2(-1.6f, 0.5f), -0.02f);
-                BuildDieStrip(previewRoot, "Strip", vm.Dice[target], c + new Vector2(-1.6f, -0.2f), 0.7f, null, null);
+                // 개조 후 면은 Core 공개 API가 생기면 그 값으로 채운다(화면은 계산하지 않음). 지금은 null → 현재 줄만.
+                ShowFaceRows(c, vm.Dice[target], null);
                 var info = item.NeedsFaceSelection
                     ? ShopStrings.ChooseFace
                     : item.Options.Count > 0
@@ -707,6 +708,44 @@ namespace Game.Presentation.Shop
                 Label(previewRoot, $"DieLabel{i}", ok ? ShopStrings.DieLabel(i) : ShopStrings.DieLabel(i) + " " + ShopStrings.Unavailable,
                     0.17f, ok ? ArtPalette.Bone : ArtPalette.Blood, c + new Vector2(x, 0.52f), -0.02f);
                 BuildDieStrip(previewRoot, $"Strip{i}", vm.Dice[i], c + new Vector2(x, -0.12f), DieTile(), null, null);
+            }
+        }
+
+        /// <summary>
+        /// 대상 주사위 면 줄. after가 null이면 「현재 면」 한 줄, 있으면 위 현재·아래 개조 후 두 줄
+        /// (변한 칸 Candle 윤곽, 증가 Candle·감소 Blood 화살표). after는 Core 값이며 화면이 만들지 않는다.
+        /// </summary>
+        private void ShowFaceRows(Vector2 c, SixSidedDie current, SixSidedDie after)
+        {
+            const float labelX = -4.45f;
+            const float stripX = -1.6f;
+            if (after == null)
+            {
+                Label(previewRoot, "CurrentFacesLabel", ShopStrings.CurrentFaces, 0.17f, ArtPalette.BoneDim,
+                    c + new Vector2(labelX, -0.2f), -0.02f);
+                BuildDieStrip(previewRoot, "Strip", current, c + new Vector2(stripX, -0.2f), 0.7f, null, null);
+                return;
+            }
+
+            const float tile = 0.4f;
+            var upper = c + new Vector2(stripX, 0.02f);
+            var lower = c + new Vector2(stripX, -0.5f);
+            Label(previewRoot, "CurrentFacesLabel", ShopStrings.CurrentFaces, 0.15f, ArtPalette.BoneDim,
+                c + new Vector2(labelX, upper.y - c.y), -0.02f);
+            Label(previewRoot, "AfterFacesLabel", ShopStrings.AfterFaces, 0.15f, ArtPalette.Candle,
+                c + new Vector2(labelX, lower.y - c.y), -0.02f);
+            BuildDieStrip(previewRoot, "Strip", current, upper, tile, null, null);
+            BuildDieStrip(previewRoot, "AfterStrip", after, lower, tile, null, null);
+            var pitch = tile * 1.1f;
+            for (var i = 0; i < SixSidedDie.FaceCount; i++)
+            {
+                var diff = after.Faces[i].CompareTo(current.Faces[i]);
+                if (diff == 0) continue;
+                var x = stripX + (i - 2.5f) * pitch;
+                Quad(previewRoot, $"Changed{i}", Vector2.one * (tile + 0.1f), ArtPalette.Candle,
+                    new Vector3(x, lower.y, -0.01f - 0.0f));
+                Label(previewRoot, $"Arrow{i}", diff > 0 ? "▲" : "▼", 0.16f,
+                    diff > 0 ? ArtPalette.Candle : ArtPalette.Blood, new Vector2(x, (upper.y + lower.y) * 0.5f), -0.04f);
             }
         }
 

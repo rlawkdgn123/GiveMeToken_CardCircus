@@ -44,6 +44,8 @@ namespace Game.Presentation.Shop
         public static string FatalConfirm => UiText.Get("warning.fatal.confirm", "사망합니다. 계속할까요?");
         public static string Continue => UiText.Get("warning.fatal.continue", "계속");
         public static string Cancel => UiText.Get("warning.fatal.cancel", "취소");
+        public static string CurrentFaces => UiText.Get("shop.currentFaces", "현재 면");
+        public static string AfterFaces => UiText.Get("shop.preview.afterFaces", "개조 후");
         public static string ExpectedChange => UiText.Get("shop.expectedChange", "합계 변화(기대)");
         public static string Health => UiText.Get("shop.health", "체력");
         public static string Purchased => UiText.Get("shop.purchased", "구매 완료");

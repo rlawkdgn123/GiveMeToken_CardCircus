@@ -49,7 +49,7 @@ namespace Game.Presentation.Shop
         public const float WallFrontZ = 3.95f;
         public const float WallThickness = 0.5f;
         public const float WallHeight = 3.9f;
-        public const float DiceShelfHalfWidth = 7.5f;
+        public const float DiceShelfHalfWidth = 7.8f;
         public const float CardShelfHalfWidth = 4.8f;
 
         /// <summary>가격 원: 선반 앞 모서리에 눕혀(65도) 붙인다. 발밑에서 앞으로 떨어진 거리.</summary>
@@ -63,7 +63,7 @@ namespace Game.Presentation.Shop
         public static readonly Vector3 ExitFoot = new Vector3(-5.6f, 0f, -2.6f);
         /// <summary>상점의 체력 간판 자리(XZ). 전투 자리(BattleLayout.HealthMeterSpot)가 바뀌어도 앞단 선반(x ±4.8)과 겹치지 않게 따로 둔다.</summary>
         public static readonly Vector2 HealthSpot = new Vector2(-6.8f, -0.3f);
-        public static readonly Vector3 DiceRowSignFoot = new Vector3(-7.05f, DiceShelfTop, DiceFootZ);
+        public static readonly Vector3 DiceRowSignFoot = new Vector3(-7.4f, DiceShelfTop, DiceFootZ);
         public static readonly Vector3 CardRowSignFoot = new Vector3(-4.0f, CardShelfTop, CardFootZ);
         public static readonly Vector2 RowSignSize = new Vector2(0.8f, 0.45f);
 
