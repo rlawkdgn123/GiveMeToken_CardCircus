@@ -61,6 +61,7 @@ namespace Game.Rules.Tests
             Assert.That(phase.PreviousAttackDiceCount, Is.EqualTo(2));
             Assert.That(phase.CurrentAttackDiceCount, Is.EqualTo(3));
             Assert.That(throughThreshold.EnemyAttacked, Is.True);
+            Assert.That(throughThreshold.EnemyAttackRolls, Is.EqualTo(new BigInteger[] { 3, 3, 3 }));
             Assert.That(throughThreshold.EnemyDamage, Is.EqualTo(new BigInteger(9)));
             Assert.That(battle.RemainingEnemyCount, Is.EqualTo(2));
             Assert.That(battle.IsBossPhaseActive, Is.True);

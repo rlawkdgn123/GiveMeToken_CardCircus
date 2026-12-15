@@ -48,7 +48,12 @@ namespace Game.Core.Combat
         public IReadOnlyList<BigInteger> PlayerRolls { get; }
         public IReadOnlyList<BigInteger> AdjustedPlayerRolls { get; }
         public BigInteger CardDamage { get; }
-        public bool EnemyAttacked { get; }
+        public bool EnemyAttacked => EnemyAttackRolls.Count > 0;
+        /// <summary>
+        /// 적이 굴린 순서대로 기록한 실제 눈. 공격이 없으면 빈 목록이다.
+        /// 눈의 합은 레버리지 적용 전 공격값이며, EnemyDamage는 합에 레버리지를 곱하고 올림한 최종 피해다.
+        /// </summary>
+        public IReadOnlyList<BigInteger> EnemyAttackRolls { get; }
         public BigInteger EnemyDamage { get; }
         public BigInteger VictoryReward { get; }
         public bool DidOverkill { get; }
@@ -57,7 +62,7 @@ namespace Game.Core.Combat
         public BattleStatus Status { get; }
 
         internal BattleActionResult(BattleCard card, IReadOnlyList<BigInteger> playerRolls,
-            BigInteger cardDamage, bool enemyAttacked, BigInteger enemyDamage, BigInteger victoryReward,
+            BigInteger cardDamage, IReadOnlyList<BigInteger> enemyAttackRolls, BigInteger enemyDamage, BigInteger victoryReward,
             BattleStatus status, IReadOnlyList<BigInteger> adjustedPlayerRolls = null,
             IReadOnlyList<DieReroll> rerolls = null, BossPhaseTransition phaseTransition = null,
             bool didOverkill = false)
@@ -66,7 +71,7 @@ namespace Game.Core.Combat
             PlayerRolls = playerRolls;
             AdjustedPlayerRolls = adjustedPlayerRolls ?? playerRolls;
             CardDamage = cardDamage;
-            EnemyAttacked = enemyAttacked;
+            EnemyAttackRolls = enemyAttackRolls;
             EnemyDamage = enemyDamage;
             VictoryReward = victoryReward;
             DidOverkill = didOverkill;

@@ -91,18 +91,23 @@ namespace Game.Core.Combat
 
         public BigInteger RollAttack(Random random)
         {
-            return RollAttack(random, AttackDiceCount);
+            return RollAttack(random, AttackDiceCount, out _);
         }
 
-        internal BigInteger RollAttack(Random random, int diceCount)
+        internal BigInteger RollAttack(Random random, int diceCount, out IReadOnlyList<BigInteger> rolls)
         {
             if (random == null)
                 throw new ArgumentNullException(nameof(random));
 
+            var faces = new BigInteger[diceCount];
             BigInteger total = BigInteger.Zero;
             for (int index = 0; index < diceCount; index++)
-                total += AttackFaces[random.Next(AttackFaces.Count)];
+            {
+                faces[index] = AttackFaces[random.Next(AttackFaces.Count)];
+                total += faces[index];
+            }
 
+            rolls = Array.AsReadOnly(faces);
             return total;
         }
     }

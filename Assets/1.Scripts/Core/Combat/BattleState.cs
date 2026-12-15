@@ -106,7 +106,7 @@ namespace Game.Core.Combat
             if (PlayerHealth <= 0)
             {
                 Status = BattleStatus.Dead;
-                return new BattleActionResult(preview.Card, Array.Empty<BigInteger>(), 0, false, 0, 0, Status);
+                return new BattleActionResult(preview.Card, Array.Empty<BigInteger>(), 0, Array.Empty<BigInteger>(), 0, 0, Status);
             }
 
             bool isBaseCard = ReferenceEquals(preview.Card.Definition, balance.BaseCard);
@@ -121,7 +121,7 @@ namespace Game.Core.Combat
             var phaseTransition = CheckBossPhase();
             RemainingEnemyCount--;
 
-            bool enemyAttacked = false;
+            IReadOnlyList<BigInteger> enemyRolls = Array.Empty<BigInteger>();
             BigInteger enemyDamage = BigInteger.Zero;
             if (EnemyManpower <= 0)
             {
@@ -132,24 +132,24 @@ namespace Game.Core.Combat
             }
             else if (RemainingEnemyCount == 0)
             {
-                enemyAttacked = true;
-                enemyDamage = DoEnemyAttack();
+                enemyDamage = DoEnemyAttack(out enemyRolls);
             }
 
-            return new BattleActionResult(preview.Card, evaluation.RawRolls, damage, enemyAttacked,
+            return new BattleActionResult(preview.Card, evaluation.RawRolls, damage, enemyRolls,
                 enemyDamage, VictoryReward, Status, evaluation.AdjustedRolls, rerolls?.AsReadOnly(), phaseTransition, DidOverkill);
         }
 
         public BattleActionResult Pass()
         {
             EnsureOngoing();
-            BigInteger enemyDamage = DoEnemyAttack();
-            return new BattleActionResult(null, Array.Empty<BigInteger>(), 0, true, enemyDamage, 0, Status);
+            BigInteger enemyDamage = DoEnemyAttack(out var enemyRolls);
+            return new BattleActionResult(null, Array.Empty<BigInteger>(), 0, enemyRolls, enemyDamage, 0, Status);
         }
 
-        private BigInteger DoEnemyAttack()
+        private BigInteger DoEnemyAttack(out IReadOnlyList<BigInteger> rolls)
         {
-            BigInteger damage = balance.Rules.ScaleEnemyAttack(Enemy.RollAttack(random, CurrentAttackDiceCount), LeverageTenths);
+            BigInteger total = Enemy.RollAttack(random, CurrentAttackDiceCount, out rolls);
+            BigInteger damage = balance.Rules.ScaleEnemyAttack(total, LeverageTenths);
             PlayerHealth -= damage;
             IncomingDamage += damage;
             RemainingEnemyCount = CurrentCardsPerAction;

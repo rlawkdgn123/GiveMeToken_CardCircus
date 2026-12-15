@@ -38,6 +38,7 @@ namespace Game.Project.Tests
             Assert.That(result.PlayerRolls, Is.EqualTo(new BigInteger[] { 13, 21, 35, 42 }));
             Assert.That(result.PaidCost, Is.EqualTo(3));
             Assert.That(result.CardDamage, Is.EqualTo(new BigInteger(15)));
+            Assert.That(result.EnemyAttackRolls, Is.Empty);
             Assert.That(battle.EnemyManpower, Is.EqualTo(new BigInteger(85)));
             Assert.That(battle.RemainingEnemyCount, Is.EqualTo(2));
             Assert.That(battle.Hand.Select(card => card.InstanceId), Is.EqualTo(new[] { 0, 2, 3, 1 }));
@@ -92,6 +93,7 @@ namespace Game.Project.Tests
             Assert.That(result.PaidCost, Is.EqualTo(3));
             Assert.That(result.PlayerRolls, Is.Empty);
             Assert.That(result.EnemyAttacked, Is.False);
+            Assert.That(result.EnemyAttackRolls, Is.Empty);
             Assert.That(result.VictoryReward, Is.EqualTo(BigInteger.Zero));
             Assert.That(battle.PlayerHealth, Is.EqualTo(new BigInteger(remainingHealth)));
             Assert.That(battle.EnemyManpower, Is.EqualTo(new BigInteger(100)));
@@ -100,6 +102,21 @@ namespace Game.Project.Tests
             Assert.That(battle.DiscardPile, Is.Empty);
             Assert.That(random.CallCount, Is.Zero);
             Assert.Throws<InvalidOperationException>(() => battle.Pass());
+        }
+
+        [Test]
+        public void PassKeepsActualEnemyFacesInOrderBeforeApplyingLeverageToTheirSum()
+        {
+            var random = new ScriptedRandom(5, 0, 2, 1, 1, 1);
+            var battle = BattleState.Start(CombatDataLoader.LoadDefault(), Enemy(100, 3, 3), FlatDice(1), random, 11);
+            var first = battle.Pass();
+            var second = battle.Pass();
+
+            Assert.That(first.EnemyAttackRolls, Is.EqualTo(new BigInteger[] { 3, 1, 2 }));
+            Assert.That(first.EnemyDamage, Is.EqualTo(new BigInteger(7)));
+            Assert.That(second.EnemyAttackRolls, Is.EqualTo(new BigInteger[] { 1, 1, 1 }));
+            Assert.That(second.EnemyDamage, Is.EqualTo(new BigInteger(4)));
+            Assert.That(random.CallCount, Is.EqualTo(6));
         }
 
         [Test]
@@ -138,6 +155,7 @@ namespace Game.Project.Tests
 
             Assert.That(result.EnemyAttacked, Is.True);
             Assert.That(result.EnemyDamage, Is.EqualTo(new BigInteger(5)));
+            Assert.That(result.EnemyAttackRolls, Is.EqualTo(new BigInteger[] { 3 }));
             Assert.That(battle.PlayerHealth, Is.EqualTo(new BigInteger(-1)));
             Assert.That(battle.RemainingEnemyCount, Is.EqualTo(1));
             Assert.That(result.Status, Is.EqualTo(BattleStatus.Dead));
@@ -154,6 +172,7 @@ namespace Game.Project.Tests
             var result = battle.PlayCard(0);
 
             Assert.That(result.Status, Is.EqualTo(BattleStatus.Won));
+            Assert.That(result.EnemyAttackRolls, Is.Empty);
             Assert.That(result.EnemyAttacked, Is.False);
             Assert.That(result.VictoryReward, Is.EqualTo(new BigInteger(13)));
             Assert.That(battle.PlayerHealth, Is.EqualTo(new BigInteger(40)));
