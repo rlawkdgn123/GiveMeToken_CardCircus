@@ -27,6 +27,7 @@ namespace Game.Presentation.Battle
         private PassBellView passBell;
         private Transform submitAnchor;
         private TextMeshPro banner;
+        private bool bannerIsHoverWarning;
 
         public RunProgression Run => run;
         public bool IsSequenceBusy => sequenceBusy;
@@ -44,8 +45,9 @@ namespace Game.Presentation.Battle
             hand.CardClicked += OnCardClicked;
 
             var submit = BattleLayout.SubmitZone.Center;
-            submitAnchor = PrimitiveFactory.Empty(transform, "SubmitAnchor", new Vector3(submit.x, 1.0f, submit.y)).transform;
-            submitAnchor.rotation = Quaternion.Euler(CameraPose.BattlePitch, 0f, 0f);
+            // 낸 카드는 제출 자리 천 위에 앞면을 위로 눕힌다(X 90°, 카드 앞면 -Z가 위를 본다).
+            submitAnchor = PrimitiveFactory.Empty(transform, "SubmitAnchor", new Vector3(submit.x, 0.06f, submit.y)).transform;
+            submitAnchor.rotation = Quaternion.Euler(90f, 0f, 0f);
 
             banner = PrimitiveFactory.Text(transform, "Banner", string.Empty, 4f, ArtPalette.Bone, Vector3.zero, true);
             banner.transform.position = new Vector3(0f, 2.2f, -1.4f);
@@ -90,6 +92,7 @@ namespace Game.Presentation.Battle
         {
             var battle = run.Battle;
             hand.SetCards(battle.Hand.Select(card => new HandEntry(card.Definition, card)).ToList(), run.BaseCardFaceBonus);
+            MarkSupported(battle);
             var ongoing = battle.Status == BattleStatus.Ongoing;
             if (ongoing)
             {
@@ -106,6 +109,14 @@ namespace Game.Presentation.Battle
             playerDice.ShowRerollStack(battle.RemainingRerollStacks);
             passBell.SetInteractable(ongoing && !sequenceBusy);
             pendingFatalIndex = -1;
+        }
+
+        /// <summary>효과가 구현되지 않은 카드(PreviewCard.HasSupportedEffect = false)는 감광한다. 낼 수 없는 카드라 사망 경고와 달리 어둡게 한다.</summary>
+        private void MarkSupported(BattleState battle)
+        {
+            if (battle.Status != BattleStatus.Ongoing) return;
+            for (var i = 0; i < battle.Hand.Count && i < hand.Count; i++)
+                hand.ViewAt(i).SetSupported(battle.PreviewCard(i).HasSupportedEffect);
         }
 
         /// <summary>상대 주사위 자리는 현재 공격 주사위 수(코어 값, 보스 단계 전환 반영)만큼만 보인다.</summary>
@@ -139,11 +150,21 @@ namespace Game.Presentation.Battle
             if (sequenceBusy || battle == null || battle.Status != BattleStatus.Ongoing || index < 0 || index >= battle.Hand.Count)
             {
                 healthMeter.HidePreview();
+                if (bannerIsHoverWarning && pendingFatalIndex < 0) HideBanner();
                 return;
             }
 
             var preview = battle.PreviewCard(index);
             healthMeter.ShowPreview(battle.PlayerHealth, preview.HealthAfterPayment, preview.WouldBeFatal);
+
+            // 사망 경고 호버 문구(§6.11). 재클릭 확인 대기 중이면 그 문구를 그대로 둔다.
+            if (pendingFatalIndex < 0)
+            {
+                if (preview.WouldBeFatal)
+                    ShowBanner(UiText.Get("battle.warning.fatal", "체력이 0 이하가 되어 사망합니다"), ArtPalette.Blood, true);
+                else if (bannerIsHoverWarning)
+                    HideBanner();
+            }
         }
 
         private void OnCardClicked(int index)
@@ -222,6 +243,7 @@ namespace Game.Presentation.Battle
             // 4) 버림·드로우
             if (played != null) Destroy(played.gameObject);
             hand.SetCards(battle.Hand.Select(card => new HandEntry(card.Definition, card)).ToList(), run.BaseCardFaceBonus);
+            MarkSupported(battle);
             drawPile.SetCount(battle.DrawCount);
             discardPile.SetCount(battle.DiscardPile.Count);
 
@@ -316,15 +338,30 @@ namespace Game.Presentation.Battle
             if (status == BattleStatus.Won)
                 ShowBanner(UiText.Get("battle.result.won", "승리"), ArtPalette.Candle);
             else if (status == BattleStatus.Dead)
+            {
                 ShowBanner(UiText.Get("battle.result.dead", "사망"), ArtPalette.Blood);
+                yield return ShowDeathVignette();
+            }
 
             yield return new WaitForSecondsRealtime(1.2f);
             onFinished?.Invoke(status);
         }
 
-        private void ShowBanner(string text, Color color)
+        /// <summary>사망 연출(§6.11): 화면 비네트 위에 Blood 비네트를 겹쳐 짙게 한다.</summary>
+        private IEnumerator ShowDeathVignette()
+        {
+            if (vignette == null) yield break;
+            var texture = ProceduralTextures.Vignette(new Color32(ArtPalette.Blood.r, ArtPalette.Blood.g, ArtPalette.Blood.b, 200), 128, 0.5f);
+            var quad = PrimitiveFactory.Quad(vignette, "DeathVignette", Vector2.one,
+                MaterialLibrary.Unlit(new Color32(255, 255, 255, 255), texture, true), new Vector3(0f, 0f, -0.001f));
+            quad.transform.localScale = Vector3.one * 0.2f;
+            yield return Tween.Scale(quad.transform, Vector3.one, 0.5f, Ease.OutCubic);
+        }
+
+        private void ShowBanner(string text, Color color, bool hoverWarning = false)
         {
             if (banner == null) return;
+            bannerIsHoverWarning = hoverWarning;
             banner.text = text;
             banner.color = color;
             banner.gameObject.SetActive(true);

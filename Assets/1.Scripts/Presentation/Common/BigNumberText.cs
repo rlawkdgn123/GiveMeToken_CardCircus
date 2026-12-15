@@ -1,4 +1,4 @@
-﻿using System.Numerics;
+﻿using BigInteger = System.Numerics.BigInteger;
 using TMPro;
 using UnityEngine;
 

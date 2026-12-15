@@ -1,4 +1,5 @@
 ﻿using BigInteger = System.Numerics.BigInteger;
+using System.Collections.Generic;
 using Game.Core.Combat;
 using Game.Presentation.Art;
 using Game.Presentation.Common;
@@ -107,7 +108,7 @@ namespace Game.Presentation.Battle
             var rim = PrimitiveFactory.Cylinder(warning.transform, "CostRim", 0.38f, 0.002f,
                 MaterialLibrary.Unlit(ArtPalette.Blood), costPos + Vector3.forward * 0.002f);
             rim.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-            var iconPos = costPos + new Vector3(0f, -0.37f, -0.016f);
+            var iconPos = costPos + new Vector3(0.13f, -0.39f, -0.016f);
             var icon = ArtResolver.CreateSlot(warning.transform, ArtSlotKeys.UiIconWarning, catalog, iconPos);
             icon.transform.localScale = Vector3.one * 0.28f;
             PrimitiveFactory.Text(warning.transform, "Alert", "!", 1.6f, ArtPalette.Bone,
@@ -119,6 +120,7 @@ namespace Game.Presentation.Battle
             var body = PrimitiveFactory.Text(transform, "EffectText", textSource.Describe(definition, baseCardFaceBonus), 1.35f, ArtPalette.Ink,
                 new Vector3(0f, -Height * 0.255f, -0.012f), false);
             body.rectTransform.sizeDelta = new Vector2(Width * 0.88f, Height * 0.37f);
+            BalanceTwoLines(body);
             body.textWrappingMode = TextWrappingModes.Normal;
             body.overflowMode = TextOverflowModes.Overflow;
 
@@ -132,6 +134,33 @@ namespace Game.Presentation.Battle
 
         public void SetSupported(bool supported) => dim.SetActive(!supported);
 
+        // 한글 음절 단위 자동 줄바꿈 전에 두 줄로 들어가는 어절 경계를 찾는다.
+        private static void BalanceTwoLines(TextMeshPro label)
+        {
+            var text = label.text;
+            if (string.IsNullOrEmpty(text) || text.Contains("\n") || text.Contains("<")) return;
+            var width = label.rectTransform.sizeDelta.x;
+            var space = label.GetPreferredValues(" ").x;
+            var full = label.GetPreferredValues(text).x;
+            if (full <= width || full > width * 2f + space) return;
+
+            var split = -1;
+            var best = float.PositiveInfinity;
+            for (var i = 1; i < text.Length - 1; i++)
+            {
+                if (text[i] != ' ') continue;
+                var left = label.GetPreferredValues(text.Substring(0, i)).x;
+                if (left > width) break;
+                var right = label.GetPreferredValues(text.Substring(i + 1)).x;
+                var difference = Mathf.Abs(left - right);
+                if (right > width || difference >= best) continue;
+                best = difference;
+                split = i;
+            }
+            // TMP의 측정용 버퍼에 마지막 후보 대신 실제 표시 문구를 남긴다.
+            label.SetText(split < 0 ? text : text.Substring(0, split) + "\n" + text.Substring(split + 1));
+        }
+
         private static void Fit(TextMeshPro label, float width)
         {
             var needed = label.GetPreferredValues(label.text).x;
@@ -140,8 +169,10 @@ namespace Game.Presentation.Battle
 
         private void AddDiceLabels(CardDefinition definition)
         {
-            if (definition.Damage == null) return;
-            var dice = definition.Damage.Dice;
+            if (definition.Damage == null || definition.Damage.Dice.Count == 0) return;
+            // 계산 순서는 그대로 두고 표시용 번호만 왼쪽부터 오름차순으로 정렬한다.
+            var dice = new List<int>(definition.Damage.Dice);
+            dice.Sort();
             for (var i = 0; i < dice.Count; i++)
             {
                 var pos = new Vector3(0.55f - (dice.Count - 1 - i) * 0.21f, -0.015f, -0.02f);

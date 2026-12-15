@@ -140,11 +140,19 @@ namespace Game.Presentation.Battle
         public IEnumerator Roll(BigInteger finalValue, IReadOnlyList<BigInteger> faces, float duration = 0.22f)
         {
             var lastIndex = -1;
+            var fadePrevious = HasValue && faces != null && faces.Count > 0;
             detail.gameObject.SetActive(false);
             yield return Tween.Run(duration, Ease.Linear, t =>
             {
                 transform.localPosition = restPosition + new Vector3(0f, Mathf.Sin(t * Mathf.PI) * 0.45f, 0f);
                 transform.localRotation = Quaternion.Euler(t * 360f, 0f, 0f);
+                // 기존 굴림 시간 안에서 직전 결과를 흐린 뒤 실제 면을 차례로 보인다.
+                const float fadeEnd = 0.2f;
+                if (fadePrevious && t < fadeEnd)
+                {
+                    foreach (var number in numbers) number.Label.alpha = 1f - t / fadeEnd;
+                    return;
+                }
                 var index = (int)(t * duration * 20f);
                 if (index != lastIndex && faces != null && faces.Count > 0)
                 {

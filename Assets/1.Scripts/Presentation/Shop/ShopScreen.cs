@@ -60,6 +60,7 @@ namespace Game.Presentation.Shop
         private Transform board;
         private Transform itemsRoot;
         private Transform previewRoot;
+        private Transform previewPanel;
         private Transform enlargedRoot;
         private Transform modalRoot;
         private Battle.HealthMeterView healthMeter;
@@ -169,6 +170,7 @@ namespace Game.Presentation.Shop
             board.SetParent(transform, false);
             board.SetPositionAndRotation(cam.transform.position + cam.transform.forward * ShopLayout.BoardDistance,
                 cam.transform.rotation);
+            board.localScale = Vector3.one * ShopLayout.BoardScale;
             itemsRoot = Empty(transform, "Items");
             previewRoot = Empty(board, "Preview");
             enlargedRoot = Empty(board, "EnlargedCard");
@@ -271,6 +273,8 @@ namespace Game.Presentation.Shop
 
             // 미리보기 띠 바탕(화면 평행 보드)
             var panel = Empty(board, "PreviewPanel");
+            previewPanel = panel;
+            panel.gameObject.SetActive(false);
             Quad(panel, "Frame", ShopLayout.PreviewSize + new Vector2(0.1f, 0.1f), ArtPalette.Mustard,
                 new Vector3(ShopLayout.PreviewCenter.x, ShopLayout.PreviewCenter.y, 0.08f));
             Quad(panel, "Fill", ShopLayout.PreviewSize, ArtPalette.Darken(ArtPalette.Rail, 0.35f),
@@ -391,11 +395,11 @@ namespace Game.Presentation.Shop
             exitHotspot.Click = OnExitClicked;
         }
 
-        /// <summary>체력: 전투와 같은 간판(HealthMeterView)을 같은 자리(BattleLayout.HealthMeterSpot)에 둔다.</summary>
+        /// <summary>체력: 전투와 같은 간판(HealthMeterView)을 상점 전용 자리(ShopLayout.HealthSpot, 좌하단)에 둔다.</summary>
         private void BuildHealth()
         {
             healthMeter = Battle.HealthMeterView.Create(transform, catalog,
-                Battle.BattleLayout.OnTable(Battle.BattleLayout.HealthMeterSpot, 0.75f), ShopLayout.CameraPitch);
+                Battle.BattleLayout.OnTable(ShopLayout.HealthSpot, 0.75f), ShopLayout.CameraPitch);
         }
 
         // ───────────────────────── 갱신 ─────────────────────────
@@ -557,15 +561,15 @@ namespace Game.Presentation.Shop
             Label(parent, "Grade", ShopLayout.GradeLetter(item.Tier), 0.17f, ArtPalette.Ink, new Vector2(-0.47f, 0.88f), -0.06f);
 
             // 긴 이름·효과 문장(영어 포함)이 카드 밖으로 넘치지 않게 폭에 맞춰 줄이거나 줄바꿈한다.
-            var nameLabel = Label(parent, "Name", texts.ModificationName(item.ProductId), 0.17f, ArtPalette.Ink, new Vector2(0.12f, 0.88f));
-            FitText(nameLabel, new Vector2(0.9f, 0.3f), 0.8f, 1.7f, false);
+            var nameLabel = Label(parent, "Name", texts.ModificationName(item.ProductId), 0.17f, ArtPalette.Ink, new Vector2(0.2f, 0.88f));
+            FitText(nameLabel, new Vector2(0.75f, 0.3f), 0.8f, 1.7f, false); // 등급 표식(최대 폭 0.52)과 겹치지 않게 오른쪽에서 시작
             var effect = texts.ModificationEffect(item.ProductId);
             var hasEffect = !string.IsNullOrEmpty(effect);
             var effectLabel = Label(parent, "Effect", hasEffect ? effect : ShopStrings.EffectUnknown, 0.13f,
                 hasEffect ? ArtPalette.Ink : ArtPalette.Darken(ArtPalette.Ink, 0.4f), new Vector2(0f, 0.3f));
             FitText(effectLabel, new Vector2(1.3f, 0.7f), 0.7f, 1.3f, true);
             BuildDieGlyph(parent, new Vector2(0f, -0.3f));
-            Label(parent, "Target", item.AssignedTargetIndex.HasValue ? ShopStrings.DieLabel(item.AssignedTargetIndex.Value) : UiText.Get("shop.choose", "선택"), 0.17f, ArtPalette.Ink, new Vector2(0f, -0.82f));
+            Label(parent, "Target", item.AssignedTargetIndex.HasValue ? ShopStrings.DieLabel(item.AssignedTargetIndex.Value) : UiText.Get("shop.choose", "선택"), 0.17f, ArtPalette.Ink, new Vector2(0f, -0.7f));
         }
 
         /// <summary>글자 상자(월드 단위)에 맞춘다: 자동 크기(min~max 글꼴 크기) + 필요하면 줄바꿈.</summary>
@@ -646,9 +650,8 @@ namespace Game.Presentation.Shop
         {
             ClearChildren(previewRoot);
             ClearChildren(enlargedRoot);
-            if (mode != Mode.Browse) return;
-            Label(previewRoot, "Hint", ShopStrings.PreviewHint, 0.24f, ArtPalette.BoneDim,
-                ShopLayout.PreviewCenter, -0.02f);
+            // 평소(안내만 있을 때)에는 띠를 숨기고, 호버·선택 모달이 있을 때만 보인다.
+            if (previewPanel != null) previewPanel.gameObject.SetActive(mode != Mode.Browse);
         }
 
         private void ShowPreviewFor(ShopItemView item)
@@ -656,6 +659,7 @@ namespace Game.Presentation.Shop
             ClearChildren(previewRoot);
             ClearChildren(enlargedRoot);
             var c = ShopLayout.PreviewCenter;
+            if (previewPanel != null) previewPanel.gameObject.SetActive(true);
 
             if (item.Kind == ShopItemKind.Card)
             {
@@ -836,6 +840,7 @@ namespace Game.Presentation.Shop
             ClearChildren(previewRoot);
             ClearChildren(enlargedRoot);
             ClearChildren(modalRoot);
+            if (previewPanel != null) previewPanel.gameObject.SetActive(true);
             Label(previewRoot, "ModalTitle", title, 0.22f, ArtPalette.Candle,
                 ShopLayout.PreviewCenter + new Vector2(0f, 0.9f), -0.02f);
             Label(previewRoot, "ModalCancel", ShopStrings.CancelHint, 0.14f, ArtPalette.BoneDim,
@@ -917,6 +922,7 @@ namespace Game.Presentation.Shop
         {
             mode = Mode.Confirm;
             SetItemsInteractable(false);
+            if (previewPanel != null) previewPanel.gameObject.SetActive(false);
             ClearChildren(previewRoot);
             ClearChildren(enlargedRoot);
             ClearChildren(modalRoot);

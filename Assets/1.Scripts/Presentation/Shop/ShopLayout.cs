@@ -33,7 +33,7 @@ namespace Game.Presentation.Shop
         public const float CardHeight = CardWidth * 7f / 5f;
         /// <summary>윗단 6칸 간격: 화면 가로 약 70 %(ART_BIBLE)를 채우도록 넓힌다. 아랫단 3칸은 따로 둔다.</summary>
         public const float DiceSlotPitch = 2.3f;
-        public const float CardSlotPitch = 1.9f;
+        public const float CardSlotPitch = 1.8f;
         public const float SlotPitch = DiceSlotPitch;
         /// <summary>간판은 발밑 피벗에서 카메라 pitch의 절반만 뒤로 기울인다(적 스탠디와 같은 규칙).</summary>
         public const float StandLean = CameraPitch * 0.5f;
@@ -42,9 +42,9 @@ namespace Game.Presentation.Shop
         public const float DiceShelfTop = 1.2f;
         public const float CardShelfTop = 0.4f;
         public const float DiceFootZ = 3.0f;
-        public const float CardFootZ = -0.1f;
+        public const float CardFootZ = -0.6f;
         public const float DiceShelfFrontZ = 2.45f;
-        public const float CardShelfFrontZ = -0.55f;
+        public const float CardShelfFrontZ = -1.05f;
         // 뒷벽은 먼 레일(z 4.5~5.0) 안쪽 z 3.95~4.45에 둬 레일과 겹치지 않게 한다. 윗단 선반 뒤 끝도 같은 면.
         public const float WallFrontZ = 3.95f;
         public const float WallThickness = 0.5f;
@@ -61,12 +61,18 @@ namespace Game.Presentation.Shop
         public static readonly Vector3 LeverFoot = new Vector3(7.3f, 0f, 1.4f);
         public static readonly Vector3 LeverCostFoot = new Vector3(7.3f, 0.02f, 0.45f);
         public static readonly Vector3 ExitFoot = new Vector3(-5.6f, 0f, -2.6f);
+        /// <summary>상점의 체력 간판 자리(XZ). 전투 자리(BattleLayout.HealthMeterSpot)가 바뀌어도 앞단 선반(x ±4.8)과 겹치지 않게 따로 둔다.</summary>
+        public static readonly Vector2 HealthSpot = new Vector2(-6.8f, -0.3f);
         public static readonly Vector3 DiceRowSignFoot = new Vector3(-7.05f, DiceShelfTop, DiceFootZ);
         public static readonly Vector3 CardRowSignFoot = new Vector3(-4.0f, CardShelfTop, CardFootZ);
         public static readonly Vector2 RowSignSize = new Vector2(0.8f, 0.45f);
 
         // 화면 평행 보드(카메라 앞 공중) 로컬 좌표.
-        public const float BoardDistance = 14.5f;
+        // 화면 평행 보드는 테이블 천 아래로 파묻히지 않게 카메라 가까이(거리 9)에 두고, 화면에서 같은 크기로 보이도록
+        // 기준 거리(14.5)에 대한 비율만큼 축소한다. 보드 로컬 좌표(위 상수)는 기준 거리 화면에서의 값이다.
+        public const float BoardReferenceDistance = 14.5f;
+        public const float BoardDistance = 9f;
+        public const float BoardScale = BoardDistance / BoardReferenceDistance;
         // 캡처 검토: 윗단 개조 이름을 가리지 않게 미리보기 띠를 아래(빈 테이블 앞쪽)로 내렸다. 체력 간판·나가기·레버 명판과 안 겹치는 폭.
         public static readonly Vector2 PreviewCenter = new Vector2(0f, -3.35f);
         public static readonly Vector2 PreviewSize = new Vector2(10.2f, 1.4f);

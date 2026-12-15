@@ -18,6 +18,8 @@ namespace Game.Presentation.Battle
     {
         public const float Width = 3.2f;
         public const float Height = 2.1f;
+        private const float TextWidth = Width * 0.93f;
+        private const float CountPeakScale = 1.3f;
 
         private TextMeshPro nameText;
         private BigNumberText manpowerText;
@@ -48,6 +50,7 @@ namespace Game.Presentation.Battle
             var name = EnemyText.Name(enemy);
             nameText = PrimitiveFactory.Text(transform, "Name", name, 2.2f, ArtPalette.Bone,
                 new Vector3(0f, Height * 0.36f, -0.02f), true);
+            FitLine(nameText, 2.2f);
 
             var manpower = PrimitiveFactory.Text(transform, "Manpower", "0", 7f, ArtPalette.Candle,
                 new Vector3(0f, Height * 0.07f, -0.02f), true);
@@ -65,17 +68,21 @@ namespace Game.Presentation.Battle
         }
 
         /// <summary>적 인력(체력). 값은 실제 숫자 그대로.</summary>
-        public void SetManpower(BigInteger value) => manpowerText.Show(value, Height * 10f * 0.33f, ArtPalette.Candle);
+        public void SetManpower(BigInteger value) =>
+            manpowerText.Show(value, Height * 10f * 0.33f, ArtPalette.Candle, maxWidth: TextWidth);
 
         /// <summary>행동까지 남은 카드 수(카드를 낼 때마다 줄어든다).</summary>
-        public void SetRemainingCount(int remaining) =>
+        public void SetRemainingCount(int remaining)
+        {
             countText.text = UiText.Format("battle.enemy.count", "행동까지 {0}장", BigNumberFormat.ToText(remaining));
+            FitLine(countText, 1.7f, TextWidth / CountPeakScale);
+        }
 
         /// <summary>카운트가 줄 때 숫자가 짧게 튄다(§6.4).</summary>
         public IEnumerator PunchCount()
         {
             yield return Tween.Run(0.2f, Ease.OutCubic, t =>
-                countText.transform.localScale = Vector3.one * (1f + 0.3f * Mathf.Sin(t * Mathf.PI)));
+                countText.transform.localScale = Vector3.one * (1f + (CountPeakScale - 1f) * Mathf.Sin(t * Mathf.PI)));
             countText.transform.localScale = Vector3.one;
         }
 
@@ -91,9 +98,14 @@ namespace Game.Presentation.Battle
 
             attackText.text = UiText.Format("battle.enemy.attack", "공격 주사위 {0}개 · 눈 {1}",
                 BigNumberFormat.ToText(attackDiceCount), faces.ToString());
-            attackText.fontSize = 1.55f;
-            var width = attackText.GetPreferredValues(attackText.text).x;
-            if (width > Width * 0.93f) attackText.fontSize *= Width * 0.93f / width;
+            FitLine(attackText, 1.55f);
+        }
+
+        private static void FitLine(TextMeshPro label, float fontSize, float maxWidth = TextWidth)
+        {
+            label.fontSize = fontSize;
+            var width = label.GetPreferredValues(label.text).x;
+            if (width > maxWidth) label.fontSize *= maxWidth / width;
         }
     }
 }
