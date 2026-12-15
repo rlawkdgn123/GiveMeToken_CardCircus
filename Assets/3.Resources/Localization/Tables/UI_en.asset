@@ -886,6 +886,34 @@ MonoBehaviour:
     m_Localized: Close
     m_Metadata:
       m_Items: []
+  - m_Id: 383240798986240
+    m_Localized: Discard Pile
+    m_Metadata:
+      m_Items: []
+  - m_Id: 383240840929280
+    m_Localized: Draw Pile
+    m_Metadata:
+      m_Items: []
+  - m_Id: 383240840929281
+    m_Localized: Choose a face to modify
+    m_Metadata:
+      m_Items: []
+  - m_Id: 383240840929282
+    m_Localized: Current faces
+    m_Metadata:
+      m_Items: []
+  - m_Id: 383240840929283
+    m_Localized: View Deck
+    m_Metadata:
+      m_Items: []
+  - m_Id: 383240840929284
+    m_Localized: Expected total change
+    m_Metadata:
+      m_Items: []
+  - m_Id: 383240840929285
+    m_Localized: After
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

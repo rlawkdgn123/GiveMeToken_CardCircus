@@ -883,6 +883,34 @@ MonoBehaviour:
     m_Key: cardlist.close
     m_Metadata:
       m_Items: []
+  - m_Id: 383240798986240
+    m_Key: battle.pile.discard
+    m_Metadata:
+      m_Items: []
+  - m_Id: 383240840929280
+    m_Key: battle.pile.draw
+    m_Metadata:
+      m_Items: []
+  - m_Id: 383240840929281
+    m_Key: shop.chooseFace
+    m_Metadata:
+      m_Items: []
+  - m_Id: 383240840929282
+    m_Key: shop.currentFaces
+    m_Metadata:
+      m_Items: []
+  - m_Id: 383240840929283
+    m_Key: shop.deck.view
+    m_Metadata:
+      m_Items: []
+  - m_Id: 383240840929284
+    m_Key: shop.expectedChange
+    m_Metadata:
+      m_Items: []
+  - m_Id: 383240840929285
+    m_Key: shop.preview.afterFaces
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:
