@@ -71,6 +71,7 @@ namespace Game.Presentation.Shop
         private Transform leverCostRoot;
         private Transform vignette;
         private TextMeshPro toast;
+        private Transform toastPlate;
         private Transform leverWarn;
         private TextMeshPro warnBubble;
         private Coroutine toastRoutine;
@@ -276,15 +277,20 @@ namespace Game.Presentation.Shop
             var panel = Empty(board, "PreviewPanel");
             previewPanel = panel;
             panel.gameObject.SetActive(false);
-            Quad(panel, "Frame", ShopLayout.PreviewSize + new Vector2(0.1f, 0.1f), ArtPalette.Mustard,
-                new Vector3(ShopLayout.PreviewCenter.x, ShopLayout.PreviewCenter.y, 0.08f));
-            Quad(panel, "Fill", ShopLayout.PreviewSize, ArtPalette.Darken(ArtPalette.Rail, 0.35f),
-                new Vector3(ShopLayout.PreviewCenter.x, ShopLayout.PreviewCenter.y, 0.07f));
+            // 두께·테두리가 있는 3D 판(PanelModels). 앞면 z=0, 글자는 그 앞(-z)에 둔다.
+            PanelModels.Create(panel, "PreviewPlaque", ShopLayout.PreviewSize + new Vector2(0.1f, 0.1f),
+                new Vector3(ShopLayout.PreviewCenter.x, ShopLayout.PreviewCenter.y, 0.02f),
+                ArtPalette.Darken(ArtPalette.Rail, 0.35f), 0.14f);
 
             BuildLever();
             BuildExit();
             BuildHealth();
 
+            // 토스트 뒷판(3D 판 2.4x0.5): 메시지가 있을 때만 보인다.
+            toastPlate = PanelModels.Create(board, "ToastPlate", new Vector2(2.4f, 0.5f),
+                new Vector3(ShopLayout.BoardToastCenter.x, ShopLayout.BoardToastCenter.y, 0.02f),
+                ArtPalette.Soot, 0.08f).transform;
+            toastPlate.gameObject.SetActive(false);
             toast = PrimitiveFactory.Text(board, "Toast", string.Empty, 2.2f, ArtPalette.Candle,
                 new Vector3(ShopLayout.BoardToastCenter.x, ShopLayout.BoardToastCenter.y, TextZ), true);
             // 사망 경고(§6.11): 체력 간판 위 「현재 → 결제 후」(HealthMeterView)와 호버 말풍선 한 줄. 평소엔 비어 있다.
@@ -357,10 +363,10 @@ namespace Game.Presentation.Shop
             Label(leverRoot, "LeverLabel", ShopStrings.Reroll, 0.2f, ArtPalette.Bone, new Vector2(0f, 2.05f));
 
             // 비용 명판: 가격표(Mustard 원판)를 테이블에 눕혀(65도) 잉크색 숫자를 올린다.
-            leverCostRoot = Empty(transform, "LeverCost", ShopLayout.LeverCostFoot + Vector3.up * (0.45f * Mathf.Cos(ShopLayout.PriceTilt * Mathf.Deg2Rad)));
+            leverCostRoot = Empty(transform, "LeverCost", ShopLayout.LeverCostFoot + Vector3.up * (0.375f * Mathf.Cos(ShopLayout.PriceTilt * Mathf.Deg2Rad)));
             leverCostRoot.localRotation = Quaternion.Euler(ShopLayout.PriceTilt, 0f, 0f);
-            var plate = ArtResolver.CreateSlot(leverCostRoot, ArtSlotKeys.ShopPriceTag, catalog);
-            plate.transform.localScale = new Vector3(0.9f, 0.9f, 1f);
+            // 명판: 두께 있는 3D 판(PanelModels 1.1x0.75, Mustard 면 + 잉크색 숫자)
+            PanelModels.Create(leverCostRoot, "CostPlate", new Vector2(1.1f, 0.75f), Vector3.zero, ArtPalette.Mustard, 0.1f);
             var cost = Label(leverCostRoot, "LeverCostText", "-", 0.3f, ArtPalette.Ink, Vector2.zero, -0.06f);
             rerollCostText = cost.gameObject.AddComponent<BigNumberText>();
 
@@ -428,10 +434,9 @@ namespace Game.Presentation.Shop
             {
                 rerollCostText.Label.color = ArtPalette.Blood;
                 // 가격 숫자(Blood, 위에서 설정)와 명판 테두리도 Blood로.
-                var ring = PrimitiveFactory.Cylinder(leverWarn, "FatalRing", 1.0f, 0.02f,
-                    MaterialLibrary.Unlit(ArtPalette.Blood), new Vector3(0f, 0f, 0.012f));
-                ring.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-                AddWarningIcon(leverWarn, new Vector2(-0.75f, 0f));
+                PanelModels.Create(leverWarn, "FatalRim", new Vector2(1.24f, 0.88f), new Vector3(0f, 0f, 0.05f),
+                    ArtPalette.Blood, 0.1f);
+                AddWarningIcon(leverWarn, new Vector2(-0.85f, 0f));
             }
         }
 
@@ -509,8 +514,8 @@ namespace Game.Presentation.Shop
             if (strongCard)
             {
                 // 강한 카드: 가격표 테두리를 Candle로 구분하고 글자 「강함」을 병기한다(§6.6).
-                var ring = PrimitiveFactory.Cylinder(parent, "StrongRing", 0.64f, 0.02f,
-                    MaterialLibrary.Unlit(ArtPalette.Candle), offset + new Vector3(0f, 0f, 0.01f));
+                var ring = PrimitiveFactory.Cylinder(parent, "StrongRing", 0.64f, 0.08f,
+                    MaterialLibrary.Unlit(ArtPalette.Candle), offset + new Vector3(0f, 0f, 0.012f));
                 ring.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
                 Label(parent, "StrongText", ShopStrings.Strong, 0.16f, ArtPalette.Candle,
                     new Vector2(0.72f, offset.y), TextZ);
@@ -520,8 +525,8 @@ namespace Game.Presentation.Shop
             if (fatal)
             {
                 // 사망 경고: 가격표 테두리와 숫자를 Blood로, 옆에 경고 아이콘. 어둡게 하지 않는다(눌러서 실행 가능).
-                var blood = PrimitiveFactory.Cylinder(parent, "FatalRing", 0.66f, 0.02f,
-                    MaterialLibrary.Unlit(ArtPalette.Blood), offset + new Vector3(0f, 0f, 0.012f));
+                var blood = PrimitiveFactory.Cylinder(parent, "FatalRing", 0.66f, 0.08f,
+                    MaterialLibrary.Unlit(ArtPalette.Blood), offset + new Vector3(0f, 0f, 0.014f));
                 blood.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
                 AddWarningIcon(parent, new Vector2(-0.55f, offset.y));
             }
@@ -554,15 +559,15 @@ namespace Game.Presentation.Shop
             slot.transform.localScale = new Vector3(1.5f, 2.1f, 1f);
 
             var gradeColor = ShopLayout.GradeColor(item.Tier);
-            var grade = ArtResolver.CreateSlot(parent, ArtSlotKeys.ShopGradeMark, catalog, new Vector3(-0.47f, 0.88f, -0.03f));
+            var grade = ArtResolver.CreateSlot(parent, ArtSlotKeys.ShopGradeMark, catalog, new Vector3(-0.47f, 0.83f, -0.03f));
             grade.transform.localScale = new Vector3(item.Tier == ShopTier.Special ? 0.52f : 0.4f, 0.3f, 1f);
             var fill = grade.transform.Find("GradeMark/" + ShopPlaceholderArt.FillName);
             if (fill != null) fill.GetComponent<MeshRenderer>().sharedMaterial = MaterialLibrary.Unlit(gradeColor);
             // 색만으로 구분하지 않고 글자(C/B/A/S/특수)를 함께 쓴다.
-            Label(parent, "Grade", ShopLayout.GradeLetter(item.Tier), 0.17f, ArtPalette.Ink, new Vector2(-0.47f, 0.88f), -0.06f);
+            Label(parent, "Grade", ShopLayout.GradeLetter(item.Tier), 0.17f, ArtPalette.Ink, new Vector2(-0.47f, 0.83f), -0.06f);
 
             // 긴 이름·효과 문장(영어 포함)이 카드 밖으로 넘치지 않게 폭에 맞춰 줄이거나 줄바꿈한다.
-            var nameLabel = Label(parent, "Name", texts.ModificationName(item.ProductId), 0.17f, ArtPalette.Ink, new Vector2(0.2f, 0.88f));
+            var nameLabel = Label(parent, "Name", texts.ModificationName(item.ProductId), 0.17f, ArtPalette.Ink, new Vector2(0.2f, 0.83f)); // 위쪽 테두리 몰딩에 가리지 않게 0.05 아래
             FitText(nameLabel, new Vector2(0.75f, 0.3f), 0.8f, 1.7f, false); // 등급 표식(최대 폭 0.52)과 겹치지 않게 오른쪽에서 시작
             var effect = texts.ModificationEffect(item.ProductId);
             var hasEffect = !string.IsNullOrEmpty(effect);
@@ -666,6 +671,9 @@ namespace Game.Presentation.Shop
             {
                 var e = ShopLayout.EnlargedCardCenter;
                 enlargedRoot.localPosition = new Vector3(e.x, e.y, -0.6f);
+                // 확대 카드 받침: 카드 뒤의 두께 있는 3D 판(2.3x3.1)
+                PanelModels.Create(enlargedRoot, "CardBase", new Vector2(2.3f, 3.1f), new Vector3(0f, 0f, 0.05f),
+                    ArtPalette.Soot, 0.1f);
                 BuildCardFace(enlargedRoot, item.Card, ShopLayout.EnlargedCardWidth);
                 Label(previewRoot, "CardTitle", Battle.DefaultCardTextSource.GetName(item.Card), 0.3f,
                     ArtPalette.Bone, c + new Vector2(0f, 0.2f), -0.02f);
@@ -940,10 +948,11 @@ namespace Game.Presentation.Shop
 
         private void AddConfirmButton(string name, string text, Color32 fill, Color32 textColor, Vector2 position, Action click)
         {
-            var frame = Quad(modalRoot, name + "Frame", new Vector2(1.9f, 0.7f), ArtPalette.Ink, new Vector3(position.x, position.y, -0.85f));
-            Quad(frame, "Fill", new Vector2(0.94f, 0.88f), fill, new Vector3(0f, 0f, -0.01f));
+            // 버튼: 두께 있는 3D 판(PanelModels). 앞면 z=-0.85, 글자는 그 앞.
+            PanelModels.Create(modalRoot, name + "Plate", new Vector2(1.9f, 0.7f),
+                new Vector3(position.x, position.y, -0.85f), fill, 0.1f);
             Label(modalRoot, name + "Text", text, 0.3f, textColor, position, -0.9f);
-            var border = Quad(modalRoot, name + "Border", new Vector2(2.05f, 0.85f), ArtPalette.Candle, new Vector3(position.x, position.y, -0.84f)).gameObject;
+            var border = Quad(modalRoot, name + "Border", new Vector2(2.05f, 0.85f), ArtPalette.Candle, new Vector3(position.x, position.y, -0.7f)).gameObject;
             border.SetActive(false);
             var hit = Hit(modalRoot, name + "Hit", new Vector2(1.9f, 0.7f), position);
             hit.Hover = on => border.SetActive(on);
@@ -1120,6 +1129,7 @@ namespace Game.Presentation.Shop
             if (toastRoutine != null) StopCoroutine(toastRoutine);
             toast.text = message;
             toast.color = ArtPalette.Candle;
+            if (toastPlate != null) toastPlate.gameObject.SetActive(true);
             toastRoutine = StartCoroutine(FadeToast());
         }
 
@@ -1132,6 +1142,7 @@ namespace Game.Presentation.Shop
                 if (toast != null) toast.color = new Color(color.r, color.g, color.b, 1f - t);
             });
             if (toast != null) toast.text = string.Empty;
+            if (toastPlate != null) toastPlate.gameObject.SetActive(false);
         }
 
         // ───────────────────────── 만들기 헬퍼 ─────────────────────────

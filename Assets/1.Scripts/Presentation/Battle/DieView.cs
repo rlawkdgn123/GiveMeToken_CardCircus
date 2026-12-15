@@ -19,6 +19,8 @@ namespace Game.Presentation.Battle
 
         private const float FaceInset = 0.86f;
         private const float TextFaceHeight = Size * 10f * FaceInset; // TMP 글꼴 크기 단위(월드 높이 × 10)
+        private const float DetailFontSize = 1.7f;
+        private const float DetailWidth = 0.5f;
 
         private readonly GameObject[] dim = new GameObject[6];
         private readonly BigNumberText[] numbers = new BigNumberText[6];
@@ -66,8 +68,9 @@ namespace Game.Presentation.Battle
                 var tmp = PrimitiveFactory.Text(anchor, "Number", "?", 4f, ArtPalette.Ink, Vector3.back * 0.003f, true);
                 numbers[i] = tmp.gameObject.AddComponent<BigNumberText>();
             }
-            detail = PrimitiveFactory.Text(transform, "FullValue", "", 2f, ArtPalette.Bone,
-                new Vector3(0f, Size * 1.33f, 0f), true);
+            // 윗면보다 0.25 높게, 번호판 쪽 앞 모서리 옆에 둬 상대 줄과 윗면 숫자를 모두 비운다.
+            detail = PrimitiveFactory.Text(transform, "FullValue", "", DetailFontSize, ArtPalette.Bone,
+                new Vector3(BattleLayout.NumberPlateOffset.x, Size * 0.5f + 0.25f, -Size * 0.5f), true);
             detail.transform.localRotation = Quaternion.Euler(CameraPose.BattlePitch, 0f, 0f);
             ShowUnknown();
         }
@@ -110,9 +113,9 @@ namespace Game.Presentation.Battle
             if (NeedsAssistiveDisplay)
             {
                 detail.text = BigNumberFormat.ToText(value);
-                detail.fontSize = 2f;
+                detail.fontSize = DetailFontSize;
                 var width = detail.GetPreferredValues(detail.text).x;
-                if (width > 1.7f) detail.fontSize *= 1.7f / width;
+                if (width > DetailWidth) detail.fontSize *= DetailWidth / width;
             }
         }
 
@@ -183,8 +186,18 @@ namespace Game.Presentation.Battle
         /// <summary>카드 효과로 값이 바뀔 때 크게 한 번 튀는 표시(값 갱신은 호출 쪽이 ShowValue로).</summary>
         public IEnumerator Pulse()
         {
-            yield return Tween.Run(0.18f, Ease.OutCubic, t => transform.localScale = Vector3.one * (1f + 0.25f * Mathf.Sin(t * Mathf.PI)));
+            var position = detail.transform.localPosition;
+            yield return Tween.Run(0.18f, Ease.OutCubic, t =>
+            {
+                var scale = 1f + 0.25f * Mathf.Sin(t * Mathf.PI);
+                transform.localScale = Vector3.one * scale;
+                // 주사위만 튀도록 보조 표시의 위치와 크기는 유지한다.
+                detail.transform.localPosition = position / scale;
+                detail.transform.localScale = Vector3.one / scale;
+            });
             transform.localScale = Vector3.one;
+            detail.transform.localPosition = position;
+            detail.transform.localScale = Vector3.one;
         }
     }
 }

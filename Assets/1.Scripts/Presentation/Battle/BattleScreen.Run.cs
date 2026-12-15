@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using Game.App.Runs;
 using Game.Core.Combat;
@@ -30,6 +31,9 @@ namespace Game.Presentation.Battle
         private bool bannerIsHoverWarning;
         private Transform bannerRoot;
         private Transform bannerBoard;
+        private TextMeshPro attackResultText;
+        private Transform attackResultBoard;
+        private float attackResultRightX;
 
         public RunProgression Run => run;
         public bool IsSequenceBusy => sequenceBusy;
@@ -59,6 +63,19 @@ namespace Game.Presentation.Battle
                 ArtPalette.Soot, 0.1f).transform;
             banner = PrimitiveFactory.Text(bannerRoot, "BannerText", string.Empty, 4f, ArtPalette.Bone, Vector3.zero, true);
             bannerRoot.gameObject.SetActive(false);
+
+            // 적 공격 결과 줄(T67): 상대 주사위 줄 왼쪽 빈 테이블 위 3D 명판에 「눈 합 → 피해」(주사위를 가리지 않게).
+            // 다음 행동을 시작하면 숨긴다. 명판은 글자의 자식이라 글자와 함께 켜지고 꺼진다.
+            // 명판 오른쪽 끝을 상대 주사위 구역 왼쪽 경계 0.15 앞에 고정하고, 폭은 문구에 맞춰 왼쪽으로 늘린다(ShowAttackResult).
+            var opponentZone = BattleLayout.OpponentDiceZone;
+            attackResultRightX = opponentZone.Center.x - opponentZone.Size.x * 0.5f - 0.15f;
+            attackResultText = PrimitiveFactory.Text(transform, "EnemyAttackResult", string.Empty, 2.2f, ArtPalette.Blood,
+                Vector3.zero, true);
+            attackResultText.transform.position = new Vector3(attackResultRightX - 2.1f, 0.75f, opponentZone.Center.y - 0.3f);
+            attackResultText.transform.rotation = Quaternion.Euler(CameraPose.BattlePitch, 0f, 0f);
+            attackResultBoard = PanelModels.Create(attackResultText.transform, "EnemyAttackResultBoard", new Vector2(4.2f, 0.5f),
+                new Vector3(0f, 0f, 0.02f), ArtPalette.Soot, 0.08f).transform;
+            attackResultText.gameObject.SetActive(false);
 
             if (showSampleHand)
             {
@@ -208,6 +225,7 @@ namespace Game.Presentation.Battle
         {
             sequenceBusy = true;
             HideBanner();
+            attackResultText.gameObject.SetActive(false);
             hand.ClearSelection();
             healthMeter.HidePreview();
             passBell.SetInteractable(false);
@@ -283,7 +301,7 @@ namespace Game.Presentation.Battle
             {
                 enemyInfo.SetRemainingCount(0);
                 yield return enemyInfo.PunchCount();
-                yield return EnemyAttackSequence(result.EnemyDamage);
+                yield return EnemyAttackSequence(result.EnemyAttackRolls, result.EnemyDamage);
             }
             else
             {
@@ -305,13 +323,14 @@ namespace Game.Presentation.Battle
         {
             sequenceBusy = true;
             HideBanner();
+            attackResultText.gameObject.SetActive(false);
             hand.ClearSelection();
             healthMeter.HidePreview();
             passBell.SetInteractable(false);
 
             var result = run.Pass();
             yield return passBell.PlayRing();
-            yield return EnemyAttackSequence(result.EnemyDamage);
+            yield return EnemyAttackSequence(result.EnemyAttackRolls, result.EnemyDamage);
 
             if (run.Battle.Status != BattleStatus.Ongoing)
             {
@@ -324,17 +343,47 @@ namespace Game.Presentation.Battle
         }
 
         /// <summary>
-        /// 적 공격: 스탠디가 앞으로 튀고 체력이 줄어든다. 상대 주사위 개별 눈은 코어 결과에 없어서(EnemyDamage 합만 있음)
-        /// 상대 주사위 줄은 「?」로 두고 피해 합만 띄운다. 개별 눈 표시는 코어에 굴린 눈 목록이 생기면 붙인다.
+        /// 적 공격(T67 후속): 상대 주사위가 코어가 실제로 굴린 눈(EnemyAttackRolls, 굴린 순서)으로 굴러 멈춘 뒤
+        /// 스탠디가 앞으로 튀고, 최종 피해(EnemyDamage = 눈의 합 × 레버리지, 올림 — 코어 계산)만큼 체력이 줄어든다.
+        /// 화면은 합이나 배율을 따로 계산하지 않는다. 눈은 다음 공격까지 그대로 남는다.
         /// </summary>
-        private IEnumerator EnemyAttackSequence(BigInteger damage)
+        private IEnumerator EnemyAttackSequence(IReadOnlyList<BigInteger> rolls, BigInteger damage)
         {
+            if (rolls != null && rolls.Count > 0)
+            {
+                yield return opponentDice.PlayPlainRolls(rolls);
+                ShowAttackResult(rolls, damage, run.Battle.LeverageTenths);
+            }
             if (enemyStandee != null) yield return enemyStandee.PlayAttack();
             FloatingText.Spawn(this, transform, "-" + BigNumberFormat.ToText(damage), ArtPalette.Blood,
                 healthMeter.FloatAnchor, CameraPose.BattlePitch);
             healthMeter.Show(run.Battle.PlayerHealth);
             yield return Tween.Shake(healthMeter.transform, 0.08f, 0.25f);
             enemyInfo.SetRemainingCount(run.Battle.RemainingEnemyCount);
+        }
+
+        /// <summary>
+        /// 「눈 합 N → 피해 D」. N은 화면에 굴린 눈을 더한 값(레버리지 적용 전, 코어 정의와 같음),
+        /// D는 코어 최종 피해 EnemyDamage(합 × 레버리지, 올림). 레버리지가 1이 아니면 배율과 「올림」을 함께 적어
+        /// 두 숫자가 왜 다른지 보이게 한다. 배율 곱셈·올림은 화면이 하지 않는다.
+        /// </summary>
+        private void ShowAttackResult(IReadOnlyList<BigInteger> rolls, BigInteger damage, int leverageTenths)
+        {
+            var sum = BigInteger.Zero;
+            foreach (var roll in rolls) sum += roll;
+
+            attackResultText.text = leverageTenths == 10
+                ? UiText.Format("battle.enemy.attackResult", "눈 합 {0} → 피해 {1}",
+                    BigNumberFormat.ToText(sum), BigNumberFormat.ToText(damage))
+                : UiText.Format("battle.enemy.attackResultLeverage", "눈 합 {0} × {1} (올림) → 피해 {2}",
+                    BigNumberFormat.ToText(sum), BigNumberFormat.Factor(leverageTenths, 10), BigNumberFormat.ToText(damage));
+            attackResultText.gameObject.SetActive(true);
+            // 명판 폭 = 문구 폭 + 여백, 오른쪽 끝은 고정(상대 주사위 구역을 침범하지 않음).
+            attackResultText.ForceMeshUpdate();
+            var width = Mathf.Max(2.4f, attackResultText.preferredWidth + 0.5f);
+            attackResultBoard.localScale = new Vector3(width, attackResultBoard.localScale.y, attackResultBoard.localScale.z);
+            var position = attackResultText.transform.position;
+            attackResultText.transform.position = new Vector3(attackResultRightX - width * 0.5f, position.y, position.z);
         }
 
         private IEnumerator FinishSequence(BattleStatus status)

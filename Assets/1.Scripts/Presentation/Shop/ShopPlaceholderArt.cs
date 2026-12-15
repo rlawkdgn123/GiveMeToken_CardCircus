@@ -120,11 +120,13 @@ namespace Game.Presentation.Shop
         private static GameObject BuildPriceTag(ArtSlot slot)
         {
             var root = PrimitiveFactory.Empty(slot.transform, "PriceTag");
-            var rim = PrimitiveFactory.Cylinder(root.transform, "Rim", 1f, 0.02f,
+            // 두께 있는 동전: 테두리 0.08, 앞면 원판이 0.015 돌출.
+            var rim = PrimitiveFactory.Cylinder(root.transform, "Rim", 1f, 0.08f,
                 MaterialLibrary.Unlit(ArtPalette.Ink));
             rim.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-            var disc = PrimitiveFactory.Cylinder(root.transform, FillName, 0.88f, 0.02f,
-                MaterialLibrary.Unlit(ArtPalette.Mustard), new Vector3(0f, 0f, -0.012f));
+            // 조명 위치와 무관하게 양끝 칸 가격도 읽히도록 Unlit(두께만 입체).
+            var disc = PrimitiveFactory.Cylinder(root.transform, FillName, 0.88f, 0.08f,
+                MaterialLibrary.Unlit(ArtPalette.Mustard), new Vector3(0f, 0f, -0.015f));
             disc.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
             return root;
         }

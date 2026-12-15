@@ -94,23 +94,27 @@ namespace Game.Presentation.Battle
             if (stackText == null)
             {
                 var anchor = PrimitiveFactory.Empty(transform, "RerollCounter").transform;
-                anchor.position = BattleLayout.OnTable(BattleLayout.RerollStackSpot, 1.55f);
+                anchor.position = BattleLayout.OnTable(BattleLayout.RerollStackSpot, BattleLayout.RerollStackHeight);
                 anchor.rotation = Quaternion.Euler(CameraPose.BattlePitch, 0f, 0f);
                 var counter = ArtResolver.CreateSlot(anchor, ArtSlotKeys.TableRerollStack, artCatalog);
-                counter.transform.localScale = new Vector3(1.35f, 0.9f, 1f);
+                counter.transform.localScale = new Vector3(1.5f, 1f, 1f);
                 PanelModels.AddTableStand(counter);
+                var title = PrimitiveFactory.Text(anchor, "StackName", UiText.Get("battle.reroll.stack", "재굴림"),
+                    1.9f, ArtPalette.BoneDim, new Vector3(0f, 0.25f, -0.02f), true);
+                var width = title.GetPreferredValues(title.text).x;
+                if (width > 1.22f) title.fontSize *= 1.22f / width;
                 var label = PrimitiveFactory.Text(anchor, "Stacks", "", 4f, ArtPalette.Candle,
-                    Vector3.back * 0.02f, true);
+                    new Vector3(0f, -0.115f, -0.02f), true);
                 stackText = label.gameObject.AddComponent<BigNumberText>();
             }
-            stackText.Show(remaining, 8f, ArtPalette.Candle, maxWidth: 1.05f);
+            stackText.Show(remaining, 7f, ArtPalette.Candle, maxWidth: 1.08f);
         }
 
         private IEnumerator Tick()
         {
             var start = stackText.transform.localPosition;
             yield return Tween.Run(0.14f, Ease.OutCubic,
-                t => stackText.transform.localPosition = start + Vector3.up * (0.15f * (1f - t)));
+                t => stackText.transform.localPosition = start + Vector3.up * (0.06f * (1f - t)));
             stackText.transform.localPosition = start;
         }
 

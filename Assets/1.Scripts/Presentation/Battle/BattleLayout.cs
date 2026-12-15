@@ -62,7 +62,9 @@ namespace Game.Presentation.Battle
         public static readonly Vector2 DrawPileSpot = new Vector2(-4.85f, -3.17f);
         public static readonly Vector2 DiscardPileSpot = new Vector2(4.85f, -3.17f);
         public static readonly Vector2 PassObjectSpot = new Vector2(6.03f, -0.8f);
-        public static readonly Vector2 RerollStackSpot = new Vector2(-4.85f, 3.05f);
+        // 체력 왼쪽에 나란히 놓아 간판 위의 결제 미리보기와 증감 숫자를 비워 둔다.
+        public static readonly Vector2 RerollStackSpot = new Vector2(-6.85f, HealthMeterSpot.y);
+        public const float RerollStackHeight = 0.67f;
         public static readonly Vector2 GoalBoardSpot = new Vector2(-6.6f, 2.7f);
 
         /// <summary>손패 부채꼴/주사위 자리 좌표를 계산할 때 쓰는 보조(P2·P3).</summary>
