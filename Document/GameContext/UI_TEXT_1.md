@@ -58,3 +58,32 @@
 | shop.chooseFace | 개조할 면을 고르세요 | Choose a face to modify | — (면 선택 상품 안내) |
 
 네 키 모두 코드 ShopTexts.cs의 이름 그대로다.
+
+## 4. 상점·사망 경고 공통 문구 (코드 기본값 그대로, 영어만 기획)
+
+한국어는 코드(ShopTexts.cs 등 UiText.Get 두 번째 인자) 기본값 그대로다. 영어는 임시이며 담백하게 쓴다(N4).
+
+| 키 | 한국어 | English | 자리표시자 |
+|---|---|---|---|
+| shop.row.dice | 주사위 | Dice | — (상점 줄 이름) |
+| shop.row.card | 카드 | Cards | — (상점 줄 이름) |
+| shop.health | 체력 | Health | — |
+| shop.choose | 선택 | Choose | — (대상 미정 칸) |
+| shop.chooseDie | 개조할 주사위를 고르세요 | Choose a die to modify | — |
+| shop.dieLabel | {0}번 주사위 | Die {0} | {0} 주사위 번호(1부터) |
+| shop.cancelHint | 우클릭·Esc: 취소 | Right-click / Esc: Cancel | — |
+| shop.previewHint | 상품에 마우스를 올려 보세요 | Hover over an item to preview it | — |
+| shop.strong | 강함 | Strong | — (강한 등급 카드 표시) |
+| shop.sold | 품절 | Sold out | — |
+| shop.unavailable | 구매 불가 | Unavailable | — |
+| shop.cannotBuy | 구매할 수 없습니다 | Can't buy this | — |
+| shop.purchased | 구매 완료 | Purchased | — |
+| shop.reroll | 리롤 | Reroll | — (버튼) |
+| shop.rerolled | 리롤 | Rerolled | — (리롤 뒤 알림) |
+| shop.exit | 나가기 | Leave | — |
+| shop.mod.unknown.name | (이름 미정) | (Unnamed) | — |
+| shop.mod.unknown.effect | (효과 미정) | (Effect TBD) | — |
+| warning.fatal.line | 체력이 0 이하가 되어 사망합니다 | Your health drops to 0 or below and you die | — (battle.warning.fatal과 같은 영어) |
+| warning.fatal.confirm | 사망합니다. 계속할까요? | This will be fatal. Continue? | — |
+| warning.fatal.continue | 계속 | Continue | — |
+| warning.fatal.cancel | 취소 | Cancel | — |
