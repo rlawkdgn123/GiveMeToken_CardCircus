@@ -54,14 +54,14 @@ namespace Game.Presentation.Battle
 
                 if (numbered)
                 {
-                    // 번호 명판: 우물 앞(-Z) 테이블 면에 눕힌 숫자. 순서는 고정(기획서 §3).
+                    var platePosition = offset + BattleLayout.NumberPlateOffset;
                     var plate = ModelMesh.Part(transform, "DieNumberPlate", MaterialLibrary.Lit(ArtPalette.Mustard, 0.4f),
                         m => m.Panel(0.18f, 1f));
-                    plate.transform.localPosition = offset + new Vector3(0f, 0.018f, -DieView.Size * 1.1f);
+                    plate.transform.localPosition = platePosition;
                     plate.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-                    plate.transform.localScale = new Vector3(0.5f, 0.36f, 0.015f);
+                    plate.transform.localScale = new Vector3(0.40f, 0.36f, 0.015f);
                     var label = PrimitiveFactory.Text(transform, $"Number{i + 1}", BigNumberFormat.ToText(i + 1), 2.8f, ArtPalette.Ink,
-                        offset + new Vector3(0f, 0.02f, -DieView.Size * 1.1f), true);
+                        platePosition + Vector3.up * 0.003f, true);
                     label.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
                 }
 
@@ -98,6 +98,7 @@ namespace Game.Presentation.Battle
                 anchor.rotation = Quaternion.Euler(CameraPose.BattlePitch, 0f, 0f);
                 var counter = ArtResolver.CreateSlot(anchor, ArtSlotKeys.TableRerollStack, artCatalog);
                 counter.transform.localScale = new Vector3(1.35f, 0.9f, 1f);
+                PanelModels.AddTableStand(counter);
                 var label = PrimitiveFactory.Text(anchor, "Stacks", "", 4f, ArtPalette.Candle,
                     Vector3.back * 0.02f, true);
                 stackText = label.gameObject.AddComponent<BigNumberText>();

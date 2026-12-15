@@ -242,7 +242,8 @@ namespace Game.Presentation.Battle
             if (enemyStandee != null) Destroy(enemyStandee.gameObject);
             if (enemyInfo != null) Destroy(enemyInfo.gameObject);
 
-            var spot = BattleLayout.OnTable(BattleLayout.EnemyStandeeSpot);
+            var spot = BattleLayout.OnTable(enemy.Tier == EnemyTier.Boss
+                ? BattleLayout.BossStandeeSpot : BattleLayout.EnemyStandeeSpot);
             opponentDice.SetOpponentCount(enemy.AttackDiceCount);
             enemyStandee = EnemyStandeeView.Create(transform, catalog, enemy, spot, CameraPose.BattlePitch);
             var infoSpot = BattleLayout.OnTable(BattleLayout.EnemyInfoBoardSpot, 1.6f);

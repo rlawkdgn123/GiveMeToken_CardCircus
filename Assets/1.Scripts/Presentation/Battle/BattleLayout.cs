@@ -39,11 +39,13 @@ namespace Game.Presentation.Battle
 
         // 중앙은 손패 → 내 주사위 → 상대 주사위 → 적, 양옆은 자원과 행동 전용이다.
         public const float DiceSpacing = 1.48f;
-        public const float HandHeight = 1f;
-        public const float HandScale = 0.9f;
+        public const float HandHeight = 1.04f;
+        public const float HandScale = 0.85f;
         public static readonly Zone EnemyZone = new Zone("Enemy", 0f, 3.15f, 13.6f, 2.4f);
-        public static readonly Zone OpponentDiceZone = new Zone("OpponentDice", 0f, 1.17f, 6.05f, 1.25f);
-        public static readonly Zone PlayerDiceZone = new Zone("PlayerDice", 0f, -0.28f, 6.05f, 1.35f);
+        public static readonly Zone OpponentDiceZone = new Zone("OpponentDice", 0f, 1.96f, 6.05f, 1.25f);
+        public static readonly Zone PlayerDiceZone = new Zone("PlayerDice", 0f, 0.30f, 6.4f, 1.35f);
+        // 선택과 호버가 겹쳐도 손패 위로 번호가 남도록 각 홈 왼쪽에 둔다.
+        public static readonly Vector3 NumberPlateOffset = new Vector3(-0.69f, 0.035f, -0.10f);
         public static readonly Zone SubmitZone = new Zone("Submit", 4.18f, 0.1f, 1.86f, 2.4f);
         public static readonly Zone HandZone = new Zone("Hand", 0f, -3.8f, 7.3f, 2.1f);
 
@@ -52,7 +54,9 @@ namespace Game.Presentation.Battle
             OpponentDiceZone, PlayerDiceZone, SubmitZone
         };
 
-        public static readonly Vector2 EnemyStandeeSpot = new Vector2(0f, 2.9f);
+        public static readonly Vector2 EnemyStandeeSpot = new Vector2(0f, 3.2f);
+        // 키가 큰 보스는 호흡 중에도 판 상단이 화면 안에 남도록 앞쪽에 세운다.
+        public static readonly Vector2 BossStandeeSpot = new Vector2(0f, 2.9f);
         public static readonly Vector2 EnemyInfoBoardSpot = new Vector2(4.18f, 3.05f);
         public static readonly Vector2 HealthMeterSpot = new Vector2(-4.85f, -0.78f);
         public static readonly Vector2 DrawPileSpot = new Vector2(-4.85f, -3.17f);

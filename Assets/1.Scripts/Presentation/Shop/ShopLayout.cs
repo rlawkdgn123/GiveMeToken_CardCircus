@@ -74,7 +74,7 @@ namespace Game.Presentation.Shop
         public const float BoardDistance = 9f;
         public const float BoardScale = BoardDistance / BoardReferenceDistance;
         // 캡처 검토: 윗단 개조 이름을 가리지 않게 미리보기 띠를 아래(빈 테이블 앞쪽)로 내렸다. 체력 간판·나가기·레버 명판과 안 겹치는 폭.
-        public static readonly Vector2 PreviewCenter = new Vector2(0f, -3.35f);
+        public static readonly Vector2 PreviewCenter = new Vector2(0.4f, -3.35f);
         public static readonly Vector2 PreviewSize = new Vector2(10.2f, 1.4f);
         public static readonly Vector2 EnlargedCardCenter = new Vector2(-6.9f, 0.4f);
         public const float EnlargedCardWidth = 2.0f;

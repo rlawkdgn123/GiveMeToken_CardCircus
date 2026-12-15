@@ -38,8 +38,9 @@ namespace Game.Presentation.Shop
             public Vector3 BasePosition;
         }
 
-        private const float HoverScale = 0.12f;
-        private const float HoverLift = 0.25f;
+        // 호버: 위로 커지지 않고 카메라 쪽(앞)으로 나와 커 보이게 한다(천막·옆 표지를 덮지 않음).
+        private const float HoverScale = 0.03f;
+        private const float HoverLift = 0.5f;
         private const float TextZ = -0.05f;
 
         private Func<ShopViewModel> capture;
@@ -679,8 +680,8 @@ namespace Game.Presentation.Shop
             {
                 var target = item.AssignedTargetIndex.Value;
                 Label(previewRoot, "Title", $"{name}  →  {ShopStrings.DieLabel(target)}", 0.2f, ArtPalette.Bone,
-                    c + new Vector2(-2.4f, 0.5f), -0.02f);
-                BuildDieStrip(previewRoot, "Strip", vm.Dice[target], c + new Vector2(-2.4f, -0.2f), 0.8f, null, null);
+                    c + new Vector2(-1.6f, 0.5f), -0.02f);
+                BuildDieStrip(previewRoot, "Strip", vm.Dice[target], c + new Vector2(-1.6f, -0.2f), 0.7f, null, null);
                 var info = item.NeedsFaceSelection
                     ? ShopStrings.ChooseFace
                     : item.Options.Count > 0
@@ -1078,7 +1079,7 @@ namespace Game.Presentation.Shop
                 view.Hover = Mathf.MoveTowards(view.Hover, view.Hovered ? 1f : 0f, dt * 8f);
                 var t = Ease.OutCubic(view.Hover);
                 view.Root.localScale = Vector3.one * (Mathf.Max(view.Pop, 0.001f) * (1f + HoverScale * t));
-                view.Root.localPosition = view.BasePosition + new Vector3(view.ShakeX, 0.06f * t, -HoverLift * t);
+                view.Root.localPosition = view.BasePosition + new Vector3(view.ShakeX, 0f, -HoverLift * t);
             }
 
             if (leverArm != null && !pulling)

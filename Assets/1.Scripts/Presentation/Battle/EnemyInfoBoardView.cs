@@ -46,6 +46,7 @@ namespace Game.Presentation.Battle
 
             var board = ArtResolver.CreateSlot(transform, ArtSlotKeys.EnemyInfoBoard, catalog);
             board.transform.localScale = new Vector3(Width, Height, 1f);
+            PanelModels.AddTableStand(board);
 
             var name = EnemyText.Name(enemy);
             nameText = PrimitiveFactory.Text(transform, "Name", name, 2.2f, ArtPalette.Bone,

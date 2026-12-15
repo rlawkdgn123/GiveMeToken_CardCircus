@@ -50,12 +50,9 @@ namespace Game.Presentation.Battle
             plate = PrimitiveFactory.Text(transform, "Plate", UiText.Get("battle.pass", "넘기기"), 2.6f, ArtPalette.Bone,
                 new Vector3(0f, Diameter * 1.15f, 0f), true); // 명판 글자는 벨 위에(앞에 두면 버림 더미와 겹침)
             plate.transform.rotation = Quaternion.Euler(pitch, 0f, 0f);
-            // 명판 바탕(§6.5): 글자 뒤 Soot 판 + Mustard 테두리. 글자보다 살짝 뒤(+Z)에 둔다.
-            var frame = PrimitiveFactory.Quad(plate.transform, "PlateFrame", new Vector2(1.25f, 0.42f),
-                MaterialLibrary.Unlit(ArtPalette.Mustard), new Vector3(0f, 0f, 0.02f));
-            frame.transform.localRotation = Quaternion.identity;
-            PrimitiveFactory.Quad(frame.transform, "PlateBack", new Vector2(0.95f, 0.85f),
-                MaterialLibrary.Unlit(ArtPalette.Soot), new Vector3(0f, 0f, -0.005f));
+            // 명판 바탕(§6.5, UI 패널 3D 규칙): 두께 있는 간판(공통 PanelModels). 앞면 z=0, 몸체 +Z라 글자 뒤에 놓인다.
+            PanelModels.Create(plate.transform, "PlateBoard", new Vector2(1.25f, 0.42f), new Vector3(0f, 0f, 0.01f),
+                ArtPalette.Soot, 0.08f);
 
             var box = gameObject.AddComponent<BoxCollider>();
             box.center = new Vector3(0f, Diameter * 0.35f, 0f);

@@ -7,6 +7,7 @@ namespace Game.Presentation.Art
     {
         public static void RegisterAll()
         {
+            PanelModels.RegisterAll();
             ArtResolver.RegisterPlaceholderIfAbsent(ArtSlotKeys.TablePassObject, Bell);
             ArtResolver.RegisterPlaceholderIfAbsent(ArtSlotKeys.ShopRerollLever, Lever);
             ArtResolver.RegisterPlaceholderIfAbsent(ArtSlotKeys.ShopCanopy, Canopy);
@@ -39,18 +40,13 @@ namespace Game.Presentation.Art
 
         private static GameObject Counter(ArtSlot slot)
         {
-            var root = PrimitiveFactory.Empty(slot.transform, "Counter");
-            var frame = ModelMesh.Part(root.transform, "CounterFrame", Brass, m => m.Panel(0.12f, 0.12f));
-            var window = ModelMesh.Part(frame.transform, "CounterWindow", MaterialLibrary.Unlit(ArtPalette.Ink),
-                m => m.Panel(0.1f, 0f));
-            window.transform.localScale = new Vector3(0.87f, 0.77f, 1f);
-            window.transform.localPosition = Vector3.back * 0.003f;
+            var root = PanelModels.Create(slot.transform, "Counter", Vector2.one, Vector3.zero, ArtPalette.Ink, 0.24f);
             foreach (var side in new[] { -1, 1 })
             {
-                var pin = ModelMesh.Part(root.transform, "CounterPin", MaterialLibrary.Unlit(ArtPalette.Mustard),
-                    m => m.Turn(10, (0, 0), (0.023f, 0), (0.023f, 0.01f), (0, 0.01f)));
+                var pin = ModelMesh.Part(root.transform, "CounterPin", Brass,
+                    m => m.Turn(12, (0, 0), (0.035f, 0), (0.035f, 0.06f), (0.02f, 0.09f), (0, 0.09f)));
                 pin.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-                pin.transform.localPosition = new Vector3(side * 0.46f, 0f, -0.014f);
+                pin.transform.localPosition = new Vector3(side * 0.425f, 0f, -0.075f);
             }
             return root;
         }

@@ -28,6 +28,8 @@ namespace Game.Presentation.Battle
         private Transform submitAnchor;
         private TextMeshPro banner;
         private bool bannerIsHoverWarning;
+        private Transform bannerRoot;
+        private Transform bannerBoard;
 
         public RunProgression Run => run;
         public bool IsSequenceBusy => sequenceBusy;
@@ -49,10 +51,14 @@ namespace Game.Presentation.Battle
             submitAnchor = PrimitiveFactory.Empty(transform, "SubmitAnchor", new Vector3(submit.x, 0.06f, submit.y)).transform;
             submitAnchor.rotation = Quaternion.Euler(90f, 0f, 0f);
 
-            banner = PrimitiveFactory.Text(transform, "Banner", string.Empty, 4f, ArtPalette.Bone, Vector3.zero, true);
-            banner.transform.position = new Vector3(0f, 2.2f, -1.4f);
-            banner.transform.rotation = Quaternion.Euler(CameraPose.BattlePitch, 0f, 0f);
-            banner.gameObject.SetActive(false);
+            // 안내 배너(UI 패널 3D 규칙): 두께 있는 간판 + 앞면 글자. 간판 폭은 문구 길이에 맞춘다(ShowBanner).
+            bannerRoot = PrimitiveFactory.Empty(transform, "Banner").transform;
+            bannerRoot.position = new Vector3(0f, 2.2f, -1.4f);
+            bannerRoot.rotation = Quaternion.Euler(CameraPose.BattlePitch, 0f, 0f);
+            bannerBoard = PanelModels.Create(bannerRoot, "BannerBoard", new Vector2(6f, 0.75f), new Vector3(0f, 0f, 0.01f),
+                ArtPalette.Soot, 0.1f).transform;
+            banner = PrimitiveFactory.Text(bannerRoot, "BannerText", string.Empty, 4f, ArtPalette.Bone, Vector3.zero, true);
+            bannerRoot.gameObject.SetActive(false);
 
             if (showSampleHand)
             {
@@ -364,12 +370,16 @@ namespace Game.Presentation.Battle
             bannerIsHoverWarning = hoverWarning;
             banner.text = text;
             banner.color = color;
-            banner.gameObject.SetActive(true);
+            bannerRoot.gameObject.SetActive(true);
+            // 간판 폭 = 문구 폭 + 좌우 여백(PanelModels 루트 localScale이 크기·두께).
+            banner.ForceMeshUpdate();
+            var width = Mathf.Max(2f, banner.preferredWidth + 0.8f);
+            bannerBoard.localScale = new Vector3(width, bannerBoard.localScale.y, bannerBoard.localScale.z);
         }
 
         private void HideBanner()
         {
-            if (banner != null) banner.gameObject.SetActive(false);
+            if (bannerRoot != null) bannerRoot.gameObject.SetActive(false);
         }
     }
 }

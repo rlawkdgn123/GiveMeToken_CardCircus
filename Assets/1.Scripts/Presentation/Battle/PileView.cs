@@ -33,8 +33,8 @@ namespace Game.Presentation.Battle
             }
             view.countTag = PrimitiveFactory.Empty(go.transform, "CountTag").transform;
             view.countTag.rotation = Quaternion.Euler(pitchDegrees, 0f, 0f);
-            var plate = ModelMesh.Part(view.countTag, "CountPlate", MaterialLibrary.Unlit(ArtPalette.Soot), m => m.Panel(0.16f, 0f));
-            plate.transform.localScale = new Vector3(0.7f, 0.42f, 1f);
+            PanelModels.Create(view.countTag, "CountPlate", new Vector2(0.7f, 0.42f), Vector3.zero,
+                ArtPalette.Soot, 0.055f);
             // 장수 숫자는 슬롯 밖 별도 텍스트. 카메라를 향해 기울여 읽히게 한다.
             view.countText = PrimitiveFactory.Text(view.countTag, "Count", "0", 3f, ArtPalette.Bone, Vector3.back * 0.01f, true);
             view.countText.transform.rotation = Quaternion.Euler(pitchDegrees, 0f, 0f);

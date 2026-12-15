@@ -14,8 +14,6 @@ namespace Game.Presentation.Battle
             ArtResolver.RegisterPlaceholderIfAbsent(ArtSlotKeys.EnemyStandee, BuildStandee);
             ProceduralModels.RegisterAll();
             ArtResolver.RegisterPlaceholderIfAbsent(ArtSlotKeys.EnemyShadow, BuildShadow);
-            ArtResolver.RegisterPlaceholderIfAbsent(ArtSlotKeys.EnemyNameTag, BuildNameTag);
-            ArtResolver.RegisterPlaceholderIfAbsent(ArtSlotKeys.EnemyInfoBoard, BuildInfoBoard);
         }
 
         /// <summary>실루엣: Soot 몸통 + 뼈색 머리 원 + 먹색 눈 + 웃는 입(서커스풍 불길한 인상).</summary>
@@ -63,24 +61,5 @@ namespace Game.Presentation.Battle
             PrimitiveFactory.Cylinder(slot.transform, "Shadow", 1f, 0.005f,
                 MaterialLibrary.Unlit(ArtPalette.WithAlpha(ArtPalette.Void, 0.55f), null, true));
 
-        /// <summary>이름표 바탕: Bone 사각 + Ink 가는 테두리. 슬롯 scale = (너비, 높이, 1). 글자는 슬롯 밖 별도 텍스트.</summary>
-        private static GameObject BuildNameTag(ArtSlot slot)
-        {
-            var root = PrimitiveFactory.Empty(slot.transform, "NameTag");
-            PrimitiveFactory.Quad(root.transform, "Border", Vector2.one, MaterialLibrary.Unlit(ArtPalette.Ink));
-            PrimitiveFactory.Quad(root.transform, "Plate", new Vector2(0.96f, 0.82f), MaterialLibrary.Lit(ArtPalette.Bone, 0.1f),
-                new Vector3(0f, 0f, -0.002f));
-            return root;
-        }
-
-        /// <summary>정보 간판: Rail 사각 + Mustard 테두리. 슬롯 scale = (너비, 높이, 1).</summary>
-        private static GameObject BuildInfoBoard(ArtSlot slot)
-        {
-            var root = PrimitiveFactory.Empty(slot.transform, "InfoBoard");
-            PrimitiveFactory.Quad(root.transform, "Border", Vector2.one, MaterialLibrary.Unlit(ArtPalette.Mustard));
-            PrimitiveFactory.Quad(root.transform, "Plate", new Vector2(0.97f, 0.95f), MaterialLibrary.Lit(ArtPalette.Rail, 0.2f),
-                new Vector3(0f, 0f, -0.002f));
-            return root;
-        }
     }
 }
