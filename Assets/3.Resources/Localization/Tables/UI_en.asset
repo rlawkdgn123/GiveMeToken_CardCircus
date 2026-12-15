@@ -190,6 +190,66 @@ MonoBehaviour:
     m_Localized: You paid {n} health.
     m_Metadata:
       m_Items: []
+  - m_Id: 304911089655808
+    m_Localized: Chapter 1 Easy Foe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210240
+    m_Localized: Chapter 1 Medium Foe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210241
+    m_Localized: Chapter 1 Hard Foe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210242
+    m_Localized: Chapter 1 Elite
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210243
+    m_Localized: Chapter 1 Boss
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210244
+    m_Localized: Chapter 2 Easy Foe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210245
+    m_Localized: Chapter 2 Medium Foe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210246
+    m_Localized: Chapter 2 Hard Foe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210247
+    m_Localized: Chapter 2 Elite
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210248
+    m_Localized: Chapter 2 Boss
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210249
+    m_Localized: Chapter 3 Easy Foe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210250
+    m_Localized: Chapter 3 Medium Foe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210251
+    m_Localized: Chapter 3 Hard Foe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210252
+    m_Localized: Chapter 3 Elite
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210253
+    m_Localized: Chapter 3 Boss
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

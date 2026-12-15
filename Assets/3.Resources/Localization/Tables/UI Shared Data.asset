@@ -187,6 +187,66 @@ MonoBehaviour:
     m_Key: event.result.trade
     m_Metadata:
       m_Items: []
+  - m_Id: 304911089655808
+    m_Key: enemy.chapter-1-easy.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210240
+    m_Key: enemy.chapter-1-medium.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210241
+    m_Key: enemy.chapter-1-hard.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210242
+    m_Key: enemy.chapter-1-elite.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210243
+    m_Key: enemy.chapter-1-boss.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210244
+    m_Key: enemy.chapter-2-easy.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210245
+    m_Key: enemy.chapter-2-medium.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210246
+    m_Key: enemy.chapter-2-hard.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210247
+    m_Key: enemy.chapter-2-elite.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210248
+    m_Key: enemy.chapter-2-boss.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210249
+    m_Key: enemy.chapter-3-easy.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210250
+    m_Key: enemy.chapter-3-medium.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210251
+    m_Key: enemy.chapter-3-hard.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210252
+    m_Key: enemy.chapter-3-elite.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 304911123210253
+    m_Key: enemy.chapter-3-boss.name
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:
