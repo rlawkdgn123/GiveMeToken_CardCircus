@@ -56,6 +56,39 @@ namespace Game.Project.Tests
         }
 
         [Test]
+        public void CurrentEventBattleGoalsTrackTheChosenOptionDuringTheEventBattleOnly()
+        {
+            // 고정 적: 인력 3, 카운트 1, 공격 면 1. 주사위 2. 챕터 한도: 카드 빡빡 1, 피해 느슨 6.
+            var option = new EventOption(EventOptionKind.Battle,
+                new[] { EventGoalKind.CardsTight, EventGoalKind.DamageLoose, EventGoalKind.Overkill }, EventRewardKind.Card);
+            var run = EnterEvent(option, new CardDefinition("reward", 3));
+            Assert.That(run.CurrentEventBattleGoals, Is.Null, "not in the event battle yet");
+            Assert.That(run.TryChooseEventOption(0), Is.True);
+
+            var start = run.CurrentEventBattleGoals;
+            Assert.That(start.Select(goal => goal.Kind),
+                Is.EqualTo(new[] { EventGoalKind.CardsTight, EventGoalKind.DamageLoose, EventGoalKind.Overkill }));
+            Assert.That(start.Select(goal => goal.Limit), Is.EqualTo(new BigInteger?[] { 1, 6, null }));
+            Assert.That(start.Select(goal => goal.Current), Is.EqualTo(new BigInteger?[] { 0, 0, null }));
+            Assert.That(start.All(goal => goal.Status == EventGoalStatus.Pending), Is.True);
+
+            run.PlayCard(0); // 피해 2 → 인력 1, 카운트 0 → 적 공격 1
+            var middle = run.CurrentEventBattleGoals;
+            Assert.That(middle.Select(goal => goal.Current), Is.EqualTo(new BigInteger?[] { 1, 1, null }));
+            Assert.That(middle.All(goal => goal.Status == EventGoalStatus.Pending), Is.True);
+
+            run.PlayCard(0); // 피해 2로 승리(오버킬), 카드 2장 > 빡빡 1
+            var end = run.CurrentEventBattleGoals;
+            Assert.That(run.Battle.Status, Is.EqualTo(BattleStatus.Won));
+            Assert.That(end.Select(goal => goal.Status),
+                Is.EqualTo(new[] { EventGoalStatus.Failed, EventGoalStatus.Met, EventGoalStatus.Met }));
+
+            run.CompleteBattle();
+            Assert.That(run.LastEventGoalMet, Is.False);
+            Assert.That(run.CurrentEventBattleGoals, Is.Null);
+        }
+
+        [Test]
         public void TradeChargesOnlyTheChapterCostAndTheChosenModificationDoesNotOpenShop()
         {
             var trade = new EventOption(EventOptionKind.Trade, Array.Empty<string>(), EventRewardKind.Modification);

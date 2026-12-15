@@ -838,6 +838,54 @@ MonoBehaviour:
     m_Localized: Phase 2
     m_Metadata:
       m_Items: []
+  - m_Id: 382786002214912
+    m_Localized: Remove a Card
+    m_Metadata:
+      m_Items: []
+  - m_Id: 382786069323776
+    m_Localized: Remove one card from your deck.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 382786069323777
+    m_Localized: Your deck has only {0} cards and can't get smaller
+    m_Metadata:
+      m_Items: []
+  - m_Id: 382786069323778
+    m_Localized: Already used in this shop
+    m_Metadata:
+      m_Items: []
+  - m_Id: 382786069323779
+    m_Localized: 'Remove: {0}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 382786069323780
+    m_Localized: Card removed.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 382786069323781
+    m_Localized: Deck ({0})
+    m_Metadata:
+      m_Items: []
+  - m_Id: 382786069323782
+    m_Localized: Draw pile ({0})
+    m_Metadata:
+      m_Items: []
+  - m_Id: 382786069323783
+    m_Localized: Discard pile ({0})
+    m_Metadata:
+      m_Items: []
+  - m_Id: 382786069323784
+    m_Localized: Draw order is hidden
+    m_Metadata:
+      m_Items: []
+  - m_Id: 382786069323785
+    m_Localized: "\xD7{0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 382786069323786
+    m_Localized: Close
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

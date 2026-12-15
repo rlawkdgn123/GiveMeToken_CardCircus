@@ -835,6 +835,54 @@ MonoBehaviour:
     m_Key: battle.boss.phaseMark
     m_Metadata:
       m_Items: []
+  - m_Id: 382786002214912
+    m_Key: shop.remove.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 382786069323776
+    m_Key: shop.remove.effect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 382786069323777
+    m_Key: shop.remove.blocked
+    m_Metadata:
+      m_Items: []
+  - m_Id: 382786069323778
+    m_Key: shop.remove.used
+    m_Metadata:
+      m_Items: []
+  - m_Id: 382786069323779
+    m_Key: shop.remove.confirm
+    m_Metadata:
+      m_Items: []
+  - m_Id: 382786069323780
+    m_Key: shop.removed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 382786069323781
+    m_Key: deck.view.deck
+    m_Metadata:
+      m_Items: []
+  - m_Id: 382786069323782
+    m_Key: deck.view.draw
+    m_Metadata:
+      m_Items: []
+  - m_Id: 382786069323783
+    m_Key: deck.view.discard
+    m_Metadata:
+      m_Items: []
+  - m_Id: 382786069323784
+    m_Key: deck.view.drawHint
+    m_Metadata:
+      m_Items: []
+  - m_Id: 382786069323785
+    m_Key: deck.view.count
+    m_Metadata:
+      m_Items: []
+  - m_Id: 382786069323786
+    m_Key: cardlist.close
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

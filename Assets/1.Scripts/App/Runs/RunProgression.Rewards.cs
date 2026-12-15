@@ -24,6 +24,24 @@ namespace Game.App.Runs
         public IReadOnlyList<InnovationDefinition> InnovationChoices { get; private set; } = Array.Empty<InnovationDefinition>();
         public EventDefinition CurrentEvent { get; private set; }
         public bool? LastEventGoalMet { get; private set; }
+
+        /// <summary>
+        /// 이벤트 전투 중 고른 선택지의 목표 줄(ART_BIBLE 6.8 목표 간판): 종류, 한도(챕터 상수), 현재 값, 상태(미정·달성·실패).
+        /// 상태는 코어 EventRules.EvaluateGoals가 정한다. 이벤트 전투가 아니면 null. 부를 때마다 새로 계산한다.
+        /// </summary>
+        public IReadOnlyList<EventGoalProgress> CurrentEventBattleGoals
+        {
+            get
+            {
+                var battle = Battle;
+                if (eventOption == null || battle == null || Phase != RunPhase.Battle || events == null)
+                    return null;
+
+                return EventRules.EvaluateGoals(eventOption, events.GetChapter(Chapter), battle.CardsSubmitted,
+                    battle.IncomingDamage, battle.DidOverkill, battle.Status == BattleStatus.Won,
+                    battle.Status == BattleStatus.Dead);
+            }
+        }
         public IReadOnlyList<CardDefinition> EventCardChoices { get; private set; } = Array.Empty<CardDefinition>();
         public IReadOnlyList<ShopProduct> EventModificationChoices { get; private set; } = Array.Empty<ShopProduct>();
 
