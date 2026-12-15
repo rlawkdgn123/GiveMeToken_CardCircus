@@ -1,7 +1,7 @@
 {
   "name": "Game.Project.Tests.EditMode",
   "rootNamespace": "Game.Project.Tests",
-  "references": ["Unity.Localization", "Unity.Localization.Editor", "Unity.TextMeshPro", "Game.Presentation", "Game.Core"],
+  "references": ["Unity.Localization", "Unity.Localization.Editor", "Unity.TextMeshPro", "Game.Presentation", "Game.Core", "Game.Data"],
   "includePlatforms": ["Editor"],
   "optionalUnityReferences": ["TestAssemblies"]
 }

@@ -18,6 +18,8 @@ namespace Game.Presentation.Art
                 Board(slot, "Button", ArtPalette.Stripe, 0.12f));
             ArtResolver.RegisterPlaceholderIfAbsent(ArtSlotKeys.UiWarningConfirm, Sign);
             ArtResolver.RegisterPlaceholderIfAbsent(ArtSlotKeys.EnemyPhaseBanner, Sign);
+            ArtResolver.RegisterPlaceholderIfAbsent(ArtSlotKeys.EnemyPhaseMark, slot =>
+                Board(slot, "PhaseMark", ArtPalette.Blood, 0.06f));
             ArtResolver.RegisterPlaceholderIfAbsent(ArtSlotKeys.TableGoalBoard, Sign);
             ArtResolver.RegisterPlaceholderIfAbsent(ArtSlotKeys.ShopRowSign, Sign);
             ArtResolver.RegisterPlaceholderIfAbsent(ArtSlotKeys.ShopExitSign, Sign);

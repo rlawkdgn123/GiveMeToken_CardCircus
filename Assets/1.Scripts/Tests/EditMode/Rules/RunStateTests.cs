@@ -197,8 +197,7 @@ namespace Game.Rules.Tests
 
         private static ShopSettings FixtureShop(int cardPrice, int rerollPrice, int modificationPrice = 2)
         {
-            var card = new CardDefinition("shop-fixture", 3, null, null, null,
-                new CardDamageDefinition(new[] { 1 }, 1, 1));
+            var card = new CardDefinition("shop-fixture", 3, new[] { new CardStep(1, hit: CardHit.Full) });
             var cards = new ShopCardSettings(3, cardPrice, cardPrice, new[] { new ShopCardProduct(card, ShopCardTier.Normal) });
             return new ShopSettings(6, 5, 1, rerollPrice, 0, 0, new[] { new ShopProduct(1, ShopTier.Low) },
                 new[] { modificationPrice, 4, 6, 8, 6 }, new[] { 92, 3, 5 }, new[] { new[] { 60, 30, 10 } }, cards);

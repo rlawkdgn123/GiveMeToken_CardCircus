@@ -22,8 +22,7 @@ namespace Game.Project.Tests
             UiText.SetResolver(key => table.GetEntry(key)?.LocalizedValue);
             try
             {
-                var basic = new CardDefinition("basic", 3, null, null, null,
-                    new CardDamageDefinition(new[] { 1 }, 1, 1));
+                var basic = new CardDefinition("basic", 3, new[] { new CardStep(1, hit: CardHit.Full) });
                 var source = new DefaultCardTextSource();
                 Assert.That(DefaultCardTextSource.GetName(basic), Is.EqualTo(name));
                 Assert.That(source.Describe(basic), Is.EqualTo(normalText));

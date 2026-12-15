@@ -34,7 +34,7 @@ namespace Game.Editor
             var report = new StringBuilder();
             report.AppendLine("# 보스·이벤트 엔진 검증");
             report.AppendLine();
-            report.AppendLine($"각 전투 조건은 상점 경로 {CohortCount}개 × {Trials / CohortCount}전이다. 상점 시드 {CohortSeed}, 전투 시드 {BattleSeed}. 기존 전투 벤치마크의 카드 선택 정책과 모드 A 상점 경로를 사용했다. [규칙과 수치](../GameContext/BOSS_EVENT_1.md) · [기본 실험 조건](COMBAT_BALANCE_REPORT.md)");
+            report.AppendLine($"각 전투 조건은 상점 경로 {CohortCount}개 × {Trials / CohortCount}전이다. 상점 시드 {CohortSeed}, 전투 시드 {BattleSeed}. 기존 전투 벤치마크의 카드 선택 정책과 모드 A 상점 경로를 사용했다. 카드는 N33 누적 방식(1~k번 주사위만 굴림, 타격마다 내림, 적 사망 시 즉시 종료)으로 처리한다. [규칙과 수치](../GameContext/BOSS_EVENT_1.md) · [기본 실험 조건](COMBAT_BALANCE_REPORT.md)");
             report.AppendLine();
             report.AppendLine("## 보스");
             report.AppendLine();

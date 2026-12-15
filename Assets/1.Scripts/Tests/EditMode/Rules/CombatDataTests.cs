@@ -18,7 +18,10 @@ namespace Game.Project.Tests
             Assert.That(balance.Rules.LeverageStepTenths, Is.EqualTo(1));
             Assert.That(balance.Rules.BossFaceBonus, Is.EqualTo(2));
             Assert.That(balance.BaseCard.Cost, Is.EqualTo(3));
-            Assert.That(balance.BaseCard.Effects, Is.Empty);
+            Assert.That(balance.BaseCard.DiceCount, Is.EqualTo(1));
+            Assert.That(balance.BaseCard.Steps[0].Rules, Is.Empty);
+            Assert.That(balance.BaseCard.Steps[0].Hit.Numerator, Is.EqualTo(System.Numerics.BigInteger.One));
+            Assert.That(balance.BaseCard.Steps[0].Hit.Denominator, Is.EqualTo(System.Numerics.BigInteger.One));
             Assert.That(balance.Enemies.All.Count, Is.EqualTo(15));
 
             var elite = balance.Enemies.Get(3, EnemyTier.Elite);

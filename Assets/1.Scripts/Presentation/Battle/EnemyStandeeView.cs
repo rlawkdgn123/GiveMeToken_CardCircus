@@ -24,6 +24,11 @@ namespace Game.Presentation.Battle
         private GameObject shade;
         private bool busy;
         private bool dead;
+        private ArtSlotCatalog catalog;
+        private GameObject outline;
+        private Transform header;
+        private float headerTagWidth;
+        private GameObject phaseMark;
 
         public EnemyDefinition Definition { get; private set; }
         public float Height => height;
@@ -52,6 +57,7 @@ namespace Game.Presentation.Battle
         private void Build(ArtSlotCatalog catalog, EnemyDefinition enemy, float pitch)
         {
             Definition = enemy;
+            this.catalog = catalog;
             height = HeightFor(enemy.Tier);
             var width = height * (enemy.Tier == EnemyTier.Boss ? 0.8f : 0.75f);
             leanDegrees = pitch * 0.5f; // standeeLean 0.5
@@ -67,7 +73,7 @@ namespace Game.Presentation.Battle
             pivot.localRotation = Quaternion.Euler(leanDegrees, 0f, 0f);
 
             var outlineColor = OutlineFor(enemy.Tier);
-            PrimitiveFactory.Quad(pivot, "Outline", new Vector2(width * 1.05f, height * 1.03f),
+            outline = PrimitiveFactory.Quad(pivot, "Outline", new Vector2(width * 1.05f, height * 1.03f),
                 MaterialLibrary.Unlit(outlineColor), new Vector3(0f, height * 0.5f, 0.038f));
 
             var standee = ArtResolver.CreateSlot(pivot, ArtSlotKeys.EnemyStandee, catalog);
@@ -84,10 +90,11 @@ namespace Game.Presentation.Battle
             shade.SetActive(false);
 
             // 이름과 그림을 형제로 두고 보스도 상단 안전 영역 안에 둔다.
-            var header = PrimitiveFactory.Empty(transform, "Header", new Vector3(0f, Mathf.Min(height + 0.24f, 3.02f), 0f)).transform;
+            header = PrimitiveFactory.Empty(transform, "Header", new Vector3(0f, Mathf.Min(height + 0.24f, 3.02f), 0f)).transform;
             header.rotation = Quaternion.Euler(pitch, 0f, 0f);
             var tag = ArtResolver.CreateSlot(header, ArtSlotKeys.EnemyNameTag, catalog);
             tag.transform.localScale = new Vector3(2.6f, 0.4f, 1f);
+            headerTagWidth = tag.transform.localScale.x;
             var label = PrimitiveFactory.Text(header, "Name", EnemyText.Name(enemy), 2.2f, ArtPalette.Ink,
                 Vector3.back * 0.01f, true);
             var widthNeeded = label.GetPreferredValues(label.text).x;
@@ -165,6 +172,63 @@ namespace Game.Presentation.Battle
             flash.SetActive(true);
             yield return Tween.Shake(pivot, 0.12f, 0.25f);
             flash.SetActive(false);
+        }
+
+        /// <summary>보스 단계 전환(§6.10 ③): 공격 반응의 확대형. 더 깊이 앞으로 기울어 커진 채 크게 흔들리고 돌아온다(0.6초).</summary>
+        public IEnumerator PlayPhaseShift() => Busy(PhaseShiftRoutine());
+
+        private IEnumerator PhaseShiftRoutine()
+        {
+            var from = pivot.localRotation;
+            var forward = Quaternion.Euler(leanDegrees - 36f, 0f, 0f);
+            var start = pivot.localPosition;
+            var lunge = new Vector3(0f, 0f, -0.5f);
+            const float grow = 0.08f;
+            yield return Tween.Run(0.15f, Ease.OutCubic, t =>
+            {
+                pivot.localRotation = Quaternion.Slerp(from, forward, t);
+                pivot.localPosition = start + lunge * t;
+                pivot.localScale = Vector3.one * (1f + grow * t);
+            });
+            yield return Tween.Shake(pivot, 0.16f, 0.25f, 5);
+            yield return Tween.Run(0.2f, Ease.InOutCubic, t =>
+            {
+                pivot.localRotation = Quaternion.Slerp(forward, from, t);
+                pivot.localPosition = start + lunge * (1f - t);
+                pivot.localScale = Vector3.one * (1f + grow * (1f - t));
+            });
+            pivot.localRotation = from;
+            pivot.localPosition = start;
+            pivot.localScale = Vector3.one;
+        }
+
+        /// <summary>
+        /// 전환 뒤 표시(§6.10): 외곽선을 Blood로 하고 이름표 오른쪽에 작은 「2단계」 표식을 단다. 전환은 한 번뿐이라 전투 끝까지 둔다.
+        /// 보스의 기본 외곽선도 Blood이므로 테를 넓혀 바뀐 것이 보이게 한다.
+        /// </summary>
+        public void MarkPhase()
+        {
+            if (phaseMark != null) return;
+            outline.GetComponent<Renderer>().sharedMaterial = MaterialLibrary.Unlit(ArtPalette.Blood);
+            outline.transform.localScale = new Vector3(1.04f, 1.03f, 1f);
+
+            const float markWidth = 0.8f;
+            const float markHeight = 0.3f;
+            const float gap = 0.08f;
+            var x = headerTagWidth * 0.5f + gap + markWidth * 0.5f;
+            var slot = ArtResolver.CreateSlot(header, ArtSlotKeys.EnemyPhaseMark, catalog, new Vector3(x, 0f, 0f));
+            slot.transform.localScale = new Vector3(markWidth, markHeight, 1f);
+            phaseMark = slot.gameObject;
+
+            // 글자는 슬롯 밖 형제로 둔다(실제 그림으로 교체돼도 유지).
+            var label = PrimitiveFactory.Text(header, "PhaseMarkText", UiText.Get("battle.boss.phaseMark", "2단계"), 1.6f,
+                ArtPalette.Bone, new Vector3(x, 0f, -0.01f), true);
+            var widthNeeded = label.GetPreferredValues(label.text).x;
+            if (widthNeeded > markWidth * 0.85f) label.fontSize *= markWidth * 0.85f / widthNeeded;
+
+            foreach (var renderer in slot.GetComponentsInChildren<Renderer>())
+                renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            label.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
 
         /// <summary>처치: 뒤로 눕고 어두워진다(사라지지는 않고 그대로 남는다).</summary>

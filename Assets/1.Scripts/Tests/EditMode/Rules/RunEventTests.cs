@@ -110,7 +110,7 @@ namespace Game.Project.Tests
                 $"enemy-{tier}", 1, tier, 3, 1, 1, new[] { 1, 1, 1, 1, 1, 1 }));
             var combat = new CombatData(new CombatRules(startingHealth, 10, 50, 1, 5, 2),
                 new EnemyCatalog(rows, new[] { EnemyTier.Easy }),
-                new CardDefinition("basic", 3), new BattleSetup(4, 4));
+                new CardDefinition("basic", 3, new[] { new CardStep(1, hit: CardHit.Full) }), new BattleSetup(4, 4));
             var rewardCards = new ShopCardSettings(3, 6, 10, new[] { new ShopCardProduct(reward, ShopCardTier.Normal) });
             var shop = new ShopSettings(6, 5, 1, 3, 1, 1, new[] { new ShopProduct(52, ShopTier.Medium) },
                 new[] { 2, 4, 6, 8, 6 }, new[] { 92, 3, 5 }, new[] { new[] { 60, 30, 10 } }, rewardCards);

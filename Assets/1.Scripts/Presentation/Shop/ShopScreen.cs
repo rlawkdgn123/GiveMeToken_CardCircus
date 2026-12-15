@@ -6,6 +6,7 @@ using Game.App.Runs;
 using Game.Core.Combat;
 using Game.Core.Dice;
 using Game.Core.Shop;
+using Game.Data.Simulation;
 using Game.Presentation.Art;
 using Game.Presentation.Common;
 using TMPro;
@@ -78,6 +79,9 @@ namespace Game.Presentation.Shop
         private ShopHotspot leverHotspot;
         private ShopHotspot exitHotspot;
         private ShopHotspot hovered;
+        private CardListPanel deckPanel;
+        private bool deckWasOpen;
+        private IReadOnlyList<ShopCardProduct> tierProducts;
         private readonly List<ItemView> itemViews = new List<ItemView>();
 
         private void Awake()
@@ -284,6 +288,8 @@ namespace Game.Presentation.Shop
 
             BuildLever();
             BuildExit();
+            BuildDeckSign();
+            BuildRemoveSlot();
             BuildHealth();
 
             // 토스트 뒷판(3D 판 2.4x0.5): 메시지가 있을 때만 보인다.
@@ -401,6 +407,68 @@ namespace Game.Presentation.Shop
             exitHotspot = Hit(sign, "ExitHit", new Vector2(1.9f, 0.62f), c);
             exitHotspot.Click = OnExitClicked;
         }
+
+        /// <summary>덱 보기: 테이블 앞 왼쪽에 세운 팻말(기둥 + 기울인 판). 누르면 공용 카드 목록을 보기 전용으로 연다.</summary>
+        private void BuildDeckSign()
+        {
+            var size = ShopLayout.DeckSignSize;
+            var root = Empty(transform, "DeckSign", ShopLayout.DeckSignFoot);
+            PrimitiveFactory.Cube(root, "Post", new Vector3(0.12f, 0.6f, 0.12f),
+                MaterialLibrary.Lit(ArtPalette.Rail, 0.25f), new Vector3(0f, 0.3f, 0f));
+            var sign = Empty(root, "Sign", new Vector3(0f, 0.6f, 0f));
+            sign.localRotation = Quaternion.Euler(ShopLayout.StandLean, 0f, 0f);
+            var c = new Vector2(0f, size.y * 0.5f);
+            var slot = ArtResolver.CreateSlot(sign, ArtSlotKeys.ShopRowSign, catalog, new Vector3(c.x, c.y, 0f));
+            slot.transform.localScale = new Vector3(size.x, size.y, 1f);
+            var text = Label(sign, "DeckText", ShopStrings.DeckView, 0.22f, ArtPalette.Bone, c);
+            FitText(text, new Vector2(size.x * 0.9f, size.y * 0.8f), 1f, 2.2f, false);
+
+            var hotspot = Hit(sign, "DeckHit", size, c);
+            hotspot.Hover = on => text.color = on ? (Color)ArtPalette.Candle : ArtPalette.Bone;
+            hotspot.Click = OnDeckClicked;
+        }
+
+        /// <summary>
+        /// 카드 제거 서비스 칸(고정 1칸): 아랫단 선반 오른쪽 연장 자리, Blood 띠 테두리. 코어·App API가 정해지기 전이라
+        /// 자리와 표시만 두고 입력·가격은 연결하지 않는다(가격은 Core 값을 받을 때까지 줄표).
+        /// </summary>
+        private void BuildRemoveSlot()
+        {
+            var root = Empty(transform, "RemoveSlot", ShopLayout.RemoveSlotFoot);
+            var stand = Empty(root, "Stand");
+            stand.localRotation = Quaternion.Euler(ShopLayout.StandLean, 0f, 0f);
+            var face = Empty(stand, "Face", new Vector3(0f, ShopLayout.CardHeight * 0.5f, 0f));
+            Quad(face, "BloodBorder", new Vector2(ShopLayout.CardWidth + 0.14f, ShopLayout.CardHeight + 0.14f),
+                ArtPalette.Blood, new Vector3(0f, 0f, 0.02f));
+            var card = ArtResolver.CreateSlot(face, ArtSlotKeys.ShopItemCard, catalog);
+            card.transform.localScale = new Vector3(ShopLayout.CardWidth, ShopLayout.CardHeight, 1f);
+            var nameLabel = Label(face, "Name", ShopStrings.RemoveName, 0.24f, ArtPalette.Ink, new Vector2(0f, 0.45f));
+            FitText(nameLabel, new Vector2(1.3f, 0.4f), 1f, 2.4f, false);
+            var effectLabel = Label(face, "Effect", ShopStrings.RemoveEffect, 0.15f, ArtPalette.Ink, new Vector2(0f, -0.2f));
+            FitText(effectLabel, new Vector2(1.3f, 0.7f), 0.7f, 1.5f, true);
+
+            // 가격 원(자리 표시): 값은 API 연결 뒤 Core 값으로.
+            var price = Empty(root, "Price",
+                new Vector3(0f, ShopLayout.PriceDiameter * 0.5f * Mathf.Cos(ShopLayout.PriceTilt * Mathf.Deg2Rad) + 0.02f,
+                    -ShopLayout.PriceFrontOffset));
+            price.localRotation = Quaternion.Euler(ShopLayout.PriceTilt, 0f, 0f);
+            var coin = ArtResolver.CreateSlot(price, ArtSlotKeys.ShopPriceTag, catalog, Vector3.zero);
+            coin.transform.localScale = new Vector3(ShopLayout.PriceDiameter, ShopLayout.PriceDiameter, 1f);
+            Label(price, "Price", "-", 0.3f, ArtPalette.Ink, Vector2.zero, -0.06f);
+        }
+
+        /// <summary>덱 보기: RunProgression 덱을 공용 목록에 넘긴다(묶음·정렬은 패널 도우미). 열린 동안 상점 입력은 잠긴다.</summary>
+        private void OnDeckClicked()
+        {
+            if (mode != Mode.Browse || closed || DeckOpen) return;
+            if (tierProducts == null) tierProducts = SimulationDataLoader.LoadDefault().Settings.Shop.Cards.Products;
+            var entries = CardListPanel.GroupAndSort(vm.Deck.Select(card => new CardListEntry(card)),
+                CardListPanel.TierRankFrom(tierProducts));
+            deckPanel = CardListPanel.Open(transform, cam, catalog, CardListPanel.CenterInFront(cam),
+                ShopLayout.CameraPitch, ShopStrings.DeckTitle(vm.Deck.Count), entries);
+        }
+
+        private bool DeckOpen => deckPanel != null && deckPanel.IsOpen;
 
         /// <summary>체력: 전투와 같은 간판(HealthMeterView)을 상점 전용 자리(ShopLayout.HealthSpot, 좌하단)에 둔다.</summary>
         private void BuildHealth()
@@ -1090,6 +1158,23 @@ namespace Game.Presentation.Shop
             AnimateHover(Time.unscaledDeltaTime);
             if (pointer == null || cam == null || closed) return;
 
+            // 덱 목록이 열린 동안 상점 입력은 잠근다(패널이 자기 입력을 처리).
+            if (DeckOpen)
+            {
+                if (hovered != null)
+                {
+                    hovered.Hover?.Invoke(false);
+                    hovered = null;
+                }
+
+                deckWasOpen = true;
+                return;
+            }
+
+            // 목록을 닫은 클릭이 같은 프레임에 뒤의 상점 사물을 누른 것으로 읽히지 않게 한다.
+            var skipClick = deckWasOpen;
+            deckWasOpen = false;
+
             var current = PickHotspot();
             if (current != hovered)
             {
@@ -1098,6 +1183,7 @@ namespace Game.Presentation.Shop
                 if (hovered != null) hovered.Hover?.Invoke(true);
             }
 
+            if (skipClick) return;
             if (pointer.PrimaryPressedThisFrame && hovered != null) hovered.Click?.Invoke();
             if (pointer.SecondaryPressedThisFrame || pointer.CancelPressedThisFrame) CancelPick();
         }

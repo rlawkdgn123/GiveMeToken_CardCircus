@@ -1,108 +1,55 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.IO;
-using System.Linq;
-using System.Numerics;
-using Game.Core.Combat;
 using Game.Core.Shop;
 using UnityEngine;
 
 namespace Game.Data.Combat
 {
+    /// <summary>상점 카드 카탈로그(CARD_SET_1 3절 형식) 읽기. 카드의 price는 상점 등급 가격과 같아야 한다.</summary>
     internal static class CardCatalogLoader
     {
-        internal static IReadOnlyList<ShopCardProduct> Load(string resourcePath, string baseCardId)
+        internal static IReadOnlyList<ShopCardProduct> Load(string resourcePath, string baseCardId, int normalPrice,
+            int strongPrice)
         {
             var asset = Resources.Load<TextAsset>(resourcePath);
             if (asset == null)
                 throw new InvalidDataException($"Card catalog resource '{resourcePath}' was not found.");
 
-            var document = JsonUtility.FromJson<Catalog>(asset.text);
-            if (document?.cards == null || document.cards.Any(card => card == null))
-                throw new InvalidDataException($"Card catalog '{asset.name}' requires a card list.");
-
-            return Array.AsReadOnly(document.cards.Select(card => ReadCard(card, baseCardId)).ToArray());
-        }
-
-        private static ShopCardProduct ReadCard(Card entry, string baseCardId)
-        {
-            if (entry.rules == null || entry.rules.Any(rule => rule == null) || entry.damage?.dice == null ||
-                string.IsNullOrWhiteSpace(entry.name))
-                throw new InvalidDataException($"Incomplete definition for card '{entry.id}'.");
-
-            ShopCardTier tier = entry.tier switch
+            string context = $"Card catalog '{asset.name}'";
+            var root = CardJsonReader.ParseObject(asset.text, context);
+            var products = new List<ShopCardProduct>();
+            var ids = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var node in CardJsonReader.GetArray(root, "cards", context))
             {
-                "normal" => ShopCardTier.Normal,
-                "strong" => ShopCardTier.Strong,
-                _ => throw new InvalidDataException($"Unknown tier '{entry.tier}' for card '{entry.id}'.")
-            };
-            var damage = ReadDamage(entry);
-            var rules = entry.rules.Select(rule => new CardDiceRule(rule.src, rule.cond, rule.n,
-                ReadTarget(rule.target), rule.op, rule.value));
-            var card = new CardDefinition(entry.id, entry.cost, entry.artKey, effects: null, diceRules: rules,
-                damage: damage, name: entry.name);
-            return new ShopCardProduct(card, tier, string.Equals(card.Id, baseCardId, StringComparison.Ordinal));
-        }
+                var entry = node as IReadOnlyDictionary<string, object>
+                            ?? throw new InvalidDataException($"{context}: every card must be an object.");
+                var card = CardJsonReader.ReadDefinition(entry, context);
+                string cardContext = $"{context} card '{card.Id}'";
+                if (!ids.Add(card.Id))
+                    throw new InvalidDataException($"{cardContext}: duplicate card ID.");
+                if (string.IsNullOrWhiteSpace(CardJsonReader.GetString(entry, "name", cardContext)))
+                    throw new InvalidDataException($"{cardContext}: 'name' is required.");
 
-        private static CardDiceTarget ReadTarget(string value)
-        {
-            if (value == "self")
-                return CardDiceTarget.Self;
-            if (value == "after_all")
-                return CardDiceTarget.AllFollowing;
-            if (int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out int die))
-                return CardDiceTarget.Die(die);
-            throw new InvalidDataException($"Unknown rule target '{value}'.");
-        }
+                string tierText = CardJsonReader.GetString(entry, "tier", cardContext);
+                ShopCardTier tier = tierText switch
+                {
+                    "normal" => ShopCardTier.Normal,
+                    "strong" => ShopCardTier.Strong,
+                    _ => throw new InvalidDataException($"{cardContext}: unknown tier '{tierText}'.")
+                };
+                int price = CardJsonReader.GetInt(entry, "price", cardContext);
+                int tierPrice = tier == ShopCardTier.Normal ? normalPrice : strongPrice;
+                if (price != tierPrice)
+                    throw new InvalidDataException(
+                        $"{cardContext}: price {price} does not match the {tierText} shop price {tierPrice}.");
 
-        private static CardDamageDefinition ReadDamage(Card card)
-        {
-            string[] parts = (card.damage.factor ?? string.Empty).Split('.');
-            if (parts.Length > 2 || parts.Any(string.IsNullOrEmpty) ||
-                !BigInteger.TryParse(string.Concat(parts), NumberStyles.None, CultureInfo.InvariantCulture, out var numerator))
-                throw new InvalidDataException($"Invalid damage factor for card '{card.id}'.");
+                products.Add(new ShopCardProduct(card, tier, string.Equals(card.Id, baseCardId, StringComparison.Ordinal)));
+            }
 
-            var denominator = parts.Length == 1 ? BigInteger.One : BigInteger.Pow(10, parts[1].Length);
-            return new CardDamageDefinition(card.damage.dice, numerator, denominator);
+            if (products.Count == 0)
+                throw new InvalidDataException($"{context}: the card list is empty.");
+            return products.AsReadOnly();
         }
-
-#pragma warning disable CS0649 // JsonUtility populates these fields.
-        [Serializable]
-        private sealed class Catalog
-        {
-            public Card[] cards;
-        }
-
-        [Serializable]
-        private sealed class Card
-        {
-            public string id;
-            public string name;
-            public string tier;
-            public int cost;
-            public string artKey;
-            public Rule[] rules;
-            public Damage damage;
-        }
-
-        [Serializable]
-        private sealed class Rule
-        {
-            public int src;
-            public string cond;
-            public int n;
-            public string target;
-            public string op;
-            public int value;
-        }
-
-        [Serializable]
-        private sealed class Damage
-        {
-            public int[] dice;
-            public string factor;
-        }
-#pragma warning restore CS0649
     }
 }

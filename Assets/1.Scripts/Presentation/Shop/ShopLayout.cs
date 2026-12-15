@@ -50,7 +50,7 @@ namespace Game.Presentation.Shop
         public const float WallThickness = 0.5f;
         public const float WallHeight = 3.9f;
         public const float DiceShelfHalfWidth = 7.8f;
-        public const float CardShelfHalfWidth = 4.8f;
+        public const float CardShelfHalfWidth = 5.0f;
 
         /// <summary>가격 원: 선반 앞 모서리에 눕혀(65도) 붙인다. 발밑에서 앞으로 떨어진 거리.</summary>
         public const float PriceFrontOffset = 0.3f;
@@ -66,6 +66,11 @@ namespace Game.Presentation.Shop
         public static readonly Vector3 DiceRowSignFoot = new Vector3(-7.4f, DiceShelfTop, DiceFootZ);
         public static readonly Vector3 CardRowSignFoot = new Vector3(-4.0f, CardShelfTop, CardFootZ);
         public static readonly Vector2 RowSignSize = new Vector2(0.8f, 0.45f);
+        /// <summary>덱 보기 팻말: 테이블 앞 왼쪽 바닥(기둥 + 기울인 판). 나가기 팻말·미리보기 띠 왼쪽 끝과 겹치지 않는다.</summary>
+        public static readonly Vector3 DeckSignFoot = new Vector3(-4.2f, 0f, -2.4f);
+        public static readonly Vector2 DeckSignSize = new Vector2(1.1f, 0.55f);
+        /// <summary>카드 제거 서비스 칸(고정 1칸): 아랫단 카드 선반을 오른쪽으로 연장한 자리. 리롤 대상이 아니다.</summary>
+        public static readonly Vector3 RemoveSlotFoot = new Vector3(3.9f, CardShelfTop, CardFootZ);
 
         // 화면 평행 보드(카메라 앞 공중) 로컬 좌표.
         // 화면 평행 보드는 테이블 천 아래로 파묻히지 않게 카메라 가까이(거리 9)에 두고, 화면에서 같은 크기로 보이도록

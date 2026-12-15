@@ -102,7 +102,7 @@ namespace Game.Data.Simulation
                 if (row.products != null && row.products.Length != 0)
                     throw new InvalidDataException("Use a card catalog resource or inline products in one card row.");
                 string baseCardId = CombatDataLoader.LoadDefault().BaseCard.Id;
-                var catalog = CardCatalogLoader.Load(row.catalogResource, baseCardId);
+                var catalog = CardCatalogLoader.Load(row.catalogResource, baseCardId, row.normalPrice, row.strongPrice);
                 return new ShopCardSettings(row.slotCount, row.normalPrice, row.strongPrice, catalog,
                     row.normalWeight, row.strongWeight);
             }

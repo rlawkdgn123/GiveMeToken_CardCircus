@@ -44,6 +44,11 @@ namespace Game.Presentation.Shop
         public static string FatalConfirm => UiText.Get("warning.fatal.confirm", "사망합니다. 계속할까요?");
         public static string Continue => UiText.Get("warning.fatal.continue", "계속");
         public static string Cancel => UiText.Get("warning.fatal.cancel", "취소");
+        public static string DeckView => UiText.Get("shop.deck.view", "덱 보기");
+        public static string RemoveName => UiText.Get("shop.remove.name", "카드 제거");
+        public static string RemoveEffect => UiText.Get("shop.remove.effect", "덱에서 카드 한 장을 없앱니다.");
+        public static string DeckTitle(int count) =>
+            UiText.Format("deck.view.deck", "덱 {0}장", BigNumberFormat.ToText(count));
         public static string CurrentFaces => UiText.Get("shop.currentFaces", "현재 면");
         public static string AfterFaces => UiText.Get("shop.preview.afterFaces", "개조 후");
         public static string ExpectedChange => UiText.Get("shop.expectedChange", "합계 변화(기대)");

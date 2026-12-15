@@ -40,12 +40,12 @@ namespace Game.Rules.Tests
         public void ExpectedDamagePolicyAccountsForConditionalModifiersAndAvoidsFatalPaymentWhenPossible()
         {
             var balance = CombatDataLoader.LoadDefault();
-            var conditional = new CardDefinition("conditional", 3, null, null, new[]
+            var conditional = new CardDefinition("conditional", 3, new[]
             {
-                new CardDiceRule(1, "odd", 0, CardDiceTarget.Die(2), "mul", 2)
-            }, new CardDamageDefinition(new[] { 2 }, 1, 1));
-            var fatal = new CardDefinition("fatal", 5, null, null, null,
-                new CardDamageDefinition(new[] { 2 }, 100, 1));
+                new CardStep(1, new[] { new CardDiceRule(1, "odd", 0, CardDiceTarget.Die(2), "mul", 2) }),
+                new CardStep(2, hit: CardHit.Full)
+            });
+            var fatal = new CardDefinition("fatal", 5, new[] { new CardStep(1), new CardStep(2, hit: new CardHit(100, 1)) });
             var snapshot = Snapshot(balance, FlatDice(3, 5, 1, 1), balance.BaseCard, fatal, conditional, balance.BaseCard);
 
             var result = new CombatBenchmark().Measure(balance, Enemy(11, attackFace: 1),

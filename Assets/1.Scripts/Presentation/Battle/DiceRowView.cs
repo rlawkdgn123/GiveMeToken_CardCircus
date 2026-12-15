@@ -128,12 +128,16 @@ namespace Game.Presentation.Battle
         /// <summary>
         /// 카드 한 장을 낼 때의 굴림 연출. rolled는 굴린 눈(재굴림 반영 후), adjusted는 카드 효과 적용 후 값(같으면 변화 표시 없음),
         /// rerolls는 최솟값 재굴림 기록(없으면 null). onRerollStack(스택 전, 스택 후)는 재굴림 스택 표시를 갱신하는 콜백이다.
+        /// 주사위별로 차례대로 진행한다(N33): 굴림(재굴림 포함) → 카드 효과로 값이 바뀌면 그 주사위의 Candle 증감·값 교체·튐
+        /// → afterDie(i)가 있으면 그 연출(예: 그 주사위의 타격 피해 표시)을 끝까지 기다린다.
+        /// rolled 길이만큼(실제 굴린 주사위 1~k)만 다루고 굴리지 않은 주사위는 이전 값 그대로 둔다.
         /// 한 주사위 약 0.22초, 재굴림이 있으면 그 자리에서 약 0.25초 더 걸린다.
         /// </summary>
         public IEnumerator PlayCardRolls(IReadOnlyList<BigInteger> rolled, IReadOnlyList<BigInteger> adjusted,
-            IReadOnlyList<DieReroll> rerolls, Action<int, int> onRerollStack = null, float perDie = 0.22f)
+            IReadOnlyList<DieReroll> rerolls, Action<int, int> onRerollStack = null, float perDie = 0.22f,
+            Func<int, IEnumerator> afterDie = null)
         {
-            for (var i = 0; i < dice.Count; i++)
+            for (var i = 0; i < dice.Count && i < rolled.Count; i++)
             {
                 var rerolled = false;
                 if (rerolls != null)
@@ -150,16 +154,21 @@ namespace Game.Presentation.Battle
                     }
                 }
                 if (!rerolled) yield return dice[i].Roll(rolled[i], faces[i], perDie);
-            }
 
-            // 카드 효과로 값이 바뀐 주사위만 한 번 튀며 새 값으로 바꾼다.
-            for (var i = 0; i < dice.Count && adjusted != null && i < adjusted.Count; i++)
-            {
-                if (adjusted[i] == rolled[i]) continue;
-                FloatingText.Spawn(this, transform, BigNumberFormat.Signed(adjusted[i] - rolled[i]), ArtPalette.Candle,
-                    dice[i].transform.position + Vector3.up * DieView.Size, CameraPose.BattlePitch, 2.8f, 0.55f);
-                dice[i].ShowValue(adjusted[i], faces[i]);
-                yield return dice[i].Pulse();
+                // 카드 효과로 이 주사위 값이 바뀌었으면 한 번 튀며 새 값으로 바꾼다.
+                if (adjusted != null && i < adjusted.Count && adjusted[i] != rolled[i])
+                {
+                    FloatingText.Spawn(this, transform, BigNumberFormat.Signed(adjusted[i] - rolled[i]), ArtPalette.Candle,
+                        dice[i].transform.position + Vector3.up * DieView.Size, CameraPose.BattlePitch, 2.8f, 0.55f);
+                    dice[i].ShowValue(adjusted[i], faces[i]);
+                    yield return dice[i].Pulse();
+                }
+
+                if (afterDie != null)
+                {
+                    var follow = afterDie(i);
+                    if (follow != null) yield return follow;
+                }
             }
         }
 

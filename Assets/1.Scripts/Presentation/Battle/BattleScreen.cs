@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using Game.Core.Combat;
 using BigInteger = System.Numerics.BigInteger;
@@ -22,6 +23,7 @@ namespace Game.Presentation.Battle
 
         private Transform tableRoot;
         private Transform vignette;
+        private Light spotLight;
         private Camera cam;
         private HandView hand;
         private PileView drawPile;
@@ -96,6 +98,49 @@ namespace Game.Presentation.Battle
             slot.name = "Slot[Frame.Vignette]";
             vignette = slot.transform;
             FitVignette();
+        }
+
+        /// <summary>
+        /// 보스 단계 전환 분위기(§6.10 ②): 비네트가 0.3초 동안 한 번 깊어졌다 돌아오고, 스포트라이트는 같은 시간에 Blood 쪽으로 물든다.
+        /// 판단: 전환은 한 번뿐이고 전환 뒤 표식도 전투 끝까지 유지하므로 물든 조명도 전투가 끝날 때까지 되돌리지 않는다.
+        /// </summary>
+        public IEnumerator PlayPhaseMood()
+        {
+            const float duration = 0.3f;
+            const float bloodShare = 0.35f;
+
+            GameObject overlay = null;
+            Renderer overlayRenderer = null;
+            var block = new MaterialPropertyBlock();
+            if (vignette != null)
+            {
+                var texture = ProceduralTextures.Vignette(ArtPalette.WithAlpha(ArtPalette.Void, 0.85f), 128, 0.35f);
+                overlay = PrimitiveFactory.Quad(vignette, "PhaseVignette", Vector2.one,
+                    MaterialLibrary.Unlit(ArtPalette.TextureTint, texture, true), new Vector3(0f, 0f, -0.001f));
+                overlayRenderer = overlay.GetComponent<Renderer>();
+                SetOverlayAlpha(overlayRenderer, block, 0f);
+            }
+
+            Color fromLight = spotLight != null ? spotLight.color : (Color)ArtPalette.TextureTint;
+            var toLight = Color.Lerp(fromLight, ArtPalette.Blood, bloodShare);
+            yield return Tween.Run(duration, Ease.Linear, t =>
+            {
+                if (overlayRenderer != null) SetOverlayAlpha(overlayRenderer, block, Mathf.Sin(t * Mathf.PI));
+                if (spotLight != null) spotLight.color = Color.Lerp(fromLight, toLight, Ease.OutCubic(t));
+            });
+
+            if (spotLight != null) spotLight.color = toLight;
+            if (overlay != null) Destroy(overlay);
+        }
+
+        // 공유 재질을 바꾸지 않고 이 쿼드만 투명도를 조절한다.
+        private static void SetOverlayAlpha(Renderer renderer, MaterialPropertyBlock block, float alpha)
+        {
+            Color tint = ArtPalette.TextureTint;
+            tint.a = alpha;
+            block.SetColor("_BaseColor", tint);
+            block.SetColor("_Color", tint);
+            renderer.SetPropertyBlock(block);
         }
 
         /// <summary>비네트 쿼드가 카메라 시야를 정확히 덮도록 크기를 맞춘다(비율이 바뀌어도 유지).</summary>
@@ -193,7 +238,7 @@ namespace Game.Presentation.Battle
             spot.transform.SetParent(lights.transform, false);
             spot.transform.position = new Vector3(0f, 11f, -3.5f);
             spot.transform.LookAt(new Vector3(0f, 0f, 0.4f));
-            var spotLight = spot.AddComponent<Light>();
+            spotLight = spot.AddComponent<Light>();
             spotLight.type = LightType.Spot;
             spotLight.color = new Color32(0xFF, 0xD9, 0xA8, 0xFF);
             spotLight.intensity = 150f;
@@ -344,9 +389,9 @@ namespace Game.Presentation.Battle
             hand.transform.localScale = Vector3.one * BattleLayout.HandScale;
 
             drawPile = PileView.Create(transform, ArtSlotKeys.TableDeckDraw, catalog,
-                BattleLayout.OnTable(BattleLayout.DrawPileSpot), CameraPose.BattlePitch);
+                BattleLayout.OnTable(BattleLayout.DrawPileSpot), CameraPose.BattlePitch, cam);
             discardPile = PileView.Create(transform, ArtSlotKeys.TableDeckDiscard, catalog,
-                BattleLayout.OnTable(BattleLayout.DiscardPileSpot), CameraPose.BattlePitch);
+                BattleLayout.OnTable(BattleLayout.DiscardPileSpot), CameraPose.BattlePitch, cam);
 
             if (showSampleHand) ShowSampleHand();
         }

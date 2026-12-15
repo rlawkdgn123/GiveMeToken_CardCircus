@@ -33,14 +33,26 @@ namespace Game.Core.Combat
             return new CardDiceTarget(Kind.SingleDie, oneBased);
         }
 
-        internal (int Start, int End) GetRange(int sourceIndex)
+        /// <summary>대상 주사위 범위(0부터, 끝 제외). 카드의 주사위 수 k 밖은 잘라 낸다(대상이 k 밖이면 무시, CARD_SET_1 1절).</summary>
+        internal (int Start, int End) GetRange(int sourceIndex, int diceCount)
         {
-            return kind switch
+            var (start, end) = kind switch
             {
                 Kind.SingleDie => (die - 1, die),
-                Kind.AllFollowing => (sourceIndex + 1, CardEvaluator.DiceCount),
+                Kind.AllFollowing => (sourceIndex + 1, diceCount),
                 _ => (sourceIndex, sourceIndex + 1)
             };
+            return (start, Math.Min(end, diceCount));
+        }
+
+        /// <summary>출처 주사위(1부터)와 카드의 주사위 수 k에서 이 대상이 가리키는 주사위 번호(1부터, k 밖 제외). 표시·검증용.</summary>
+        public IReadOnlyList<int> GetDice(int sourceDie, int diceCount)
+        {
+            var (start, end) = GetRange(sourceDie - 1, diceCount);
+            var dice = new List<int>();
+            for (int index = start; index < end; index++)
+                dice.Add(index + 1);
+            return dice.AsReadOnly();
         }
     }
 
@@ -110,7 +122,7 @@ namespace Game.Core.Combat
         {
             if (sourceDie < 1 || sourceDie > CardEvaluator.DiceCount)
                 throw new ArgumentOutOfRangeException(nameof(sourceDie));
-            if (target.GetRange(sourceDie - 1).Start < sourceDie - 1)
+            if (target.GetRange(sourceDie - 1, CardEvaluator.DiceCount).Start < sourceDie - 1)
                 throw new ArgumentException("A card rule cannot affect a die that has already been resolved.", nameof(target));
             if (operand.Sign < 0)
                 throw new ArgumentOutOfRangeException(nameof(operand));

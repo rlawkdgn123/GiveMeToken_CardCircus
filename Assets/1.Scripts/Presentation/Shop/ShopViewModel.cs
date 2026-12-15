@@ -128,11 +128,14 @@ namespace Game.Presentation.Shop
         public bool RerollWouldBeFatal => RerollFatal.HasValue && RerollFatal.Value.WouldBeFatal;
         /// <summary>상점 단계가 열려 있는지. 사망 등으로 닫히면 false.</summary>
         public bool IsOpen { get; }
+        /// <summary>현재 덱(Core 그대로). 덱 보기 목록이 읽는다.</summary>
+        public IReadOnlyList<CardDefinition> Deck { get; }
 
         public ShopViewModel(IReadOnlyList<ShopItemView> diceItems, IReadOnlyList<ShopItemView> cardItems,
             IReadOnlyList<SixSidedDie> dice, BigInteger health, BigInteger? nextRerollCost,
-            ShopFatalPreview? rerollFatal = null, bool isOpen = true)
+            ShopFatalPreview? rerollFatal = null, bool isOpen = true, IReadOnlyList<CardDefinition> deck = null)
         {
+            Deck = deck ?? Array.Empty<CardDefinition>();
             DiceItems = diceItems;
             CardItems = cardItems;
             Dice = dice;
@@ -153,7 +156,7 @@ namespace Game.Presentation.Shop
             var diceItems = run.ModificationOffers.Select(offer => new ShopItemView(offer, options, fatality)).ToArray();
             var cardItems = run.CardOffers.Select(offer => new ShopItemView(offer, fatality)).ToArray();
             return new ShopViewModel(diceItems, cardItems, run.Dice, run.Health, run.NextRerollCost,
-                fatality?.ForReroll());
+                fatality?.ForReroll(), true, run.Deck);
         }
     }
 }

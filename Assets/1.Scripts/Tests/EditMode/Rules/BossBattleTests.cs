@@ -45,7 +45,7 @@ namespace Game.Rules.Tests
         {
             var balance = CombatDataLoader.LoadDefault();
             var enemy = balance.Enemies.Get(2, EnemyTier.Boss);
-            var random = new ScriptedRandom(Enumerable.Repeat(0, 11).ToArray());
+            var random = new ScriptedRandom(Enumerable.Repeat(0, 5).ToArray());
             var battle = BattleState.Start(balance, enemy, FlatDice(18, 0, 0, 0), random, 10);
 
             var beforeThreshold = battle.PlayCard(0);
@@ -76,7 +76,7 @@ namespace Game.Rules.Tests
             var enemy = balance.Enemies.Get(3, EnemyTier.Boss);
             var dice = FlatDice(0, 0, 0, 0);
             dice[0] = new SixSidedDie(new[] { 20, 30, 60, 61, 62, 63 });
-            var random = new ScriptedRandom(2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+            var random = new ScriptedRandom(2, 0, 0, 0, 0, 0);
             var battle = BattleState.Start(balance, enemy, dice, random, 10);
 
             var first = battle.PlayCard(0);
@@ -101,7 +101,7 @@ namespace Game.Rules.Tests
         {
             var balance = CombatDataLoader.LoadDefault();
             var enemy = balance.Enemies.Get(2, EnemyTier.Boss);
-            var random = new ScriptedRandom(0, 0, 0, 0);
+            var random = new ScriptedRandom(0);
             var battle = BattleState.Start(balance, enemy, FlatDice(73, 0, 0, 0), random, 10);
             var result = battle.PlayCard(0);
 
@@ -116,24 +116,26 @@ namespace Game.Rules.Tests
         }
 
         [Test]
-        public void MinimumPerkRerollsImmediatelyThenCardUsesTheFinalFaceOnce()
+        public void MinimumPerkRerollsImmediatelyThenCardUsesTheFinalFaceOnceAndSkipsUnusedDice()
         {
             var balance = CombatDataLoader.LoadDefault();
             var enemy = balance.Enemies.Get(3, EnemyTier.Easy);
             var dice = Enumerable.Range(1, 4)
                 .Select(min => new SixSidedDie(new[] { min, min, min + 1, min + 2, min + 3, min + 4 })).ToArray();
-            var card = new CardDefinition("reroll-test", 3, null, null, new[]
+            var card = new CardDefinition("reroll-test", 3, new[]
             {
-                new CardDiceRule(1, "odd", 0, CardDiceTarget.Die(2), "mul", 2)
-            }, new CardDamageDefinition(new[] { 2 }, 1, 1));
-            var random = new ScriptedRandom(1, 0, 0, 5, 0, 1);
+                new CardStep(1, new[] { new CardDiceRule(1, "odd", 0, CardDiceTarget.Die(2), "mul", 2) }),
+                new CardStep(2, hit: CardHit.Full)
+            });
+            // 카드는 1·2번만 굴린다. 3·4번은 최솟값이 나올 주사위라도 굴리지 않으므로 난수와 재굴림을 쓰지 않는다.
+            var random = new ScriptedRandom(1, 0, 0, 5);
             var battle = BattleState.Start(balance, enemy, dice, random, 10,
                 deck: Enumerable.Repeat(card, 4), startingRerollStacks: 2);
 
             var result = battle.PlayCard(0);
 
-            Assert.That(result.PlayerRolls, Is.EqualTo(new BigInteger[] { 1, 6, 3, 4 }));
-            Assert.That(result.AdjustedPlayerRolls, Is.EqualTo(new BigInteger[] { 1, 12, 3, 4 }));
+            Assert.That(result.PlayerRolls, Is.EqualTo(new BigInteger[] { 1, 6 }));
+            Assert.That(result.AdjustedPlayerRolls, Is.EqualTo(new BigInteger[] { 1, 12 }));
             Assert.That(result.CardDamage, Is.EqualTo(new BigInteger(12)));
             Assert.That(result.Rerolls.Select(roll => roll.DieNumber), Is.EqualTo(new[] { 1, 2 }));
             Assert.That(result.Rerolls.Select(roll => roll.InitialFace), Is.EqualTo(new BigInteger[] { 1, 2 }));
@@ -149,7 +151,7 @@ namespace Game.Rules.Tests
         {
             var balance = CombatDataLoader.LoadDefault();
             var enemy = new EnemyDefinition("counter-test", 1, EnemyTier.Easy, 10, 1, 1, Enumerable.Repeat(3, 6));
-            var random = new ScriptedRandom(Enumerable.Repeat(0, 10).ToArray());
+            var random = new ScriptedRandom(Enumerable.Repeat(0, 4).ToArray());
             var battle = BattleState.Start(balance, enemy, FlatDice(6, 0, 0, 0), random, 10);
 
             battle.Pass();

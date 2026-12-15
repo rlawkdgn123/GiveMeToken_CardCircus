@@ -1,45 +1,51 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text.RegularExpressions;
+using Game.Core.Combat;
+using Game.Data.Combat;
+using Game.Data.Simulation;
 using NUnit.Framework;
 using UnityEditor.Localization;
-using UnityEngine;
 using UnityEngine.Localization.Tables;
 
 namespace Game.Project.Tests
 {
+    /// <summary>
+    /// 카드 문구(CARD_SET_1 5절)의 숫자가 카드 데이터(3절 JSON을 읽은 단계)와 같은지 대조한다(N33).
+    /// 규칙 절은 단계 순서대로의 규칙과, 「피해:」 뒤는 타격 주사위 번호와 hit.factor와 맞춘다.
+    /// </summary>
     public sealed class CardLocalizationTests
     {
         [TestCase("ko")]
         [TestCase("en")]
-        public void CardEffectsMatchTheImportedCardCatalog(string locale)
+        public void CardEffectsMatchTheCatalogSteps(string locale)
         {
-            var asset = Resources.Load<TextAsset>("CardCircus/CardSet1");
-            Assert.That(asset, Is.Not.Null);
-            var catalog = JsonUtility.FromJson<CardCatalog>(asset.text);
-            Assert.That(catalog?.cards, Is.Not.Empty);
+            var cards = SimulationDataLoader.LoadDefault().Settings.Shop.Cards.Products.Select(product => product.Card)
+                .ToArray();
+            Assert.That(cards, Is.Not.Empty);
             var table = GetTable(locale);
             bool korean = locale == "ko";
 
-            foreach (var card in catalog.cards)
+            foreach (var card in cards)
             {
-                var name = GetEntry(table, "card." + card.id + ".name");
+                var name = GetEntry(table, "card." + card.Id + ".name");
                 if (korean)
-                    Assert.That(name.LocalizedValue, Is.EqualTo(card.name), card.id);
+                    Assert.That(name.LocalizedValue, Is.EqualTo(card.Name), card.Id);
 
-                string key = "card." + card.id + ".text";
+                string key = "card." + card.Id + ".text";
                 string context = locale + "/" + key;
                 var text = GetEntry(table, key).LocalizedValue;
                 string[] parts = text.Split(new[] { korean ? "피해:" : "Damage:" }, StringSplitOptions.None);
                 Assert.That(parts.Length, Is.EqualTo(2), context);
                 string[] clauses = parts[0].Split(new[] { '.' }, StringSplitOptions.RemoveEmptyEntries)
                     .Select(clause => clause.Trim()).Where(clause => clause.Length > 0).ToArray();
-                Assert.That(clauses.Length, Is.EqualTo(card.rules.Length), context);
+                Assert.That(clauses.Length, Is.EqualTo(card.DiceRules.Count), context + " rule count");
                 for (int index = 0; index < clauses.Length; index++)
-                    AssertRule(clauses[index], card.rules[index], korean, context + " rule " + (index + 1));
+                    AssertRule(clauses[index], card.DiceRules[index], card.DiceCount, korean, context + " rule " + (index + 1));
 
-                AssertDamage(parts[1], card.damage, korean, context);
+                AssertHits(parts[1], card, korean, context);
             }
         }
 
@@ -47,66 +53,86 @@ namespace Game.Project.Tests
         [TestCase("en")]
         public void BasicCardUsesOneDieAndOnlyTheBoostedTextHasThePlainBonusPlaceholder(string locale)
         {
+            var basic = CombatDataLoader.LoadDefault().BaseCard;
+            var hitDice = basic.Steps.Where(step => step.Hit != null).Select(step => step.Die).ToArray();
+            Assert.That(basic.DiceCount, Is.EqualTo(1));
+            Assert.That(basic.DiceRules, Is.Empty);
+            Assert.That(basic.Steps.Single().Hit.Numerator, Is.EqualTo(basic.Steps.Single().Hit.Denominator));
+
             var table = GetTable(locale);
             GetEntry(table, "card.basic.name");
             string plain = GetEntry(table, "card.basic.text").LocalizedValue;
             var boosted = GetEntry(table, "card.basic.text.bonus");
 
-            Assert.That(Numbers(plain), Is.EqualTo(new[] { 1 }), locale);
-            Assert.That(Numbers(boosted.LocalizedValue), Is.EqualTo(new[] { 1 }), locale);
+            Assert.That(Numbers(plain), Is.EqualTo(hitDice), locale);
+            Assert.That(Numbers(boosted.LocalizedValue), Is.EqualTo(hitDice), locale);
             Assert.That(plain, Does.Not.Contain("{bonus}"), locale);
             Assert.That(boosted.IsSmart, Is.False, locale);
             Assert.That(boosted.LocalizedValue, Does.Match(@"\+\s*\{bonus\}"), locale);
             Assert.That(Regex.Matches(boosted.LocalizedValue, @"\{bonus\}").Count, Is.EqualTo(1), locale);
         }
 
-        private static void AssertRule(string clause, RuleData rule, bool korean, string context)
+        private static void AssertRule(string clause, CardDiceRule rule, int diceCount, bool korean, string context)
         {
             string odd = korean ? "홀수" : @"\bodd\b";
             string even = korean ? "짝수" : @"\beven\b";
-            Assert.That(rule.cond, Is.EqualTo("odd").Or.EqualTo("even"), context + " condition");
-            Assert.That(Regex.IsMatch(clause, odd), Is.EqualTo(rule.cond == "odd"), context);
-            Assert.That(Regex.IsMatch(clause, even), Is.EqualTo(rule.cond == "even"), context);
+            Assert.That(rule.Condition, Is.EqualTo("odd").Or.EqualTo("even"), context + " condition");
+            Assert.That(Regex.IsMatch(clause, odd), Is.EqualTo(rule.Condition == "odd"), context);
+            Assert.That(Regex.IsMatch(clause, even), Is.EqualTo(rule.Condition == "even"), context);
 
             var modifier = Regex.Match(clause, @"(?<operation>[×+])\s*(?<value>[0-9]+)\s*$");
             Assert.That(modifier.Success, Is.True, context);
-            Assert.That(rule.op, Is.EqualTo("mul").Or.EqualTo("add"), context + " operation");
-            Assert.That(modifier.Groups["operation"].Value, Is.EqualTo(rule.op == "mul" ? "×" : "+"), context);
-            Assert.That(int.Parse(modifier.Groups["value"].Value, CultureInfo.InvariantCulture), Is.EqualTo(rule.value),
-                context + " modifier value");
+            Assert.That(rule.Operation, Is.EqualTo("mul").Or.EqualTo("add"), context + " operation");
+            Assert.That(modifier.Groups["operation"].Value, Is.EqualTo(rule.Operation == "mul" ? "×" : "+"), context);
+            Assert.That(int.Parse(modifier.Groups["value"].Value, CultureInfo.InvariantCulture),
+                Is.EqualTo((int)rule.Operand), context + " modifier value");
 
-            int[] targets = rule.target switch
-            {
-                "self" => new[] { rule.src },
-                "after_all" => Enumerable.Range(rule.src + 1, 4 - rule.src).ToArray(),
-                _ => new[] { int.Parse(rule.target, CultureInfo.InvariantCulture) }
-            };
-            Assert.That(Numbers(clause.Substring(0, modifier.Index)), Is.EqualTo(new[] { rule.src }.Concat(targets)),
-                context + " source and target dice");
+            var expected = new[] { rule.SourceDie }.Concat(rule.Target.GetDice(rule.SourceDie, diceCount));
+            Assert.That(Numbers(clause.Substring(0, modifier.Index)), Is.EqualTo(expected), context + " source and target dice");
         }
 
-        private static void AssertDamage(string text, DamageData damage, bool korean, string context)
+        /// <summary>「피해:」 뒤: 타격 주사위 번호(범위 1~4 / 1 to 4 포함)와 배율(× 소수, 없으면 1), 내림 표기.</summary>
+        private static void AssertHits(string text, CardDefinition card, bool korean, string context)
         {
+            var hits = card.Steps.Where(step => step.Hit != null).ToArray();
+            Assert.That(hits, Is.Not.Empty, context + " hits");
+            var factors = hits.Select(step => (decimal)step.Hit.Numerator / (decimal)step.Hit.Denominator).Distinct().ToArray();
+            Assert.That(factors.Length, Is.EqualTo(1), context + " one shared factor in the text");
+            decimal expectedFactor = factors[0];
+
             string rounding = korean ? "(내림)" : "(rounded down)";
-            decimal expectedFactor = decimal.Parse(damage.factor, CultureInfo.InvariantCulture);
-            Assert.That(text.Contains(rounding), Is.EqualTo(expectedFactor < 1 || decimal.Truncate(expectedFactor) != expectedFactor),
-                context + " rounding");
+            Assert.That(text.Contains(rounding),
+                Is.EqualTo(expectedFactor < 1 || decimal.Truncate(expectedFactor) != expectedFactor), context + " rounding");
 
-            string[] expression = text.Replace(rounding, string.Empty).Trim().TrimEnd('.').Split('×');
-            Assert.That(expression.Length, Is.InRange(1, 2), context + " factor");
-            decimal actualFactor = expression.Length == 1
-                ? 1
-                : decimal.Parse(expression[1], CultureInfo.InvariantCulture);
-            Assert.That(actualFactor, Is.EqualTo(expectedFactor), context + " factor");
+            string body = text.Replace(rounding, string.Empty);
+            var factor = Regex.Match(body, @"×\s*(?<value>[0-9]+(\.[0-9]+)?)");
+            decimal actualFactor = factor.Success
+                ? decimal.Parse(factor.Groups["value"].Value, CultureInfo.InvariantCulture)
+                : 1m;
+            Assert.That(actualFactor, Is.EqualTo(expectedFactor), context + " hit.factor");
+            if (factor.Success)
+                body = body.Remove(factor.Index, factor.Length);
 
-            string dice = expression[0];
-            int[] diceNumbers = Numbers(dice);
-            if (dice.Contains(korean ? "네 주사위" : "all four dice"))
+            Assert.That(DiceNumbers(body, korean), Is.EqualTo(hits.Select(step => step.Die)), context + " hit dice");
+        }
+
+        /// <summary>숫자를 차례로 읽되 「a~b번」(한국어)·「a to b」(영어) 범위는 펼친다.</summary>
+        private static int[] DiceNumbers(string text, bool korean)
+        {
+            var range = new Regex(korean ? @"(?<from>[0-9]+)\s*~\s*(?<to>[0-9]+)" : @"(?<from>[0-9]+)\s+to\s+(?<to>[0-9]+)");
+            var result = new List<int>();
+            int position = 0;
+            foreach (Match match in range.Matches(text))
             {
-                Assert.That(diceNumbers, Is.Empty, context + " dice");
-                diceNumbers = new[] { 1, 2, 3, 4 };
+                result.AddRange(Numbers(text.Substring(position, match.Index - position)));
+                int from = int.Parse(match.Groups["from"].Value, CultureInfo.InvariantCulture);
+                int to = int.Parse(match.Groups["to"].Value, CultureInfo.InvariantCulture);
+                result.AddRange(Enumerable.Range(from, to - from + 1));
+                position = match.Index + match.Length;
             }
-            Assert.That(diceNumbers, Is.EqualTo(damage.dice), context + " damage dice");
+
+            result.AddRange(Numbers(text.Substring(position)));
+            return result.ToArray();
         }
 
         private static int[] Numbers(string text) => Regex.Matches(text, "[0-9]+").Cast<Match>()
@@ -129,40 +155,5 @@ namespace Game.Project.Tests
             Assert.That(entry.LocalizedValue, Is.Not.Null.And.Not.Empty, key);
             return entry;
         }
-
-        // JsonUtility populates these fields from the imported catalog.
-#pragma warning disable CS0649
-        [Serializable]
-        private sealed class CardCatalog
-        {
-            public CardData[] cards;
-        }
-
-        [Serializable]
-        private sealed class CardData
-        {
-            public string id;
-            public string name;
-            public RuleData[] rules;
-            public DamageData damage;
-        }
-
-        [Serializable]
-        private sealed class RuleData
-        {
-            public int src;
-            public string cond;
-            public string target;
-            public string op;
-            public int value;
-        }
-
-        [Serializable]
-        private sealed class DamageData
-        {
-            public int[] dice;
-            public string factor;
-        }
-#pragma warning restore CS0649
     }
 }

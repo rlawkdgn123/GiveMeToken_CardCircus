@@ -24,8 +24,10 @@ namespace Game.Data.Combat
                 throw new ArgumentNullException(nameof(asset));
 
             var data = JsonUtility.FromJson<BalanceData>(asset.text);
-            if (data?.combatRules == null || data.enemies == null || data.generalBattleOrder == null || data.baseCard == null)
+            if (data?.combatRules == null || data.enemies == null || data.generalBattleOrder == null)
                 throw new ArgumentException($"Combat balance asset '{asset.name}' is incomplete.", nameof(asset));
+
+            var baseCard = ReadBaseCard(asset);
 
             var rules = data.combatRules;
             var setup = data.battleSetup;
@@ -34,8 +36,7 @@ namespace Game.Data.Combat
                 new CombatRules(rules.startingHealth, rules.minimumLeverageTenths, rules.maximumLeverageTenths,
                     rules.leverageStepTenths, rules.overkillReward, rules.bossFaceBonus),
                 new EnemyCatalog(data.enemies.Select(ToEnemy), data.generalBattleOrder.Select(ParseTier)),
-                new CardDefinition(data.baseCard.id, data.baseCard.cost, data.baseCard.artKey,
-                    data.baseCard.effects?.Select(ToEffect)),
+                baseCard,
                 setup == null ? null : new BattleSetup(setup.startingDeckCount, setup.openingHandCount),
                 rewards == null ? null : new BossRewardSettings(rewards.rerollStacks, rewards.innovationChoices));
         }
@@ -59,15 +60,15 @@ namespace Game.Data.Combat
             return parsed;
         }
 
-        private static CardEffectDefinition ToEffect(EffectData effect)
+        /// <summary>기본 카드도 상점 카드와 같은 형식(CARD_SET_1 3절: dice 1, 1번 단계 hit factor 1)으로 읽는다.</summary>
+        private static CardDefinition ReadBaseCard(TextAsset asset)
         {
-            return new CardEffectDefinition(effect.conditions?.Select(ToRule) ?? Enumerable.Empty<CardRuleDefinition>(),
-                effect.results?.Select(ToRule) ?? Enumerable.Empty<CardRuleDefinition>());
-        }
-
-        private static CardRuleDefinition ToRule(CardRuleData rule)
-        {
-            return new CardRuleDefinition(rule.type, rule.parametersJson);
+            string context = $"Combat balance '{asset.name}' baseCard";
+            var root = CardJsonReader.ParseObject(asset.text, context);
+            var card = CardJsonReader.ReadDefinition(CardJsonReader.GetObject(root, "baseCard", context), context);
+            if (!card.HasEffect)
+                throw new ArgumentException($"{context}: the base card needs at least one step.", nameof(asset));
+            return card;
         }
 
         // JsonUtility populates these fields from the balance asset.
@@ -78,7 +79,6 @@ namespace Game.Data.Combat
             public RulesData combatRules;
             public string[] generalBattleOrder;
             public EnemyData[] enemies;
-            public CardData baseCard;
             public SetupData battleSetup;
             public BossRewardsData bossRewards;
         }
@@ -130,28 +130,6 @@ namespace Game.Data.Combat
             public int attackDiceCount;
         }
 
-        [Serializable]
-        private sealed class CardData
-        {
-            public string id;
-            public int cost;
-            public string artKey;
-            public EffectData[] effects;
-        }
-
-        [Serializable]
-        private sealed class EffectData
-        {
-            public CardRuleData[] conditions;
-            public CardRuleData[] results;
-        }
-
-        [Serializable]
-        private sealed class CardRuleData
-        {
-            public string type;
-            public string parametersJson;
-        }
 #pragma warning restore CS0649
     }
 }

@@ -91,8 +91,7 @@ namespace Game.Core.Combat
                 throw new ArgumentOutOfRangeException(nameof(handIndex));
 
             var card = hand[handIndex];
-            return new CardPlayPreview(card, PlayerHealth,
-                ReferenceEquals(card.Definition, balance.BaseCard) || card.Definition.Damage != null);
+            return new CardPlayPreview(card, PlayerHealth, card.Definition.HasEffect);
         }
 
         public BattleActionResult PlayCard(int handIndex)
@@ -109,16 +108,24 @@ namespace Game.Core.Combat
                 return new BattleActionResult(preview.Card, Array.Empty<BigInteger>(), 0, Array.Empty<BigInteger>(), 0, 0, Status);
             }
 
+            // N33 누적 방식: 1~k번 주사위를 하나씩 굴려 타격마다 바로 적용하고, 적이 죽으면 남은 주사위는 굴리지 않는다.
+            // 보스 단계 전환은 타격마다 확인하고(T71), 적 카운트는 카드가 끝날 때 한 번 줄인다.
             bool isBaseCard = ReferenceEquals(preview.Card.Definition, balance.BaseCard);
             var rerolls = RemainingRerollStacks > 0 ? new List<DieReroll>() : null;
-            var evaluation = CardEvaluator.Evaluate(preview.Card.Definition, index => RollPlayerDie(index, rerolls), isBaseCard);
-            BigInteger damage = evaluation.Damage + (isBaseCard ? baseCardFaceBonus : BigInteger.Zero);
             BigInteger previousManpower = EnemyManpower;
-            EnemyManpower -= damage;
+            BossPhaseTransition phaseTransition = null;
+            var evaluation = CardEvaluator.Resolve(preview.Card.Definition, index => RollPlayerDie(index, rerolls),
+                isBaseCard ? baseCardFaceBonus : BigInteger.Zero,
+                hitDamage =>
+                {
+                    EnemyManpower -= hitDamage;
+                    phaseTransition ??= CheckBossPhase();
+                    return EnemyManpower > 0;
+                });
+            BigInteger damage = evaluation.Damage;
             hand.RemoveAt(handIndex);
             discardPile.Add(preview.Card);
             DrawOne();
-            var phaseTransition = CheckBossPhase();
             RemainingEnemyCount--;
 
             IReadOnlyList<BigInteger> enemyRolls = Array.Empty<BigInteger>();
@@ -136,7 +143,8 @@ namespace Game.Core.Combat
             }
 
             return new BattleActionResult(preview.Card, evaluation.RawRolls, damage, enemyRolls,
-                enemyDamage, VictoryReward, Status, evaluation.AdjustedRolls, rerolls?.AsReadOnly(), phaseTransition, DidOverkill);
+                enemyDamage, VictoryReward, Status, evaluation.AdjustedRolls, rerolls?.AsReadOnly(), phaseTransition, DidOverkill,
+                evaluation.Hits, evaluation.StoppedEarly);
         }
 
         public BattleActionResult Pass()

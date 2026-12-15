@@ -11,7 +11,6 @@ namespace Game.App.Simulation
     {
         private const int OtherDiceOutcomes = SixSidedDie.FaceCount * SixSidedDie.FaceCount * SixSidedDie.FaceCount;
         private const int Outcomes = SixSidedDie.FaceCount * OtherDiceOutcomes;
-        private static readonly CardDamageDefinition LegacyBaseDamage = new CardDamageDefinition(new[] { 1 }, 1, 1);
         private readonly Dictionary<CardDefinition, BigInteger> scores = new Dictionary<CardDefinition, BigInteger>();
 
         public bool CanDamage { get; }
@@ -30,7 +29,7 @@ namespace Game.App.Simulation
                 if (scores.ContainsKey(card))
                     continue;
 
-                if (card.Damage == null && !isBase)
+                if (!card.HasEffect)
                     throw new ArgumentException($"Benchmark card '{card.Id}' has no implemented damage.", nameof(snapshot));
 
                 BigInteger score = SumDamage(card, snapshot.Dice, outcomes);
@@ -82,28 +81,39 @@ namespace Game.App.Simulation
         private static BigInteger SumDamage(CardDefinition card, IReadOnlyList<SixSidedDie> dice,
             (BigInteger Value, int Count)[][] outcomes)
         {
-            var damage = card.Damage ?? LegacyBaseDamage;
-            if (card.DiceRules.Count == 0 && damage.Numerator == damage.Denominator)
+            // 점수는 네 주사위의 모든 경우(6^4) 위 피해 합이다. 카드는 1~k번만 굴리므로 나머지 주사위의 경우 수를 곱한다.
+            // 적의 남은 인력에 따른 조기 종료는 고려하지 않는다(카드 한 장의 기대 피해 순위용).
+            bool plain = card.DiceRules.Count == 0 &&
+                         card.Steps.All(step => step.Hit == null || step.Hit.Numerator == step.Hit.Denominator);
+            if (plain)
             {
                 BigInteger sum = BigInteger.Zero;
-                foreach (int die in damage.Dice)
-                    sum += dice[die - 1].Total * OtherDiceOutcomes;
+                foreach (var step in card.Steps)
+                {
+                    if (step.Hit != null)
+                        sum += dice[step.Die - 1].Total * OtherDiceOutcomes;
+                }
 
                 return sum;
             }
 
+            int diceCount = card.DiceCount;
+            BigInteger unusedOutcomes = BigInteger.Pow(SixSidedDie.FaceCount, CardEvaluator.DiceCount - diceCount);
+            var rolls = new BigInteger[diceCount];
+            return SumOutcomes(card, outcomes, rolls, 0, BigInteger.One) * unusedOutcomes;
+        }
+
+        private static BigInteger SumOutcomes(CardDefinition card, (BigInteger Value, int Count)[][] outcomes,
+            BigInteger[] rolls, int index, BigInteger weight)
+        {
+            if (index == rolls.Length)
+                return CardEvaluator.Evaluate(card, rolls).Damage * weight;
+
             BigInteger total = BigInteger.Zero;
-            var rolls = new BigInteger[CardEvaluator.DiceCount];
-            foreach (var first in outcomes[0])
-            foreach (var second in outcomes[1])
-            foreach (var third in outcomes[2])
-            foreach (var fourth in outcomes[3])
+            foreach (var outcome in outcomes[index])
             {
-                rolls[0] = first.Value;
-                rolls[1] = second.Value;
-                rolls[2] = third.Value;
-                rolls[3] = fourth.Value;
-                total += CardEvaluator.Evaluate(card, rolls).Damage * (first.Count * second.Count * third.Count * fourth.Count);
+                rolls[index] = outcome.Value;
+                total += SumOutcomes(card, outcomes, rolls, index + 1, weight * outcome.Count);
             }
 
             return total;

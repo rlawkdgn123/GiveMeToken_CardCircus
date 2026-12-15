@@ -12,10 +12,10 @@ namespace Game.Project.Tests
     public sealed class BattleStateTests
     {
         [Test]
-        public void CardPaysThenRollsInFixedOrderThenAppliesBaseDamageAndCountsOnce()
+        public void BaseCardPaysThenRollsOnlyDieOneThenAppliesBoostedHitAndCountsOnce()
         {
             var balance = CombatDataLoader.LoadDefault();
-            var random = new ScriptedRandom(3, 1, 5, 2);
+            var random = new ScriptedRandom(3);
             var dice = new[]
             {
                 new SixSidedDie(Enumerable.Range(10, SixSidedDie.FaceCount)),
@@ -35,7 +35,11 @@ namespace Game.Project.Tests
             Assert.That(battle.Hand.All(card => ReferenceEquals(card.Definition, balance.BaseCard)), Is.True);
             var result = battle.PlayCard(1);
 
-            Assert.That(result.PlayerRolls, Is.EqualTo(new BigInteger[] { 13, 21, 35, 42 }));
+            Assert.That(result.PlayerRolls, Is.EqualTo(new BigInteger[] { 13 }));
+            Assert.That(result.CardDiceCount, Is.EqualTo(1));
+            Assert.That(result.CardHits.Select(hit => (hit.DieNumber, hit.Face, hit.Damage)),
+                Is.EqualTo(new[] { (1, new BigInteger(13), new BigInteger(15)) }));
+            Assert.That(result.CardStoppedEarly, Is.False);
             Assert.That(result.PaidCost, Is.EqualTo(3));
             Assert.That(result.CardDamage, Is.EqualTo(new BigInteger(15)));
             Assert.That(result.EnemyAttackRolls, Is.Empty);
@@ -43,7 +47,7 @@ namespace Game.Project.Tests
             Assert.That(battle.RemainingEnemyCount, Is.EqualTo(2));
             Assert.That(battle.Hand.Select(card => card.InstanceId), Is.EqualTo(new[] { 0, 2, 3, 1 }));
             Assert.That(battle.DiscardPile, Is.Empty);
-            Assert.That(random.CallCount, Is.EqualTo(4));
+            Assert.That(random.CallCount, Is.EqualTo(1));
         }
 
         [Test]
@@ -65,7 +69,7 @@ namespace Game.Project.Tests
             Assert.That(battle.Hand.Select(card => card.InstanceId), Is.EqualTo(new[] { 2, 3, 4, 1 }));
             Assert.That(battle.DrawCount, Is.EqualTo(1));
             Assert.That(battle.DiscardPile, Is.Empty);
-            Assert.That(random.Bounds, Is.EqualTo(new[] { 6, 6, 6, 6, 6, 6, 6, 6, 2 }));
+            Assert.That(random.Bounds, Is.EqualTo(new[] { 6, 6, 2 }));
 
             battle.PlayCard(0);
             Assert.That(battle.Hand.Select(card => card.InstanceId), Is.EqualTo(new[] { 3, 4, 1, 0 }));
@@ -107,7 +111,7 @@ namespace Game.Project.Tests
         [Test]
         public void AtUnitLeverageEnemyDamageEqualsSumOfRecordedRollsForCardAndPass()
         {
-            var random = new ScriptedRandom(0, 1, 2, 3, 5, 0, 2, 3, 4, 2);
+            var random = new ScriptedRandom(0, 5, 0, 2, 3, 4, 2);
             var battle = BattleState.Start(CombatDataLoader.LoadDefault(), Enemy(100, 1, 3), FlatDice(1), random, 10);
             var card = battle.PlayCard(0);
             var pass = battle.Pass();
@@ -120,7 +124,7 @@ namespace Game.Project.Tests
                 Assert.That(result.EnemyDamage, Is.EqualTo(total));
             }
             Assert.That(battle.IncomingDamage, Is.EqualTo(card.EnemyDamage + pass.EnemyDamage));
-            Assert.That(random.Bounds, Is.EqualTo(Enumerable.Repeat(6, 10)));
+            Assert.That(random.Bounds, Is.EqualTo(Enumerable.Repeat(6, 7)));
         }
 
         [Test]
@@ -142,7 +146,7 @@ namespace Game.Project.Tests
         public void PassImmediatelyAttacksAndResetsCountWithNoOtherChanges()
         {
             var balance = CombatDataLoader.LoadDefault();
-            var random = new ScriptedRandom(0, 0, 0, 0, 5, 5);
+            var random = new ScriptedRandom(0, 5, 5);
             var battle = BattleState.Start(balance, Enemy(100, 3, 2), FlatDice(1), random, 11,
                 deck: Enumerable.Repeat(balance.BaseCard, 6));
             battle.PlayCard(0);
@@ -161,14 +165,14 @@ namespace Game.Project.Tests
             Assert.That(battle.Hand, Is.EqualTo(hand));
             Assert.That(battle.DiscardPile, Is.EqualTo(discarded));
             Assert.That(battle.DrawCount, Is.EqualTo(1));
-            Assert.That(random.CallCount, Is.EqualTo(6));
+            Assert.That(random.CallCount, Is.EqualTo(3));
         }
 
         [Test]
         public void CountZeroAfterNonlethalCardMakesEnemyAttackAndCanEndBattle()
         {
             var balance = CombatDataLoader.LoadDefault();
-            var random = new ScriptedRandom(0, 0, 0, 0, 5);
+            var random = new ScriptedRandom(0, 5);
             var battle = BattleState.Start(balance, Enemy(100, 1), FlatDice(1), random, 15, startingHealth: 7);
             var result = battle.PlayCard(0);
 
@@ -184,7 +188,7 @@ namespace Game.Project.Tests
         public void KillingCardDiscardsAndDrawsBeforeVictoryAndPreventsEnemyAction()
         {
             var balance = CombatDataLoader.LoadDefault();
-            var random = new ScriptedRandom(0, 0, 0, 0);
+            var random = new ScriptedRandom(0);
             var battle = BattleState.Start(balance, Enemy(6, 1), FlatDice(7), random, 11,
                 deck: Enumerable.Repeat(balance.BaseCard, 5));
 
@@ -198,7 +202,7 @@ namespace Game.Project.Tests
             Assert.That(battle.Hand.Select(card => card.InstanceId), Is.EqualTo(new[] { 1, 2, 3, 4 }));
             Assert.That(battle.DiscardPile.Select(card => card.InstanceId), Is.EqualTo(new[] { 0 }));
             Assert.That(battle.RemainingEnemyCount, Is.Zero);
-            Assert.That(random.CallCount, Is.EqualTo(4));
+            Assert.That(random.CallCount, Is.EqualTo(1));
             Assert.Throws<InvalidOperationException>(() => battle.PlayCard(0));
         }
 

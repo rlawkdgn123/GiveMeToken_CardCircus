@@ -249,18 +249,15 @@ namespace Game.Presentation.Battle
                 yield break;
             }
 
-            // 2) 주사위 1~4 굴림 + 최솟값 재굴림 + 카드 효과로 바뀐 값
+            // 2) 주사위별(N33): 굴림(+최솟값 재굴림) → 카드 효과로 바뀐 값 → 그 주사위의 타격 피해를 그 자리에서 적에게.
+            //    굴린 주사위 수 = PlayerRolls 길이(적이 죽으면 그 타격에서 멈춘다). 피해 숫자는 코어 CardHits 그대로.
+            var shownHits = new HashSet<int>();
             yield return playerDice.PlayCardRolls(result.PlayerRolls, result.AdjustedPlayerRolls, result.Rerolls,
-                (stacksBefore, stacksAfter) => playerDice.ShowRerollStack(stacksAfter)); // 재굴림마다 코어가 준 남은 스택(DieReroll.StacksAfter)
+                (stacksBefore, stacksAfter) => playerDice.ShowRerollStack(stacksAfter), // 재굴림마다 코어가 준 남은 스택
+                afterDie: dieIndex => ShowCardHits(result.CardHits, hit => hit.DieNumber == dieIndex + 1, shownHits));
+            yield return ShowCardHits(result.CardHits, hit => true, shownHits); // 굴림 자리와 안 맞는 타격이 있으면 끝에 표시
 
-            // 3) 피해
-            if (result.CardDamage.Sign != 0 && enemyStandee != null)
-            {
-                StartCoroutine(enemyStandee.PlayHit());
-                FloatingText.Spawn(this, transform, "-" + BigNumberFormat.ToText(result.CardDamage), ArtPalette.Candle,
-                    enemyStandee.transform.position + new Vector3(0f, enemyStandee.Height * 0.6f, -0.6f), CameraPose.BattlePitch, 6f);
-            }
-
+            // 3) 적 인력: 중간 차감 계산 없이 코어 최종값으로 한 번에 갱신
             enemyInfo.SetManpower(battle.EnemyManpower);
             yield return new WaitForSecondsRealtime(0.45f);
 
@@ -271,12 +268,25 @@ namespace Game.Presentation.Battle
             drawPile.SetCount(battle.DrawCount);
             discardPile.SetCount(battle.DiscardPile.Count);
 
-            // 보스 단계 전환(임시: 안내 간판 한 줄. 눈금·표식 연출은 P9)
-            if (result.PhaseTransition != null)
+            // 보스 단계 전환(ART_BIBLE §6.10): ① 진행 멈춤(이 코루틴이 끝날 때까지 입력 잠금) ② 비네트·스포트라이트 Blood
+            // ③ 스탠디 앞기울기·흔들림 ④ 바뀐 값(코어 PhaseTransition 그대로)을 간판에 넣고 Candle 번쩍 ⑤ 안내 간판 1초
+            // ⑥ 외곽선 Blood·「2단계」 표식은 전투 끝까지 유지하고 재개.
+            // 같은 카드의 앞 타격에서 전환되고 뒤 타격으로 이긴 경우(T71)는 전환 연출을 건너뛰고 바로 승리로 간다(아트 판단).
+            if (result.PhaseTransition != null && result.Status != BattleStatus.Won)
             {
+                var transition = result.PhaseTransition;
+                StartCoroutine(PlayPhaseMood());
+                if (enemyStandee != null) yield return enemyStandee.PlayPhaseShift();
+                ShowOpponentDiceCount(transition.CurrentAttackDiceCount);
+                if (enemyInfo != null)
+                {
+                    enemyInfo.SetRemainingCount(transition.CurrentRemainingCount);
+                    yield return enemyInfo.FlashPhaseValues();
+                }
+
                 ShowBanner(UiText.Get("battle.boss.phase", "보스가 본모습을 드러냅니다"), ArtPalette.Blood);
-                ShowOpponentDiceCount(result.PhaseTransition.CurrentAttackDiceCount);
-                yield return new WaitForSecondsRealtime(0.9f);
+                if (enemyStandee != null) enemyStandee.MarkPhase();
+                yield return new WaitForSecondsRealtime(1f);
                 HideBanner();
             }
 
@@ -384,6 +394,34 @@ namespace Game.Presentation.Battle
             attackResultBoard.localScale = new Vector3(width, attackResultBoard.localScale.y, attackResultBoard.localScale.z);
             var position = attackResultText.transform.position;
             attackResultText.transform.position = new Vector3(attackResultRightX - width * 0.5f, position.y, position.z);
+        }
+
+        /// <summary>
+        /// 카드 타격 표시(N33): match에 맞고 아직 안 보인 타격마다 적 스탠디가 맞고 피해 숫자(코어 CardHitResult.Damage)가 뜬다.
+        /// 0 피해는 흐린 「0」만. 여러 타격이 겹치지 않게 순서마다 조금씩 옆으로 띄운다.
+        /// </summary>
+        private IEnumerator ShowCardHits(IReadOnlyList<CardHitResult> hits, Func<CardHitResult, bool> match, HashSet<int> shown)
+        {
+            if (hits == null || enemyStandee == null) yield break;
+            for (var i = 0; i < hits.Count; i++)
+            {
+                if (shown.Contains(i) || !match(hits[i])) continue;
+                shown.Add(i);
+                var damage = hits[i].Damage;
+                var anchor = enemyStandee.transform.position
+                             + new Vector3(-0.5f + 0.35f * (shown.Count % 4), enemyStandee.Height * 0.6f, -0.6f);
+                if (damage.Sign == 0)
+                {
+                    FloatingText.Spawn(this, transform, BigNumberFormat.ToText(damage), ArtPalette.BoneDim, anchor, CameraPose.BattlePitch, 4f);
+                }
+                else
+                {
+                    StartCoroutine(enemyStandee.PlayHit());
+                    FloatingText.Spawn(this, transform, "-" + BigNumberFormat.ToText(damage), ArtPalette.Candle, anchor, CameraPose.BattlePitch, 6f);
+                }
+
+                yield return new WaitForSecondsRealtime(0.25f);
+            }
         }
 
         private IEnumerator FinishSequence(BattleStatus status)

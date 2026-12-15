@@ -45,8 +45,26 @@ namespace Game.Core.Combat
     {
         public BattleCard Card { get; }
         public int PaidCost => Card?.Definition.Cost ?? 0;
+
+        /// <summary>
+        /// 카드가 실제로 굴린 주사위의 눈(1번부터 순서대로, 재굴림 반영). 길이는 1~k이며 카드 중간에 적이 죽으면
+        /// k보다 짧다(N33). 결제로 사망했거나 패스면 빈 목록이다.
+        /// </summary>
         public IReadOnlyList<BigInteger> PlayerRolls { get; }
+
+        /// <summary>PlayerRolls와 같은 길이. 예약 보정과 규칙을 적용한 뒤의 눈.</summary>
         public IReadOnlyList<BigInteger> AdjustedPlayerRolls { get; }
+
+        /// <summary>낸 카드의 주사위 수 k. 패스면 0.</summary>
+        public int CardDiceCount => Card?.Definition.DiceCount ?? 0;
+
+        /// <summary>적이 죽어 카드의 남은 주사위를 굴리지 않았는지(PlayerRolls.Count &lt; CardDiceCount).</summary>
+        public bool CardStoppedEarly { get; }
+
+        /// <summary>타격 순서대로의 결과(주사위 번호, 보정된 눈, 피해). 준비 주사위는 없다.</summary>
+        public IReadOnlyList<CardHitResult> CardHits { get; }
+
+        /// <summary>CardHits 피해의 합.</summary>
         public BigInteger CardDamage { get; }
         public bool EnemyAttacked => EnemyAttackRolls.Count > 0;
         /// <summary>
@@ -65,11 +83,13 @@ namespace Game.Core.Combat
             BigInteger cardDamage, IReadOnlyList<BigInteger> enemyAttackRolls, BigInteger enemyDamage, BigInteger victoryReward,
             BattleStatus status, IReadOnlyList<BigInteger> adjustedPlayerRolls = null,
             IReadOnlyList<DieReroll> rerolls = null, BossPhaseTransition phaseTransition = null,
-            bool didOverkill = false)
+            bool didOverkill = false, IReadOnlyList<CardHitResult> cardHits = null, bool cardStoppedEarly = false)
         {
             Card = card;
             PlayerRolls = playerRolls;
             AdjustedPlayerRolls = adjustedPlayerRolls ?? playerRolls;
+            CardHits = cardHits ?? Array.Empty<CardHitResult>();
+            CardStoppedEarly = cardStoppedEarly;
             CardDamage = cardDamage;
             EnemyAttackRolls = enemyAttackRolls;
             EnemyDamage = enemyDamage;

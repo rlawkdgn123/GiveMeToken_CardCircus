@@ -10,7 +10,10 @@
   "baseCard": {
     "id": "basic",
     "cost": 3,
-    "effects": []
+    "dice": 1,
+    "steps": [
+      { "die": 1, "rules": [], "hit": { "factor": 1 } }
+    ]
   },
   "battleSetup": {
     "startingDeckCount": 4,
