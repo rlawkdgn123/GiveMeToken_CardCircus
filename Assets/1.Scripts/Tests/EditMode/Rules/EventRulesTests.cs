@@ -34,7 +34,7 @@ namespace Game.Project.Tests
 
         [TestCase(1, 6, 4, 4, 2, 10, 20, 12)]
         [TestCase(2, 5, 3, 7, 0, 16, 32, 20)]
-        [TestCase(3, 5, 3, 10, 0, 24, 48, 30)]
+        [TestCase(3, 5, 3, 9, 0, 24, 48, 30)]
         public void ChapterThresholdsAndRewardsLoadWithoutScaling(int chapterIndex, int looseCards,
             int tightCards, int looseDamage, int tightDamage, int smallHealth, int largeHealth, int tradeCost)
         {
@@ -67,6 +67,9 @@ namespace Game.Project.Tests
             Assert.That(EventRules.MeetsGoals(damageOption, chapter, 6, 0, false), Is.False);
             Assert.That(EventRules.MeetsGoals(looseDamage, chapter, 4, 7, false), Is.True);
             Assert.That(EventRules.MeetsGoals(looseDamage, chapter, 4, 8, false), Is.False);
+            var chapterThree = catalog.GetChapter(3);
+            Assert.That(EventRules.MeetsGoals(looseDamage, chapterThree, 4, 9, false), Is.True);
+            Assert.That(EventRules.MeetsGoals(looseDamage, chapterThree, 4, 10, false), Is.False);
         }
 
         [Test]
