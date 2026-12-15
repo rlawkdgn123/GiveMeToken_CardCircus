@@ -1,6 +1,6 @@
 # 전투 UI 문구 (한국어·영어, 임시)
 
-키와 한국어 기본값은 코드의 값이다. 영어는 임시이며 담백하게 쓴다(N4). `{0}`, `{1}` 자리표시자는 그대로 둔다. 다른 표에 이미 있는 문구(카드 이름·효과, 적 이름, 이벤트, 상점 개조)는 여기 넣지 않는다. 결정 로그 T68(17개 키).
+키와 한국어 기본값은 코드의 값이다. 영어는 임시이며 담백하게 쓴다(N4). `{0}`, `{1}` 자리표시자는 그대로 둔다. 다른 표에 이미 있는 문구(카드 이름·효과, 적 이름, 이벤트, 상점 개조)는 여기 넣지 않는다. 결정 로그 T68(18개 키).
 
 | 키 | 한국어 | English | 자리표시자 |
 |---|---|---|---|
@@ -15,6 +15,7 @@
 | battle.card.damageFactor | 피해: {0}번 주사위 눈의 합 ×{1} (내림) | Damage: sum of die {0} faces ×{1} (rounded down) | {0} 주사위 번호 목록, {1} 소수 배율(T61) |
 | battle.card.unsupported | 아직 효과가 구현되지 않은 카드입니다 | This card's effect is not implemented yet | — |
 | battle.boss.phase | 보스가 본모습을 드러냅니다 | The boss reveals its true form | — |
+| battle.reroll.stack | 재굴림 | Reroll | — (재굴림 보상 계수기 이름 글자) |
 | battle.overkill | 오버킬 | Overkill | — |
 | battle.warning.fatal | 체력이 0 이하가 되어 사망합니다 | Your health drops to 0 or below and you die | — |
 | battle.warning.confirmAgain | 사망합니다. 같은 카드를 한 번 더 누르면 계속합니다 | This will be fatal. Press the same card again to continue | — |
