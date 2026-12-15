@@ -815,6 +815,10 @@ MonoBehaviour:
     m_Key: battle.enemy.unnamed
     m_Metadata:
       m_Items: []
+  - m_Id: 304911123210396
+    m_Key: battle.warning.fatal
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

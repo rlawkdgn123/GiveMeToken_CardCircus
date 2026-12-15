@@ -818,6 +818,10 @@ MonoBehaviour:
     m_Localized: "(Unnamed)"
     m_Metadata:
       m_Items: []
+  - m_Id: 304911123210396
+    m_Localized: "Your health drops to 0 or below and you die"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []
