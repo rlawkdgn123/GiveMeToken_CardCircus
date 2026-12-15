@@ -525,6 +525,14 @@ namespace Game.Presentation.Battle
 
             var width = Mathf.Clamp(banner.preferredWidth + 0.8f, 2f, 6f);
             bannerBoard.localScale = new Vector3(width, bannerBoard.localScale.y, bannerBoard.localScale.z);
+
+            // 정예·보스 스탠디는 키가 커서 이름표(·2단계 표식)가 맨 위 띠까지 올라온다. 그때는 배너를 이름표 왼쪽에
+            // 오른쪽 끝을 맞춰 둔다(720p 오른쪽 끝 약 x 540, 이름표 왼쪽 약 550). 일반 적은 가운데 그대로.
+            var tall = enemyStandee != null && enemyStandee.Definition != null &&
+                       (enemyStandee.Definition.Tier == EnemyTier.Elite || enemyStandee.Definition.Tier == EnemyTier.Boss);
+            var x = tall ? -1.15f - width * 0.5f : 0f;
+            var position = bannerRoot.position;
+            bannerRoot.position = new Vector3(x, position.y, position.z);
         }
 
         private void HideBanner()

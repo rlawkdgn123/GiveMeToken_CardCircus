@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using Game.Core.Combat;
 using Game.Presentation.Art;
 using Game.Presentation.Common;
@@ -210,7 +210,7 @@ namespace Game.Presentation.Battle
         {
             if (phaseMark != null) return;
             outline.GetComponent<Renderer>().sharedMaterial = MaterialLibrary.Unlit(ArtPalette.Blood);
-            outline.transform.localScale = new Vector3(1.04f, 1.03f, 1f);
+            outline.transform.localScale = Vector3.Scale(outline.transform.localScale, new Vector3(1.04f, 1.03f, 1f));
 
             const float markWidth = 0.8f;
             const float markHeight = 0.3f;

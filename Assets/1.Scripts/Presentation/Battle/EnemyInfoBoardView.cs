@@ -31,6 +31,7 @@ namespace Game.Presentation.Battle
         private TextMeshPro countText;
         private TextMeshPro attackText;
         private Transform manpowerFill;
+        private Vector3 manpowerFillInitialScale;
         private int shownAttackCount = -1;
         private bool attackChanged;
 
@@ -94,6 +95,7 @@ namespace Game.Presentation.Battle
             PrimitiveFactory.Quad(bar, "Track", new Vector2(BarWidth, BarHeight), MaterialLibrary.Unlit(ArtPalette.Void));
             manpowerFill = PrimitiveFactory.Quad(bar, "Fill", new Vector2(1f, BarHeight * 0.7f),
                 MaterialLibrary.Unlit(ArtPalette.CandleDeep), new Vector3(0f, 0f, -0.002f)).transform;
+            manpowerFillInitialScale = manpowerFill.localScale;
             var tickX = -BarWidth * 0.5f + BarWidth * Mathf.Clamp01(thresholdPercent / 100f);
             PrimitiveFactory.Quad(bar, "Threshold", new Vector2(0.035f, BarHeight * 2.4f),
                 MaterialLibrary.Unlit(ArtPalette.Mustard), new Vector3(tickX, 0f, -0.004f));
@@ -110,7 +112,9 @@ namespace Game.Presentation.Battle
             var max = Definition.Manpower;
             var fraction = value <= 0 || max <= 0 ? 0f : value >= max ? 1f : (float)((double)value / max);
             manpowerFill.gameObject.SetActive(fraction > 0f);
-            manpowerFill.localScale = new Vector3(BarWidth * fraction, 1f, 1f);
+            var fillScale = manpowerFillInitialScale;
+            fillScale.x = BarWidth * fraction;
+            manpowerFill.localScale = fillScale;
             manpowerFill.localPosition = new Vector3(-BarWidth * 0.5f * (1f - fraction), 0f, -0.002f);
         }
 
