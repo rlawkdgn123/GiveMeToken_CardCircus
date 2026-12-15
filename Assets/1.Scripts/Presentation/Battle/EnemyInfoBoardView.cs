@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Text;
 using Game.Core.Combat;
 using Game.Presentation.Art;
@@ -11,7 +11,7 @@ namespace Game.Presentation.Battle
 {
     /// <summary>
     /// 적 정보 간판(ART_BIBLE §6.4.1): 어두운 목재 간판에 이름 / 인력 숫자 / 행동까지 남은 카드 수 / 공격 정보.
-    /// 숫자는 호출하는 쪽이 전투 상태(EnemyManpower, RemainingEnemyCount)와 적 정의에서 받아 넘긴다(보이는 숫자 = 실제 값).
+    /// 숫자는 호출하는 쪽이 전투 상태(EnemyManpower, RemainingEnemyCount)와 적 정의에서 받아 넘긴다(인력은 T84 표시 규칙 적용).
     /// 보스 단계 전환 규칙이 있는 적만 인력 보조 막대와 전환 눈금을 얹는다(§6.10).
     /// </summary>
     public sealed class EnemyInfoBoardView : MonoBehaviour
@@ -27,6 +27,7 @@ namespace Game.Presentation.Battle
 
         private TextMeshPro nameText;
         private BigNumberText manpowerText;
+        private TextMeshPro overkillText;
         private TextMeshPro countText;
         private TextMeshPro attackText;
         private Transform manpowerFill;
@@ -64,6 +65,11 @@ namespace Game.Presentation.Battle
                 new Vector3(0f, Height * 0.07f, -0.02f), true);
             manpowerText = manpower.gameObject.AddComponent<BigNumberText>();
 
+            overkillText = PrimitiveFactory.Text(transform, "Overkill", UiText.Get("battle.overkill", "오버킬"),
+                2.2f, ArtPalette.Candle, new Vector3(0.86f, Height * 0.07f, -0.02f), true);
+            FitLine(overkillText, 2.2f, 1.05f);
+            overkillText.gameObject.SetActive(false);
+
             countText = PrimitiveFactory.Text(transform, "Count", string.Empty, 1.7f, ArtPalette.Bone,
                 new Vector3(0f, -Height * 0.22f, -0.02f), false);
 
@@ -93,10 +99,11 @@ namespace Game.Presentation.Battle
                 MaterialLibrary.Unlit(ArtPalette.Mustard), new Vector3(tickX, 0f, -0.004f));
         }
 
-        /// <summary>적 인력(체력). 값은 실제 숫자 그대로. 전환 규칙이 있으면 보조 막대도 갱신한다.</summary>
+        /// <summary>적 인력(체력). T84에 따라 0 이하는 0으로 표시한다. 전환 규칙이 있으면 보조 막대도 갱신한다.</summary>
         public void SetManpower(BigInteger value)
         {
-            manpowerText.Show(value, Height * 10f * 0.33f, ArtPalette.Candle, maxWidth: TextWidth);
+            if (value > 0) overkillText.gameObject.SetActive(false);
+            manpowerText.Show(BigInteger.Max(BigInteger.Zero, value), Height * 10f * 0.33f, ArtPalette.Candle, maxWidth: TextWidth);
             if (manpowerFill == null) return;
 
             // 채움 = 현재 인력 / 정의 인력(왼쪽 고정). 0 이하는 비우고 시작값 이상은 가득 채운다.
@@ -105,6 +112,12 @@ namespace Game.Presentation.Battle
             manpowerFill.gameObject.SetActive(fraction > 0f);
             manpowerFill.localScale = new Vector3(BarWidth * fraction, 1f, 1f);
             manpowerFill.localPosition = new Vector3(-BarWidth * 0.5f * (1f - fraction), 0f, -0.002f);
+        }
+
+        /// <summary>T84 오버킬 승리 때 인력 0 오른쪽에 표식만 보인다.</summary>
+        public void ShowOverkill()
+        {
+            overkillText.gameObject.SetActive(true);
         }
 
         /// <summary>행동까지 남은 카드 수(카드를 낼 때마다 줄어든다).</summary>

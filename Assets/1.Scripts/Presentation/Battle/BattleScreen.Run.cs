@@ -305,13 +305,19 @@ namespace Game.Presentation.Battle
                 if (enemyStandee != null) yield return enemyStandee.PlayKnockOut();
                 if (result.DidOverkill)
                 {
+                    if (enemyInfo != null) enemyInfo.ShowOverkill(); // T84: 인력은 0으로, 옆에 오버킬 표식(넘친 양 숫자 없음)
                     ShowBanner(UiText.Get("battle.overkill", "오버킬"), ArtPalette.Candle);
                     yield return new WaitForSecondsRealtime(0.6f);
                 }
 
-                FloatingText.Spawn(this, transform, BigNumberFormat.Signed(result.VictoryReward), ArtPalette.Candle,
-                    healthMeter.FloatAnchor, CameraPose.BattlePitch);
-                healthMeter.Show(battle.PlayerHealth);
+                // 이벤트 전투는 끝나면 체력이 전투 전으로 복원되고(BOSS_EVENT_1 §5) 승리 보상이 체력에 남지 않는다.
+                // 전투 보상 「+n」을 띄우면 실제와 다른 숫자가 되므로 이벤트 전투에서는 띄우지 않는다(복원 값 표시는 API 대기).
+                if (run.CurrentEventBattleGoals == null)
+                {
+                    FloatingText.Spawn(this, transform, BigNumberFormat.Signed(result.VictoryReward), ArtPalette.Candle,
+                        healthMeter.FloatAnchor, CameraPose.BattlePitch);
+                    healthMeter.Show(battle.PlayerHealth);
+                }
                 yield return FinishSequence(result.Status);
                 yield break;
             }
