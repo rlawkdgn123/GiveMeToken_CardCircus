@@ -84,7 +84,7 @@ namespace Game.App.Runs
             {
                 healthBeforeEventBattle = Health;
                 pendingEnemy = combat.Enemies.Get(Chapter, EnemyTier.Medium);
-                StartPendingBattle(events.LeverageTenths);
+                StartPendingBattle(events.LeverageTenths, eventBattle: true);
                 eventOption = option;
                 return true;
             }

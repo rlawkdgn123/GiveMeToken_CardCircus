@@ -172,9 +172,11 @@ namespace Game.App.Runs
             StartPendingBattle(leverageTenths);
         }
 
-        private void StartPendingBattle(int leverageTenths)
+        /// <param name="eventBattle">이벤트 전투면 일반 승리 보상이 없다(T83).</param>
+        private void StartPendingBattle(int leverageTenths, bool eventBattle = false)
         {
-            run.StartBattle(pendingEnemy, battleRandom, leverageTenths, BaseCardFaceBonus, rerollStacks);
+            run.StartBattle(pendingEnemy, battleRandom, leverageTenths, BaseCardFaceBonus, rerollStacks,
+                grantsVictoryReward: !eventBattle);
             Phase = RunPhase.Battle;
         }
 

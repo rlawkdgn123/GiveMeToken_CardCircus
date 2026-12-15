@@ -70,10 +70,13 @@ namespace Game.Project.Tests
             var before = run.Health;
 
             Assert.That(run.TryChooseEventOption(0), Is.True);
+            Assert.That(run.Battle.GrantsVictoryReward, Is.False);
             run.PlayCard(0);
+            var healthBeforeWin = run.Battle.PlayerHealth;
             var win = run.PlayCard(0);
             Assert.That(win.Status, Is.EqualTo(BattleStatus.Won));
-            Assert.That(win.VictoryReward, Is.GreaterThan(BigInteger.Zero), "the battle itself still computes a victory reward");
+            Assert.That(win.VictoryReward, Is.EqualTo(BigInteger.Zero), "event battles have no normal victory reward");
+            Assert.That(run.Battle.PlayerHealth, Is.EqualTo(healthBeforeWin - 3), "only the card cost, no reward added in battle");
             run.CompleteBattle();
 
             Assert.That(run.LastEventGoalMet, Is.EqualTo(meetGoal));

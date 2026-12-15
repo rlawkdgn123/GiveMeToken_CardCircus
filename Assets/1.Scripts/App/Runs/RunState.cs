@@ -37,7 +37,7 @@ namespace Game.App.Runs
         }
 
         public BattleState StartBattle(EnemyDefinition enemy, Random random, int leverageTenths,
-            BigInteger baseCardFaceBonus = default, int startingRerollStacks = 0)
+            BigInteger baseCardFaceBonus = default, int startingRerollStacks = 0, bool grantsVictoryReward = true)
         {
             if (Health <= 0)
                 throw new InvalidOperationException("A dead run cannot start another battle.");
@@ -48,7 +48,7 @@ namespace Game.App.Runs
 
             var nextDice = Dice;
             var nextBattle = BattleState.Start(balance, enemy, nextDice, random, leverageTenths, Health,
-                baseCardFaceBonus, deck, startingRerollStacks);
+                baseCardFaceBonus, deck, startingRerollStacks, grantsVictoryReward);
             dice = nextDice;
             shop = null;
             Battle = nextBattle;

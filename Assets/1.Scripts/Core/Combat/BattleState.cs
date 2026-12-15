@@ -27,6 +27,12 @@ namespace Game.Core.Combat
         public int CardsSubmitted { get; private set; }
         public BigInteger IncomingDamage { get; private set; }
         public BigInteger VictoryReward { get; private set; }
+
+        /// <summary>
+        /// 승리 때 일반 승리 보상을 체력에 더하는 전투인가. 이벤트 전투(T83, BOSS_EVENT_1 5-1)는 false라
+        /// VictoryReward가 0이고 전투 안 체력에도 더하지 않는다(끝나면 진입 체력으로 복원).
+        /// </summary>
+        public bool GrantsVictoryReward { get; }
         public bool DidOverkill { get; private set; }
         public bool IsBossPhaseActive { get; private set; }
         public BattleStatus Status { get; private set; }
@@ -42,15 +48,17 @@ namespace Game.Core.Combat
 
         public static BattleState Start(CombatData balance, EnemyDefinition enemy, IEnumerable<SixSidedDie> dice,
             Random random, int leverageTenths, BigInteger? startingHealth = null,
-            BigInteger baseCardFaceBonus = default, IEnumerable<CardDefinition> deck = null, int startingRerollStacks = 0)
+            BigInteger baseCardFaceBonus = default, IEnumerable<CardDefinition> deck = null, int startingRerollStacks = 0,
+            bool grantsVictoryReward = true)
         {
             return new BattleState(balance, enemy, dice, random, leverageTenths, startingHealth, baseCardFaceBonus, deck,
-                startingRerollStacks);
+                startingRerollStacks, grantsVictoryReward);
         }
 
         private BattleState(CombatData balance, EnemyDefinition enemy, IEnumerable<SixSidedDie> dice,
             Random random, int leverageTenths, BigInteger? startingHealth,
-            BigInteger baseCardFaceBonus, IEnumerable<CardDefinition> deck, int startingRerollStacks)
+            BigInteger baseCardFaceBonus, IEnumerable<CardDefinition> deck, int startingRerollStacks,
+            bool grantsVictoryReward)
         {
             this.balance = balance ?? throw new ArgumentNullException(nameof(balance));
             var setup = balance.BattleSetup ?? throw new InvalidOperationException("Battle setup data is missing.");
@@ -69,6 +77,7 @@ namespace Game.Core.Combat
                 throw new ArgumentOutOfRangeException(nameof(startingRerollStacks));
 
             LeverageTenths = leverageTenths;
+            GrantsVictoryReward = grantsVictoryReward;
             PlayerHealth = startingHealth ?? balance.Rules.StartingHealth;
             RemainingRerollStacks = startingRerollStacks;
             this.baseCardFaceBonus = baseCardFaceBonus;
@@ -139,7 +148,9 @@ namespace Game.Core.Combat
             if (EnemyManpower <= 0)
             {
                 DidOverkill = damage > previousManpower;
-                VictoryReward = balance.Rules.VictoryReward(Enemy.Manpower, previousManpower, damage, LeverageTenths);
+                VictoryReward = GrantsVictoryReward
+                    ? balance.Rules.VictoryReward(Enemy.Manpower, previousManpower, damage, LeverageTenths)
+                    : BigInteger.Zero;
                 PlayerHealth += VictoryReward;
                 Status = BattleStatus.Won;
             }
