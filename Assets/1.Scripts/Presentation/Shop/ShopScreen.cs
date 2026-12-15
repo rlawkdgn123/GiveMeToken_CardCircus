@@ -457,11 +457,12 @@ namespace Game.Presentation.Shop
             else
             {
                 // 불가: 효과 문구는 숨기고 같은 자리에 이유 문구만 둔다(겹침 방지).
-                Quad(face, "Cover", new Vector2(ShopLayout.CardWidth, ShopLayout.CardHeight),
-                    new Color32(ArtPalette.Void.r, ArtPalette.Void.g, ArtPalette.Void.b, 170), new Vector3(0f, 0f, -0.04f), true);
+                // 반투명 덮개는 글자 정렬에 묻히므로, 불투명 어두운 판을 효과 자리에 깔고 그 앞(-z)에 Bone 글자를 둔다.
+                Quad(face, "ReasonPlate", new Vector2(ShopLayout.CardWidth * 0.9f, 0.85f),
+                    ArtPalette.Soot, new Vector3(0f, -0.2f, -0.04f));
                 var reason = Label(face, "Reason", RemovalReason(removal.Block), 0.15f, ArtPalette.Bone,
-                    new Vector2(0f, -0.2f), -0.07f);
-                FitText(reason, new Vector2(1.3f, 0.7f), 0.7f, 1.5f, true);
+                    new Vector2(0f, -0.2f), -0.12f);
+                FitText(reason, new Vector2(1.3f, 0.7f), 0.6f, 1.5f, true);
             }
 
             // 가격 원: 선반 앞 모서리에 65도로 눕힘. 값은 Core 견적 그대로, 치명이면 Blood 링 + 경고 아이콘.
@@ -909,7 +910,7 @@ namespace Game.Presentation.Shop
             }
 
             const float tile = 0.4f;
-            var upper = c + new Vector2(stripX, 0.02f);
+            var upper = c + new Vector2(stripX, 0.12f);
             var lower = c + new Vector2(stripX, -0.5f);
             Label(previewRoot, "CurrentFacesLabel", ShopStrings.CurrentFaces, 0.15f, ArtPalette.BoneDim,
                 c + new Vector2(labelX, upper.y - c.y), -0.02f);
@@ -934,8 +935,9 @@ namespace Game.Presentation.Shop
                 if (diff == 0) continue;
                 var x = stripX + (i - 2.5f) * pitch;
                 Quad(parent, $"Changed{i}", Vector2.one * (tile + 0.1f), ArtPalette.Candle, new Vector3(x, lowerY, -0.01f));
-                Label(parent, $"Arrow{i}", diff > 0 ? "▲" : "▼", 0.16f,
-                    diff > 0 ? ArtPalette.Candle : ArtPalette.Blood, new Vector2(x, (upperY + lowerY) * 0.5f), -0.04f);
+                // 두 줄 사이 틈(칸 윤곽 밖)에 놓는다. 틈이 좁으면 칸 윤곽에 묻히므로 줄 간격을 넓게 잡을 것.
+                Label(parent, $"Arrow{i}", diff > 0 ? "▲" : "▼", 0.18f,
+                    diff > 0 ? ArtPalette.Candle : ArtPalette.Blood, new Vector2(x, (upperY + lowerY) * 0.5f), -0.07f);
             }
         }
 
@@ -1073,10 +1075,15 @@ namespace Game.Presentation.Shop
             var faces = item.SelectableFaces(target);
             var c = ShopLayout.PreviewCenter;
             // 면에 올리면 그 면을 고른 경우의 개조 후 면(Core 값)을 아래 줄에 보인다. null(무작위 등)이면 아래 줄 없음.
-            const float tile = 0.45f;
+            const float tile = 0.4f;
+            const float upperY = 0.22f;
+            const float lowerY = -0.5f;
+            const float labelX = -2.5f;
             var die = vm.Dice[target];
             var afterRoot = Empty(previewRoot, "PickAfter");
-            BuildDieStrip(previewRoot, "FacePick", die, c + new Vector2(0f, 0.15f), tile,
+            Label(previewRoot, "CurrentFacesLabel", ShopStrings.CurrentFaces, 0.15f, ArtPalette.BoneDim,
+                c + new Vector2(labelX, upperY), -0.02f);
+            BuildDieStrip(previewRoot, "FacePick", die, c + new Vector2(0f, upperY), tile,
                 face => faces.Contains(face), face => TryBuyModification(item, target, face, null),
                 (face, on) =>
                 {
@@ -1084,9 +1091,11 @@ namespace Game.Presentation.Shop
                     if (!on) return;
                     var after = DiceModification.PreviewFaces(item.ProductId, die, face);
                     if (after == null) return;
-                    var lower = c.y - 0.42f;
+                    var lower = c.y + lowerY;
+                    Label(afterRoot, "AfterFacesLabel", ShopStrings.AfterFaces, 0.15f, ArtPalette.Candle,
+                        new Vector2(c.x + labelX, lower), -0.02f);
                     BuildDieStrip(afterRoot, "AfterStrip", after, new Vector2(c.x, lower), tile, null, null);
-                    AddChangeMarks(afterRoot, die, after, c.x, tile, c.y + 0.15f, lower);
+                    AddChangeMarks(afterRoot, die, after, c.x, tile, c.y + upperY, lower);
                 });
         }
 
@@ -1103,7 +1112,7 @@ namespace Game.Presentation.Shop
                 ShopLayout.PreviewCenter + new Vector2(4.6f, 0.9f), -0.02f);
             Quad(modalRoot, "Dim", new Vector2(ShopLayout.TableWidth * 1.1f, 6f),
                 new Color32(ArtPalette.Void.r, ArtPalette.Void.g, ArtPalette.Void.b, 150),
-                new Vector3(0f, -0.6f, -0.2f), true);
+                new Vector3(0f, -0.6f, 0.2f), true); // 미리보기 판 뒤(z +)에 깔아 판 위 제목·줄은 어둡히지 않는다.
         }
 
         private void CancelPick()
