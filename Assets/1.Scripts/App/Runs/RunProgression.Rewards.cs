@@ -51,6 +51,27 @@ namespace Game.App.Runs
                 ? healthBeforeEventBattle
                 : (BigInteger?)null;
 
+        /// <summary>
+        /// 이벤트 전투에 이겨 목표를 모두 달성했을 때 복원 체력 위에 더해질 선택지 체력 보상(T83, 작은·큰 체력 보상 챕터 상수).
+        /// 승리 직후 CompleteBattle 전에만 값이 있다. 아직 진행 중, 목표 실패, 체력이 아닌 보상(카드·개조)이면 null.
+        /// 최종 체력 = EventBattleRestoreHealth + 이 값. CompleteBattle이 같은 코어 판정(EventRules.MeetsGoals)으로 더한다.
+        /// </summary>
+        public BigInteger? EventBattleHealthReward
+        {
+            get
+            {
+                var battle = Battle;
+                if (eventOption == null || Phase != RunPhase.Battle || battle == null || battle.Status != BattleStatus.Won ||
+                    events == null)
+                    return null;
+                var tally = events.GetChapter(Chapter);
+                if (!EventRules.MeetsGoals(eventOption, tally, battle.CardsSubmitted, battle.IncomingDamage, battle.DidOverkill))
+                    return null;
+                int? reward = EventRules.HealthReward(eventOption.Reward, tally);
+                return reward.HasValue ? reward.Value : (BigInteger?)null;
+            }
+        }
+
         public IReadOnlyList<CardDefinition> EventCardChoices { get; private set; } = Array.Empty<CardDefinition>();
         public IReadOnlyList<ShopProduct> EventModificationChoices { get; private set; } = Array.Empty<ShopProduct>();
 

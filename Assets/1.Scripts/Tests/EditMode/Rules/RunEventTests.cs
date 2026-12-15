@@ -34,6 +34,7 @@ namespace Game.Project.Tests
             Assert.That(run.Battle.Status, Is.EqualTo(BattleStatus.Won));
             Assert.That(run.Health, Is.Not.EqualTo(before));
             Assert.That(run.EventBattleRestoreHealth, Is.EqualTo((BigInteger?)before), "shown on the win screen before CompleteBattle");
+            Assert.That(run.EventBattleHealthReward, Is.Null, "a card reward is not a health reward");
             run.CompleteBattle();
 
             Assert.That(run.Health, Is.EqualTo(before));
@@ -72,15 +73,21 @@ namespace Game.Project.Tests
             Assert.That(run.TryChooseEventOption(0), Is.True);
             Assert.That(run.Battle.GrantsVictoryReward, Is.False);
             run.PlayCard(0);
+            Assert.That(run.EventBattleHealthReward, Is.Null, "not decided while the battle is ongoing");
             var healthBeforeWin = run.Battle.PlayerHealth;
             var win = run.PlayCard(0);
             Assert.That(win.Status, Is.EqualTo(BattleStatus.Won));
             Assert.That(win.VictoryReward, Is.EqualTo(BigInteger.Zero), "event battles have no normal victory reward");
             Assert.That(run.Battle.PlayerHealth, Is.EqualTo(healthBeforeWin - 3), "only the card cost, no reward added in battle");
+            Assert.That(run.EventBattleRestoreHealth, Is.EqualTo((BigInteger?)before));
+            Assert.That(run.EventBattleHealthReward, Is.EqualTo(meetGoal ? (BigInteger?)10 : null));
+            var shownFinal = run.EventBattleRestoreHealth.Value + (run.EventBattleHealthReward ?? BigInteger.Zero);
             run.CompleteBattle();
 
             Assert.That(run.LastEventGoalMet, Is.EqualTo(meetGoal));
             Assert.That(run.Health, Is.EqualTo(meetGoal ? before + 10 : before));
+            Assert.That(run.Health, Is.EqualTo(shownFinal), "the win screen preview equals the final health");
+            Assert.That(run.EventBattleHealthReward, Is.Null);
             Assert.That(run.Phase, Is.EqualTo(RunPhase.NodeSelect));
             Assert.That(run.ShopVisits, Is.Zero);
         }
