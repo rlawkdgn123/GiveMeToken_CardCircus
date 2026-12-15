@@ -312,7 +312,7 @@ namespace Game.Presentation.Battle
 
                 // 이벤트 전투는 끝나면 체력이 전투 전으로 복원되고(BOSS_EVENT_1 §5) 승리 보상이 체력에 남지 않는다.
                 // 전투 보상 「+n」을 띄우면 실제와 다른 숫자가 되므로 이벤트 전투에서는 띄우지 않는다(복원 값 표시는 API 대기).
-                if (run.CurrentEventBattleGoals == null)
+                if (battle.GrantsVictoryReward) // 코어 판정(이벤트 전투는 false, T83)
                 {
                     FloatingText.Spawn(this, transform, BigNumberFormat.Signed(result.VictoryReward), ArtPalette.Candle,
                         healthMeter.FloatAnchor, CameraPose.BattlePitch);
@@ -496,8 +496,18 @@ namespace Game.Presentation.Battle
                     FloatingText.Spawn(this, transform,
                         UiText.Format("battle.event.restored", "체력 {0} → {1} (복원)",
                             BigNumberFormat.ToText(run.Battle.PlayerHealth), BigNumberFormat.ToText(restore.Value)),
-                        ArtPalette.Bone, healthMeter.FloatAnchor, CameraPose.BattlePitch, 3f, 1.2f);
+                        ArtPalette.Bone, healthMeter.FloatAnchor, CameraPose.BattlePitch, 3f, 2.2f); // 복원 문구는 읽을 수 있게 길게
                     healthMeter.Show(restore.Value);
+
+                    // 목표를 모두 달성했고 체력 보상 선택지면 코어가 더해질 값을 준다(EventBattleHealthReward). 「+n」만 띄우고
+                    // 최종 체력(복원 + 보상)은 화면이 더하지 않는다 — 다음 화면(보상·노드)이 코어 체력을 그대로 보인다.
+                    var reward = run.EventBattleHealthReward;
+                    if (reward.HasValue)
+                    {
+                        yield return new WaitForSecondsRealtime(0.6f);
+                        FloatingText.Spawn(this, transform, BigNumberFormat.Signed(reward.Value), ArtPalette.Candle,
+                            healthMeter.FloatAnchor, CameraPose.BattlePitch);
+                    }
                 }
             }
             else if (status == BattleStatus.Dead)
