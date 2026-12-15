@@ -97,7 +97,7 @@
 | battle.event.goals | 이벤트 목표 | Event Goals | — (간판 제목) |
 | battle.event.goal.cards | 카드 {0}장 이내 | Win within {0} cards | {0} 목표 장수(장수 · 느슨/빡빡) |
 | battle.event.goal.damage | 받은 피해 {0} 이하 | Take {0} damage or less | {0} 피해 상한(피해 · 느슨/빡빡) |
-| battle.event.goal.noDamage | 받은 피해 0 (코드 기본값 「피해 0」에서 고침 권장) | Take no damage | — (피해 상한 0인 목표) |
+| battle.event.goal.noDamage | 받은 피해 0 | Take no damage | — (피해 상한 0인 목표. 코드 기본값 「피해 0」에서 고침 권장, 표 등록값은 받은 피해 0) |
 | battle.event.goal.overkill | 오버킬 | Overkill | — |
 | battle.event.goal.progress | {0}/{1} | {0}/{1} | {0} 현재 값, {1} 목표 값 |
 | battle.event.restoreNote | 이벤트 전투: 승리하면 체력 복원 | Event battle: win to restore your health | — |

@@ -16,6 +16,22 @@ namespace Game.Rules.Tests
     public sealed class RunProgressionTests
     {
         [Test]
+        public void DeckDisplayUsesRunCatalogByIdAndFallsBackToBasicRank()
+        {
+            var combat = CombatDataLoader.LoadDefault();
+            var shop = SimulationDataLoader.LoadDefault().Settings.Shop;
+            var run = new RunProgression(combat, shop, StrongDice(), seed: 41);
+
+            var strong = shop.Cards.Products.First(p => p.Tier == ShopCardTier.Strong).Card;
+            var normal = shop.Cards.Products.First(p => p.Tier == ShopCardTier.Normal).Card;
+            Assert.That(run.CardGradeRank(new CardDefinition(strong.Id, strong.Cost)), Is.Zero);
+            Assert.That(run.CardGradeRank(normal), Is.EqualTo(1));
+            Assert.That(run.CardGradeRank(combat.BaseCard), Is.EqualTo(2));
+            Assert.That(run.CardGradeRank(new CardDefinition("unlisted", 1)), Is.EqualTo(2));
+            Assert.That(run.MinimumDeckSize, Is.EqualTo(shop.CardRemoval.MinimumDeckSize));
+        }
+
+        [Test]
         public void ThreeChaptersCarryResourcesAndOpenSixShopsEachBeforeClearing()
         {
             var combat = CombatDataLoader.LoadDefault();

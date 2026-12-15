@@ -108,20 +108,20 @@ namespace Game.Rules.Tests
         {
             var combat = CombatDataLoader.LoadDefault();
             var boss = combat.Enemies.Get(3, EnemyTier.Boss);
-            Assert.That(boss.Manpower, Is.EqualTo(120));
-            // S3: 1번 61(홀수) 타격 → 59(50% 이하, 전환: 남은 카운트 2 → 새 K 1). 2번 1 × 2 = 2 타격 → 57.
+            Assert.That(boss.Manpower, Is.EqualTo(128));
+            // S3: 1번 65(홀수) 타격 → 63(50% 이하, 전환: 남은 카운트 2 → 새 K 1). 2번 1 × 2 = 2 타격 → 61.
             // 카드가 끝나면 카운트를 한 번 줄여 0 → 전환된 공격 주사위 2개로 공격(5 + 5).
             var random = new ScriptedRandom(0, 0, 0, 0);
-            var battle = BattleState.Start(combat, boss, new[] { Flat(61), Flat(1), Flat(0), Flat(0) }, random, 10,
+            var battle = BattleState.Start(combat, boss, new[] { Flat(65), Flat(1), Flat(0), Flat(0) }, random, 10,
                 deck: new[] { CatalogCard("S3"), combat.BaseCard, combat.BaseCard, combat.BaseCard });
 
             var result = battle.PlayCard(0);
 
-            Assert.That(result.CardHits.Select(hit => hit.Damage), Is.EqualTo(new BigInteger[] { 61, 2 }));
+            Assert.That(result.CardHits.Select(hit => hit.Damage), Is.EqualTo(new BigInteger[] { 65, 2 }));
             Assert.That(result.PhaseTransition, Is.Not.Null);
             Assert.That(result.PhaseTransition.PreviousRemainingCount, Is.EqualTo(2));
             Assert.That(result.PhaseTransition.CurrentRemainingCount, Is.EqualTo(1));
-            Assert.That(battle.EnemyManpower, Is.EqualTo(new BigInteger(57)));
+            Assert.That(battle.EnemyManpower, Is.EqualTo(new BigInteger(61)));
             Assert.That(result.EnemyAttackRolls, Is.EqualTo(new BigInteger[] { 5, 5 }));
             Assert.That(result.EnemyDamage, Is.EqualTo(new BigInteger(10)));
             Assert.That(battle.RemainingEnemyCount, Is.EqualTo(boss.BossPhase.CardsPerAction));

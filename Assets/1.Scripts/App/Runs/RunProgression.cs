@@ -55,6 +55,24 @@ namespace Game.App.Runs
         public BattleState Battle => run.Battle;
         public BigInteger Health => run.Health;
         public IReadOnlyList<CardDefinition> Deck => run.Deck;
+        public int? MinimumDeckSize => shopSettings.CardRemoval?.MinimumDeckSize;
+
+        /// <summary>T77 목록 정렬 순위. 강한 0, 일반 1, 기본 및 카탈로그에 없는 카드 2.</summary>
+        public int CardGradeRank(CardDefinition card)
+        {
+            var products = shopSettings.Cards?.Products;
+            if (card == null || products == null) return 2;
+
+            foreach (var product in products)
+            {
+                if (product.Card.Id == card.Id)
+                    return product.Tier == ShopCardTier.Strong ? 0 : 1;
+            }
+
+            // 상점 상품 목록에서는 기본 카드를 제외한다.
+            return 2;
+        }
+
         public IReadOnlyList<SixSidedDie> Dice => run.Dice;
         public IReadOnlyList<ShopOffer> ModificationOffers => Phase == RunPhase.Shop ? run.ModificationOffers : Array.Empty<ShopOffer>();
         public IReadOnlyList<ShopCardOffer> CardOffers => Phase == RunPhase.Shop ? run.CardOffers : Array.Empty<ShopCardOffer>();

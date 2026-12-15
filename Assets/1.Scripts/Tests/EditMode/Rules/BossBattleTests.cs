@@ -31,7 +31,7 @@ namespace Game.Rules.Tests
             Assert.That(second.BossPhase.AttackDiceCount, Is.EqualTo(3));
 
             var third = balance.Enemies.Get(3, EnemyTier.Boss);
-            Assert.That(third.Manpower, Is.EqualTo(120));
+            Assert.That(third.Manpower, Is.EqualTo(128));
             Assert.That(third.AttackFaces, Is.EqualTo(new[] { 5, 6, 6, 7, 7, 8 }));
             Assert.That(third.CardsPerAction, Is.EqualTo(2));
             Assert.That(third.AttackDiceCount, Is.EqualTo(2));
@@ -75,12 +75,12 @@ namespace Game.Rules.Tests
             var balance = CombatDataLoader.LoadDefault();
             var enemy = balance.Enemies.Get(3, EnemyTier.Boss);
             var dice = FlatDice(0, 0, 0, 0);
-            dice[0] = new SixSidedDie(new[] { 20, 30, 60, 61, 62, 63 });
+            dice[0] = new SixSidedDie(new[] { 20, 30, 64, 65, 66, 67 });
             var random = new ScriptedRandom(2, 0, 0, 0, 0, 0);
             var battle = BattleState.Start(balance, enemy, dice, random, 10);
 
             var first = battle.PlayCard(0);
-            Assert.That(battle.EnemyManpower, Is.EqualTo(new BigInteger(60)));
+            Assert.That(battle.EnemyManpower, Is.EqualTo(new BigInteger(64)));
             Assert.That(first.PhaseTransition.PreviousRemainingCount, Is.EqualTo(2));
             Assert.That(first.PhaseTransition.CurrentRemainingCount, Is.EqualTo(1));
             Assert.That(first.EnemyDamage, Is.EqualTo(new BigInteger(10)));

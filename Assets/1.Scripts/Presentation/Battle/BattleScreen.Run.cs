@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using System.Linq;
 using Game.App.Runs;
 using Game.Core.Combat;
-using Game.Data.Simulation;
 using Game.Presentation.Art;
 using Game.Presentation.Common;
 using TMPro;
@@ -29,7 +28,6 @@ namespace Game.Presentation.Battle
         private bool pileClicksHooked;
         private int pileListClosedFrame = -1;
         private EventGoalBoardView eventGoals;
-        private Func<CardDefinition, int> tierRank;
         private HealthMeterView healthMeter;
         private PassBellView passBell;
         private Transform submitAnchor;
@@ -451,17 +449,15 @@ namespace Game.Presentation.Battle
         /// <summary>
         /// 더미 목록(T77): 드로우 더미는 코어 DrawPileCards를, 버린 더미는 DiscardPile을 같은 카드끼리 묶어
         /// 등급(강한→일반→기본) → 카드 ID 순으로 보인다. 드로우 더미는 정렬로 실제 순서를 숨기고 그 사실을 한 줄 적는다.
-        /// 등급은 상점 카드 설정(데이터) 그대로 읽는다(등급 조회 공개 API가 생기면 교체).
+        /// 등급은 런 자신의 카탈로그 기준 코어 값(RunProgression.CardGradeRank: 강한 0, 일반 1, 기본·미등록 2).
         /// </summary>
         private void OpenPileList(bool draw)
         {
             if (run == null || run.Battle == null || sequenceBusy || PileListOpen) return;
-            if (tierRank == null)
-                tierRank = CardListPanel.TierRankFrom(SimulationDataLoader.LoadDefault().Settings.Shop.Cards.Products);
 
             var battle = run.Battle;
             var cards = draw ? battle.DrawPileCards : battle.DiscardPile;
-            var entries = CardListPanel.GroupAndSort(cards.Select(card => new CardListEntry(card.Definition, card)), tierRank);
+            var entries = CardListPanel.GroupAndSort(cards.Select(card => new CardListEntry(card.Definition, card)), run.CardGradeRank);
             var title = draw
                 ? UiText.Format("deck.view.draw", "뽑을 카드 {0}장", BigNumberFormat.ToText(cards.Count))
                 : UiText.Format("deck.view.discard", "버린 카드 {0}장", BigNumberFormat.ToText(cards.Count));
