@@ -42,17 +42,17 @@ namespace Game.Presentation.Common
         public const int Rows = 2;
         public const int PageSize = Columns * Rows;
 
-        private const float Gap = 0.2f;
+        private const float Gap = 0.12f;
         private const float BadgeWidth = 0.62f;
-        private const float BadgeHeight = 0.32f;
-        private const float BadgeInset = 0.04f;
-        private const float GridWidth = Columns * CardView.Width + (Columns - 1) * Gap;
+        private const float BadgeHeight = 0.24f;
+        private const float BadgeGap = 0.04f;
+        private const float GridWidth = 10f;
         private const float BoardWidth = GridWidth + 0.7f;
         private const float BoardHeight = 7.0f;
         private const float TitleY = 3.0f;
         private const float NoteY = 2.55f;
         private const float GridTop = 2.3f;
-        private const float NavY = -2.75f;
+        private const float NavY = -2.9f;
         private const float CardZ = -0.05f;
         private const float CoverZ = 0.6f;
         private const float ScreenFill = 0.88f;
@@ -285,7 +285,8 @@ namespace Game.Presentation.Common
                 var entry = entries[i];
                 if (entry.Definition == null) continue;
                 var view = CardView.Create(cards, entry.Definition, entry.Card, catalog, textSource, baseCardFaceBonus);
-                view.ApplyImmediate(SlotPosition(placed, placeable), 0f, 1f);
+                var position = SlotPosition(placed, placeable, out var scale);
+                view.ApplyImmediate(position, 0f, scale);
                 if (entry.Count > 1) AddCountBadge(view.transform, entry.Count);
                 views.Add(view);
                 indexOf[view] = i;
@@ -305,30 +306,37 @@ namespace Game.Presentation.Common
             return count;
         }
 
-        /// <summary>묶인 칸의 장수 명판 ×N(deck.view.count): 카드 오른쪽 아래 모서리. 숫자는 묶인 실제 장수 그대로.</summary>
+        /// <summary>묶인 칸의 장수 명판 ×N(deck.view.count): 카드 하단 밖에 오른쪽 정렬. 숫자는 묶인 실제 장수 그대로.</summary>
         private static void AddCountBadge(Transform card, int count)
         {
-            var position = new Vector3(CardView.Width * 0.5f - BadgeWidth * 0.5f - BadgeInset,
-                -CardView.Height * 0.5f + BadgeHeight * 0.5f + BadgeInset, -0.03f);
+            var position = new Vector3(CardView.Width * 0.5f - BadgeWidth * 0.5f,
+                -CardView.Height * 0.5f - BadgeHeight * 0.5f - BadgeGap, -0.03f);
             PanelModels.Create(card, "CountBadge", new Vector2(BadgeWidth, BadgeHeight), position, ArtPalette.Soot, 0.06f);
             var label = PrimitiveFactory.Text(card, "CountText",
-                UiText.Format("deck.view.count", "×{0}", BigNumberFormat.ToText(count)), 2.2f, ArtPalette.Bone,
+                UiText.Format("deck.view.count", "×{0}", BigNumberFormat.ToText(count)), 1.95f, ArtPalette.Bone,
                 position + new Vector3(0f, 0f, -0.02f), true);
             Fit(label, BadgeWidth * 0.85f);
         }
 
         /// <summary>놓인 순번 → 격자 위치. 각 줄은 가운데 정렬(마지막 줄이 덜 차도 가운데).</summary>
-        private static Vector3 SlotPosition(int index, int total)
+        private static Vector3 SlotPosition(int index, int total, out float scale)
         {
             var onPage = index % PageSize;
+            var count = Mathf.Min(PageSize, total - (index - onPage));
+            var columns = Mathf.Min(count, Columns);
+            var rows = count <= Columns ? 1 : Rows;
             var row = onPage / Columns;
-            var pageStart = index - onPage;
-            var rowStart = pageStart + row * Columns;
-            var inRow = Mathf.Clamp(total - rowStart, 1, Columns);
-            var column = onPage % Columns;
-            var rowWidth = inRow * CardView.Width + (inRow - 1) * Gap;
-            var x = -rowWidth * 0.5f + CardView.Width * 0.5f + column * (CardView.Width + Gap);
-            var y = GridTop - CardView.Height * 0.5f - row * (CardView.Height + Gap);
+            var inRow = Mathf.Min(Columns, count - row * Columns);
+
+            // 페이지 버튼이 없으면 아래 몰딩까지 사용한다. 각 줄에 명판 자리를 남겨 카드 하단을 맞춘다.
+            var bottom = total > PageSize ? NavY + 0.4f : -BoardHeight * 0.5f + 0.45f;
+            var cellHeight = CardView.Height + BadgeGap + BadgeHeight;
+            scale = Mathf.Min((GridWidth - (columns - 1) * Gap) / (columns * CardView.Width),
+                (GridTop - bottom - (rows - 1) * Gap) / (rows * cellHeight));
+            var x = (onPage % Columns - (inRow - 1) * 0.5f) * (CardView.Width * scale + Gap);
+            var y = (GridTop + bottom) * 0.5f
+                + ((rows - 1) * 0.5f - row) * (cellHeight * scale + Gap)
+                + (BadgeGap + BadgeHeight) * scale * 0.5f;
             return new Vector3(x, y, CardZ);
         }
 
