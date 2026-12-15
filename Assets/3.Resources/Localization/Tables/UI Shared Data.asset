@@ -1027,6 +1027,10 @@ MonoBehaviour:
     m_Key: warning.fatal.line
     m_Metadata:
       m_Items: []
+  - m_Id: 409992728403968
+    m_Key: shop.remove.blocked.generic
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

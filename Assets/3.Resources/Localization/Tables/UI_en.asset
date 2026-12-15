@@ -1030,6 +1030,10 @@ MonoBehaviour:
     m_Localized: Your health drops to 0 or below and you die
     m_Metadata:
       m_Items: []
+  - m_Id: 409992728403968
+    m_Localized: Your deck is at its minimum size and can't get smaller
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []
