@@ -49,6 +49,10 @@ namespace Game.Presentation.Flow
             var shopScreen = FindAnyObjectByType<ShopScreen>();
             if (shopScreen != null && run.Phase == RunPhase.Shop)
                 shopScreen.Refresh(false);
+
+            // 챕터·노드 화면과 이벤트 화면의 체력 간판은 공개 갱신이 없다(아트 파일). 다음 화면 진입 때 반영된다.
+            if (battleScreen == null && shopScreen == null)
+                Debug.Log("디버그 키 O: 이 화면의 체력 간판은 다음 화면 진입 때 반영된다(체력 값은 이미 바뀜)");
         }
     }
 }

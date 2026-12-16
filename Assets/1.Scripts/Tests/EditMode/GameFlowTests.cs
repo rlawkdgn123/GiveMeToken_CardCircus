@@ -104,6 +104,32 @@ namespace Game.Project.Tests
             Assert.That(GameFlow.AutoStepFor(phase, eventScene, bossRewardScene), Is.EqualTo(expected));
         }
 
+        // T114: 화면 없는 단계는 조용히 건너뛰지 않는다. 전투 선택지가 있는 이벤트만 안내 한 줄로 고르고,
+        // 없으면 「이벤트 화면 미연결」 안내 + 계속(→ 타이틀), 보상은 적용 전에 보여 주고 확인을 기다린다.
+        [TestCase(AutoStep.None, false, TemporaryHandling.None)]
+        [TestCase(AutoStep.None, true, TemporaryHandling.None)]
+        [TestCase(AutoStep.EventChoice, true, TemporaryHandling.AutoPickBattle)]
+        [TestCase(AutoStep.EventChoice, false, TemporaryHandling.AnnounceThenTitle)]
+        [TestCase(AutoStep.EventReward, false, TemporaryHandling.ConfirmThenApply)]
+        [TestCase(AutoStep.EventReward, true, TemporaryHandling.ConfirmThenApply)]
+        [TestCase(AutoStep.BossReward, false, TemporaryHandling.ConfirmThenApply)]
+        public void ScreenlessStepsAnnounceOrWaitForConfirmation(AutoStep step, bool eventHasBattleOption, TemporaryHandling expected)
+        {
+            Assert.That(GameFlow.TemporaryHandlingFor(step, eventHasBattleOption), Is.EqualTo(expected));
+        }
+
+        // 화면이 없다고 판단된 모든 단계는 반드시 안내·확인·명시적 선택 중 하나로 처리된다(조용한 건너뛰기 없음).
+        [Test]
+        public void EveryScreenlessStepHasAVisibleHandling()
+        {
+            foreach (AutoStep step in Enum.GetValues(typeof(AutoStep)))
+            {
+                if (step == AutoStep.None) continue;
+                foreach (bool battle in new[] { false, true })
+                    Assert.That(GameFlow.TemporaryHandlingFor(step, battle), Is.Not.EqualTo(TemporaryHandling.None), $"{step} {battle}");
+            }
+        }
+
         [Test]
         public void PhasesWithAScreenAreNeverAutoSkipped()
         {

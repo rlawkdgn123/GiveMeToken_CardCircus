@@ -81,11 +81,44 @@ namespace Game.Project.Tests
             Assert.That(run.Battle.Status, Is.EqualTo(BattleStatus.Won));
             Assert.That(run.Battle.VictoryReward, Is.EqualTo(BigInteger.Zero), "no normal victory reward in an event battle");
             Assert.That(run.Battle.PlayerHealth, Is.EqualTo(new BigInteger(999)), "nothing is added in the battle");
+            // 이벤트 목표는 위조하지 않는다: 실제 제출 수·받은 피해 그대로, 오버킬 없음.
+            Assert.That(run.Battle.CardsSubmitted, Is.Zero, "DebugWin does not fake submitted cards");
+            Assert.That(run.Battle.IncomingDamage, Is.EqualTo(BigInteger.Zero), "DebugWin does not fake damage taken");
+            Assert.That(run.Battle.DidOverkill, Is.False, "DebugWin never counts as an overkill");
             run.CompleteBattle();
 
             Assert.That(run.Health, Is.EqualTo(entryHealth + reward));
             Assert.That(run.LastEventGoalMet, Is.EqualTo(reward > 0));
             Assert.That(run.Phase, Is.EqualTo(RunPhase.NodeSelect));
+        }
+
+        // 목표를 위조하지 않는다는 쪽의 반대 확인: 실제로 낸 카드 수와 받은 피해는 그대로 세어진다.
+        [Test]
+        public void DebugWinKeepsTheRealSubmittedCardsAndDamageTakenForEventGoals()
+        {
+            var option = new EventOption(EventOptionKind.Battle,
+                new[] { EventGoalKind.CardsTight, EventGoalKind.Overkill }, EventRewardKind.HealthSmall);
+            var run = NewRun(Combat(), option);
+            run.SelectChapter(1);
+            run.ConfirmNodePreview();
+            FlipAll(run);
+            run.SelectNode(run.AvailableNodes.First(node => node.IsFaceUp && node.Kind == NodeKind.Event).Id);
+            Assert.That(run.TryChooseEventOption(0), Is.True);
+
+            run.PlayCard(0); // 실제로 한 장: 적 카운트 1이라 적이 한 번 공격한다
+            var realCards = run.Battle.CardsSubmitted;
+            var realDamage = run.Battle.IncomingDamage;
+            Assert.That(realCards, Is.EqualTo(1));
+            Assert.That(run.DebugWinBattle(), Is.True);
+
+            Assert.That(run.Battle.CardsSubmitted, Is.EqualTo(realCards), "no faked submissions");
+            Assert.That(run.Battle.IncomingDamage, Is.EqualTo(realDamage), "no faked damage");
+            var goals = run.CurrentEventBattleGoals;
+            Assert.That(goals.Single(goal => goal.Kind == EventGoalKind.CardsTight).Current, Is.EqualTo((BigInteger?)realCards));
+            Assert.That(goals.Single(goal => goal.Kind == EventGoalKind.Overkill).Status, Is.EqualTo(EventGoalStatus.Failed),
+                "no overkill from a debug win, so an overkill goal fails");
+            run.CompleteBattle();
+            Assert.That(run.LastEventGoalMet, Is.False, "the overkill goal was not met");
         }
 
         [Test]

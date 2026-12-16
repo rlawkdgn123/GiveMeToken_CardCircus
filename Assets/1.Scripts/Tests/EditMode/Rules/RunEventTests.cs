@@ -189,6 +189,8 @@ namespace Game.Project.Tests
             Assert.That(run.DebugWinBattle(), Is.True);
             Assert.That(run.Battle.VictoryReward, Is.EqualTo(BigInteger.Zero), "no normal victory reward in an event battle");
             Assert.That(run.EventBattleRestoreHealth, Is.EqualTo((BigInteger?)entryHealth));
+            Assert.That(run.Battle.CardsSubmitted, Is.Zero, "DebugWin does not fake submitted cards (goals use real values)");
+            Assert.That(run.Battle.DidOverkill, Is.False, "DebugWin never counts as an overkill");
             Assert.That(run.EventBattleHealthReward, Is.EqualTo(healthReward > 0 ? (BigInteger?)healthReward : null));
             run.CompleteBattle();
 
@@ -274,20 +276,77 @@ namespace Game.Project.Tests
             Assert.That(run.EventRewardChoiceCount, Is.Zero);
         }
 
+        // 불변식: 챕터마다 이벤트 노드 3개가 있으니 한 챕터에 뽑는 이벤트가 3개 미만이면 런을 시작할 때 데이터 오류로 막는다.
+        [Test]
+        public void FewerEventsPerChapterThanEventNodesIsRejectedWhenTheRunIsCreated()
+        {
+            var trade = new EventOption(EventOptionKind.Trade, Array.Empty<string>(), EventRewardKind.HealthSmall);
+            var error = Assert.Throws<ArgumentException>(
+                () => EnterEvent(trade, new CardDefinition("reward", 3), eventsPerChapter: 2));
+            Assert.That(error.Message, Does.Contain("Events per chapter"));
+        }
+
+        // 정상 데이터(챕터당 이벤트 3개): 한 챕터의 이벤트 노드 3개를 모두 열어도 CurrentEvent가 비지 않는다.
+        [Test]
+        public void EveryEventNodeOfAChapterGetsAnEventWhenThreePerChapterAreConfigured()
+        {
+            var trade = new EventOption(EventOptionKind.Trade, Array.Empty<string>(), EventRewardKind.HealthSmall);
+            var run = EnterEvent(trade, new CardDefinition("reward", 3), startingHealth: 1000);
+            int visited = 0;
+            var ids = new System.Collections.Generic.HashSet<string>();
+            for (int step = 0; step < 300 && visited < ChapterNodes.EventCount; step++)
+            {
+                switch (run.Phase)
+                {
+                    case RunPhase.Event:
+                        Assert.That(run.CurrentEvent, Is.Not.Null, $"event node {visited + 1} of the chapter");
+                        ids.Add(run.CurrentEvent.Id);
+                        Assert.That(run.TryChooseEventOption(0), Is.True);
+                        visited++;
+                        break;
+                    case RunPhase.NodeSelect:
+                        while (run.CanFlipNode)
+                            run.FlipNode(run.AvailableNodes.First(node => !node.IsFaceUp).Id);
+                        var faceUp = run.AvailableNodes.Where(node => node.IsFaceUp).ToArray();
+                        run.SelectNode((faceUp.Any(node => node.Kind == NodeKind.Event)
+                            ? faceUp.First(node => node.Kind == NodeKind.Event) : faceUp[0]).Id);
+                        break;
+                    case RunPhase.BattleReady:
+                        run.StartBattle(10);
+                        while (run.Battle.Status == BattleStatus.Ongoing)
+                            run.PlayCard(0);
+                        run.CompleteBattle();
+                        break;
+                    case RunPhase.ElitePreview:
+                        run.ConfirmNodePreview();
+                        break;
+                    case RunPhase.Shop:
+                        run.LeaveShop();
+                        break;
+                    default:
+                        Assert.Fail($"unexpected phase {run.Phase}");
+                        break;
+                }
+            }
+
+            Assert.That(visited, Is.EqualTo(ChapterNodes.EventCount));
+            Assert.That(ids.Count, Is.EqualTo(ChapterNodes.EventCount), "three different events in one chapter");
+        }
+
         private static RunProgression EnterEvent(EventOption option, CardDefinition reward, int startingHealth = 30,
-            int chapter = 1, Action<RunProgression> beforeSelect = null)
+            int chapter = 1, Action<RunProgression> beforeSelect = null, int eventsPerChapter = 3)
         {
             var rows = Enum.GetValues(typeof(EnemyTier)).Cast<EnemyTier>().Select(tier => new EnemyDefinition(
                 $"enemy-{tier}", 1, tier, 3, 1, 1, new[] { 1, 1, 1, 1, 1, 1 }));
             var combat = new CombatData(new CombatRules(startingHealth, 10, 50, 1, 5, 2),
-                new EnemyCatalog(rows, new[] { EnemyTier.Easy }),
+                new EnemyCatalog(rows, Enumerable.Repeat(EnemyTier.Easy, 5)), // 챕터의 일반 전투 5번
                 new CardDefinition("basic", 3, new[] { new CardStep(1, hit: CardHit.Full) }), new BattleSetup(4, 4));
             var rewardCards = new ShopCardSettings(3, 6, 10, new[] { new ShopCardProduct(reward, ShopCardTier.Normal) });
             var shop = new ShopSettings(6, 5, 1, 3, 1, 1, new[] { new ShopProduct(52, ShopTier.Medium) },
                 new[] { 2, 4, 6, 8, 6 }, new[] { 92, 3, 5 }, new[] { new[] { 60, 30, 10 } }, rewardCards);
             var events = new EventCatalog(Enumerable.Range(1, 3).Select(index =>
                     new EventDefinition($"fixture-{index}", new[] { option })),
-                Enumerable.Range(1, 3).Select(row => new EventChapterBalance(row, 2, 1, 6, 0, 10, 20, 12)), 3, 10, 3);
+                Enumerable.Range(1, 3).Select(row => new EventChapterBalance(row, 2, 1, 6, 0, 10, 20, 12)), eventsPerChapter, 10, 3);
             var dice = Enumerable.Repeat(new SixSidedDie(2, 2, 2, 2, 2, 2), CardEvaluator.DiceCount).ToArray();
 
             for (int seed = 0; seed < 30; seed++)

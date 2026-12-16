@@ -143,6 +143,12 @@ namespace Game.App.Runs
         {
             this.combat = combat ?? throw new ArgumentNullException(nameof(combat));
             this.shopSettings = shopSettings ?? throw new ArgumentNullException(nameof(shopSettings));
+            // 데이터 불변식: 챕터마다 이벤트 노드 EventCount개가 있으니 그만큼 이벤트가 뽑혀야 한다. 어긋나면 챕터 중간에
+            // 이벤트 노드에서 CurrentEvent가 null이 되어 화면이 막히므로 런을 시작할 때 데이터 오류로 잡는다.
+            if (events != null && events.EventsPerChapter < ChapterNodes.EventCount)
+                throw new ArgumentException(
+                    $"Events per chapter ({events.EventsPerChapter}) must be at least the {ChapterNodes.EventCount} event nodes of a chapter.",
+                    nameof(events));
             this.events = events;
             run = new RunState(combat, startingDice);
             innovationPool = (innovations ?? Array.Empty<InnovationDefinition>()).ToArray();
@@ -223,6 +229,10 @@ namespace Game.App.Runs
                     Phase = RunPhase.BattleReady;
                     break;
                 case NodeKind.Event:
+                    // 이벤트 데이터가 있으면 챕터의 이벤트 노드 수만큼 큐에 들어 있다(생성자 가드). 비면 불변식 위반이다.
+                    // 이벤트 데이터가 없는 런(events == null)은 CurrentEvent가 null인 「미설정 이벤트」(CompleteUnconfiguredEvent)다.
+                    if (events != null && pendingEvents.Count == 0)
+                        throw new InvalidOperationException("The chapter has no event left for this event node (invariant violated).");
                     CurrentEvent = pendingEvents.Count == 0 ? null : pendingEvents.Dequeue();
                     LastEventGoalMet = null;
                     Phase = RunPhase.Event;
@@ -386,6 +396,8 @@ namespace Game.App.Runs
         /// DEBUG(임시, 사용자 지시 2026-12-16): 지금 전투(Phase Battle, 진행 중)를 즉시 승리로 끝낸다. 정상 승리 계산을 그대로 타며
         /// (<see cref="BattleState.DebugWin"/>), 이 뒤 <see cref="CompleteBattle"/>을 부르면 상점·엘리트 공개·보스 보상·이벤트 복원이
         /// 코어 규칙대로 진행된다. 승리시켰으면 true.
+        /// 이벤트 목표는 위조하지 않는다: 카드 제출 수(<see cref="BattleState.CardsSubmitted"/>)와 받은 피해(IncomingDamage)는 실제 값 그대로,
+        /// 오버킬은 없다. 그래서 「카드 N장 이내」·「피해 N 이내」 목표는 실제로 쓴 만큼 달성되고 오버킬 목표는 달성되지 않는다.
         /// </summary>
         public bool DebugWinBattle() => Phase == RunPhase.Battle && run.Battle != null && run.Battle.DebugWin();
 

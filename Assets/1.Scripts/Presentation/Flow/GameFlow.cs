@@ -42,6 +42,15 @@ namespace Game.Presentation.Flow
         BossReward
     }
 
+    /// <summary>화면 없는 단계를 어떻게 처리하는가(T114): 안내 한 줄만 띄우고 바로 진행 / 안내 후 타이틀 / 적용 전에 보여 주고 확인.</summary>
+    public enum TemporaryHandling
+    {
+        None,
+        AutoPickBattle,
+        AnnounceThenTitle,
+        ConfirmThenApply
+    }
+
     /// <summary>
     /// 씬 흐름(N39): 타이틀 → 챕터 선택·노드 선택 → 전투(또는 이벤트) → 상점 → 노드 선택 … → 보스 → 챕터 선택.
     /// 런 하나(<see cref="RunProgression"/>)를 씬 사이에 들고 다니며, 씬을 열 때마다 그 화면을
@@ -61,6 +70,9 @@ namespace Game.Presentation.Flow
 
         private string pendingScene;
 
+        // T114 임시 시험 패널(화면 없는 단계의 안내·확인). Ensure가 같은 오브젝트에 붙인다.
+        private TemporaryStepPanel panel;
+
         // 이번 보스의 진입 연출(챕터 노드 씬의 보스 확대 → 진입 확인)을 이미 열었는가. 전투를 시작하면 지운다.
         private bool bossShown;
 
@@ -70,7 +82,10 @@ namespace Game.Presentation.Flow
         /// <summary>진행 중인 런. 타이틀에서는 null.</summary>
         public RunProgression Run { get; private set; }
 
-        /// <summary>일반·엘리트·보스 전투의 레버리지(10 = 1.0). 레버리지 고르기 화면이 생기기 전까지의 기본값.</summary>
+        /// <summary>
+        /// 레버리지 기본값(10 = 1.0). 전투는 이제 레버리지 간판에서 고르므로(<see cref="HookUpBattle"/>) 화면 없는 경로
+        /// (타이틀 「상점만」 바로가기가 첫 전투를 헤드리스로 이기는 일)에서만 쓴다.
+        /// </summary>
         public int LeverageTenths { get; set; } = 10;
 
         /// <summary>지금 런이 어디까지 이어지는가(새 게임·바로가기). 타이틀로 돌아가면 FullRun으로 되돌린다.</summary>
@@ -152,6 +167,24 @@ namespace Game.Presentation.Flow
             }
         }
 
+        /// <summary>
+        /// 화면 없는 단계의 임시 처리 방식(T114). 이벤트 선택지: 전투 선택지가 있으면 그것을 고르고(안내 한 줄), 없으면
+        /// 「이벤트 화면 미연결」 안내 + 계속 뒤 타이틀로. 이벤트·보스 보상: 적용 전에 무엇을 고르는지 보여 주고 확인을 받아 적용한다.
+        /// </summary>
+        public static TemporaryHandling TemporaryHandlingFor(AutoStep step, bool eventHasBattleOption)
+        {
+            switch (step)
+            {
+                case AutoStep.EventChoice:
+                    return eventHasBattleOption ? TemporaryHandling.AutoPickBattle : TemporaryHandling.AnnounceThenTitle;
+                case AutoStep.EventReward:
+                case AutoStep.BossReward:
+                    return TemporaryHandling.ConfirmThenApply;
+                default:
+                    return TemporaryHandling.None;
+            }
+        }
+
         /// <summary>에디터에서 미리보기 메뉴(BattlePreviewMenu·ChapterPreviewMenu)로 들어온 Play에는 자동 시작이 끼어들지 않는다.</summary>
         public const string PreviewActiveSessionKey = "CardCircus.Preview.Active";
 
@@ -162,6 +195,7 @@ namespace Game.Presentation.Flow
             var host = new GameObject(nameof(GameFlow));
             DontDestroyOnLoad(host);
             Current = host.AddComponent<GameFlow>();
+            Current.panel = host.AddComponent<TemporaryStepPanel>();
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             host.AddComponent<DebugKeys>(); // 임시 디버그 키(O 체력·P 즉시 승리). 지울 때 이 한 줄과 DebugKeys.cs
 #endif
@@ -240,6 +274,7 @@ namespace Game.Presentation.Flow
             Run = null;
             Mode = FlowMode.FullRun;
             bossShown = false;
+            panel?.Hide();
             Load(TitleScene);
         }
 
@@ -260,13 +295,14 @@ namespace Game.Presentation.Flow
                 return;
             }
 
-            // 화면이 아직 없는 단계는 임시 자동 선택으로 건너뛴다(Event·BossReward 씬이 빌드 목록에 들어오면 그 화면을 쓴다).
+            // 화면이 아직 없는 단계는 임시 단계로 처리한다(T114: 안내·확인 뒤 진행. Event·BossReward 씬이 빌드 목록에 들어오면 그 화면을 쓴다).
             for (int guard = 0; guard < 8; guard++)
             {
                 var auto = AutoStepFor(Run.Phase, Application.CanStreamedLevelBeLoaded(EventScene),
                     Application.CanStreamedLevelBeLoaded(BossRewardScene));
                 if (auto == AutoStep.None) break;
-                if (!RunAutoStep(auto)) return;
+                if (panel != null && panel.IsWaiting) return; // 이미 확인을 기다리는 중
+                if (HandleTemporaryStep(auto) != TemporaryResult.Applied) return;
             }
 
             bool bossNext = Run.IsBossNext;
@@ -325,9 +361,7 @@ namespace Game.Presentation.Flow
                     break;
                 case BattleScene:
                     bossShown = false; // 전투가 시작되면 다음 보스 차례를 위해 지운다
-                    if (Run.Phase == RunPhase.BattleReady)
-                        Run.StartBattle(LeverageTenths); // 이벤트 전투는 TryChooseEventOption이 이미 시작했다
-                    Require<BattleScreen>(sceneName)?.Initialize(Run, OnBattleFinished);
+                    HookUpBattle(Require<BattleScreen>(sceneName));
                     break;
                 case ShopScene:
                     Require<ShopScreen>(sceneName)?.Initialize(Run, Camera.main, new InputSystemShopPointer(), OnShopLeft);
@@ -349,7 +383,18 @@ namespace Game.Presentation.Flow
         /// </summary>
         public void DebugFinishBattle()
         {
-            if (Run == null || !Run.DebugWinBattle())
+            if (Run == null || Run.Phase != RunPhase.Battle)
+                return;
+
+            // 카드 처리 연출 중(전투 화면이 바쁜 동안)에는 무시한다. 연출이 끝난 뒤 다시 누르면 된다.
+            var screen = FindAnyObjectByType<BattleScreen>();
+            if (screen != null && screen.IsSequenceBusy)
+            {
+                Debug.Log("디버그 키 P: 전투 화면이 연출 중이라 무시(끝난 뒤 다시)");
+                return;
+            }
+
+            if (!Run.DebugWinBattle())
                 return;
 
             Debug.Log("디버그 키 P: 전투 즉시 승리");
@@ -357,13 +402,44 @@ namespace Game.Presentation.Flow
         }
 #endif
 
+        // 전투 끝 처리는 한 번만 탄다: Battle 단계가 아니거나 전투가 아직 진행 중이면 무시한다(P 키·화면 콜백이 겹쳐도 안전).
         private void OnBattleFinished(BattleStatus status)
         {
+            if (Run == null || Run.Phase != RunPhase.Battle || Run.Battle == null || Run.Battle.Status == BattleStatus.Ongoing)
+            {
+                Debug.Log($"GameFlow: 전투 끝 처리 무시(phase {Run?.Phase}, 전투 {Run?.Battle?.Status}).");
+                return;
+            }
+
             Run.CompleteBattle(); // 상점·엘리트 공개·보스 보상·이벤트 보상·사망 중 다음 단계는 코어가 정한다
             if (ReturnsToTitleAfter(Mode, FlowStep.BattleFinished))
                 ShowTitle(); // 바로가기(전투만·이벤트 전투)는 전투가 끝나면 타이틀로
             else
                 Continue();
+        }
+
+        // 전투 씬 연결. 일반·엘리트·보스(BattleReady)는 레버리지 간판에서 L을 고른 뒤 StartBattle → Initialize.
+        // 이벤트 전투(T42)는 이미 Battle 단계(1.0 고정)라 간판 없이 바로 Initialize.
+        // 확정 콜백은 한 번만 받는다(재진입·오래된 콜백 방지).
+        private void HookUpBattle(BattleScreen screen)
+        {
+            if (screen == null) return;
+            var run = Run;
+            if (run.Phase != RunPhase.BattleReady)
+            {
+                screen.Initialize(run, OnBattleFinished);
+                return;
+            }
+
+            bool started = false;
+            screen.ChooseLeverage(run, tenths =>
+            {
+                if (started || Run != run || run.Phase != RunPhase.BattleReady)
+                    return;
+                started = true;
+                run.StartBattle(tenths);
+                screen.Initialize(run, OnBattleFinished);
+            });
         }
 
         private void OnShopLeft()
@@ -374,95 +450,155 @@ namespace Game.Presentation.Flow
                 Continue();
         }
 
-        // 임시 자동 선택(화면이 아직 없는 단계). 단계가 바뀌지 않으면 같은 자리에서 무한 반복하지 않게 false.
-        private bool RunAutoStep(AutoStep step)
+        // ───────────── 임시 단계(T114): 화면이 아직 없는 단계. 제거 조건은 TemporaryStepPanel.cs 맨 위 주석 ─────────────
+
+        private enum TemporaryResult
+        {
+            Applied,   // 바로 처리했다 → Continue의 루프가 이어 간다
+            Waiting,   // 패널에서 확인을 기다린다 → Continue는 여기서 멈춘다(확인하면 다시 Continue)
+            Failed     // 처리하지 못했다 → Continue는 멈춘다
+        }
+
+        private TemporaryResult HandleTemporaryStep(AutoStep step)
+        {
+            if (panel == null)
+            {
+                Debug.LogError("GameFlow: 임시 단계 패널이 없다(GameFlow.Ensure로 만든 흐름이 아님).");
+                return TemporaryResult.Failed;
+            }
+
+            int battleOption = step == AutoStep.EventChoice ? FindBattleOption() : -1;
+            switch (TemporaryHandlingFor(step, battleOption >= 0))
+            {
+                case TemporaryHandling.AutoPickBattle:
+                    return PickBattleOption(battleOption);
+                case TemporaryHandling.AnnounceThenTitle:
+                    AnnounceEventNotConnected();
+                    return TemporaryResult.Waiting;
+                case TemporaryHandling.ConfirmThenApply:
+                    ConfirmReward(step);
+                    return TemporaryResult.Waiting;
+                default:
+                    return TemporaryResult.Failed;
+            }
+        }
+
+        private int FindBattleOption()
+        {
+            var options = Run.CurrentEvent?.Options;
+            if (options == null) return -1;
+            for (int index = 0; index < options.Count; index++)
+                if (options[index].Kind == EventOptionKind.Battle) return index;
+            return -1;
+        }
+
+        private TemporaryResult PickBattleOption(int index)
+        {
+            string message = $"임시 자동 선택: 이벤트 {Run.CurrentEvent.Id}의 전투 선택지({index})";
+            Debug.Log(message);
+            panel.Notice(message);
+            var before = Run.Phase;
+            Run.TryChooseEventOption(index);
+            return Run.Phase == before ? TemporaryResult.Failed : TemporaryResult.Applied;
+        }
+
+        // 전투 선택지가 없는 이벤트: 「이벤트 화면 미연결」 안내 + 계속. 계속은 보상 없이 이벤트를 넘기려 하고,
+        // 코어에 그 전이가 없으면 상태를 그대로 두고 타이틀로 돌아간다(T114).
+        private void AnnounceEventNotConnected()
+        {
+            string eventId = Run.CurrentEvent?.Id ?? "(없음)";
+            const string body = "이 이벤트에는 전투 선택지가 없습니다. 계속을 누르면 보상 없이 넘기려 하며, 코어에 그 전이가 없으면 상태를 그대로 두고 타이틀로 돌아갑니다.";
+            Debug.Log($"임시 안내: 이벤트 화면 미연결(이벤트 {eventId}, 전투 선택지 없음)");
+            panel.Confirm("이벤트 화면 미연결", body, "계속", () =>
+            {
+                try
+                {
+                    Run.CompleteUnconfiguredEvent();
+                }
+                catch (InvalidOperationException)
+                {
+                    Debug.Log("임시 안내: 코어에 보상 없이 이벤트를 끝내는 전이가 없어 타이틀로 돌아간다.");
+                    ShowTitle();
+                    return;
+                }
+
+                Continue();
+            });
+        }
+
+        // 자동 보상: 적용 전에 무엇을 고르는지 보여 주고, 확인하면 적용한 뒤 Continue.
+        private void ConfirmReward(AutoStep step)
+        {
+            string description = DescribeTemporaryReward(step);
+            Debug.Log($"임시 자동 선택(확인 대기): {description}");
+            panel.Confirm("임시 자동 선택", description, "확인", () => ApplyTemporaryReward(step));
+        }
+
+        private string DescribeTemporaryReward(AutoStep step)
+        {
+            if (step == AutoStep.BossReward)
+            {
+                if (Run.InnovationChoices.Count == 0)
+                    return "보스 보상(체력·기본 카드 강화·재굴림)은 이미 규칙대로 지급됐습니다. 혁신 선택지가 없어 그대로 계속합니다.";
+                var innovation = Run.InnovationChoices[0];
+                return $"혁신 선택지 중 첫 번째 「{innovation.Name}」({innovation.Id})을 고릅니다.";
+            }
+
+            if (Run.EventCardChoices.Count > 0)
+            {
+                var card = Run.EventCardChoices[0];
+                return $"이벤트 보상 카드 후보 0번 「{DefaultCardTextSource.GetName(card)}」({card.Id})을 고릅니다.";
+            }
+
+            if (Run.EventModificationChoices.Count > 0)
+            {
+                var targets = Run.GetEventModificationTargets(0);
+                if (targets.Count == 0)
+                    return "이벤트 개조 보상 후보 0번에 적용할 주사위가 없습니다.";
+                var target = targets[0];
+                string face = target.FaceIndex.HasValue ? $" 면 {target.FaceIndex.Value + 1}번" : string.Empty;
+                return $"이벤트 개조 보상 후보 0번(상품 {Run.EventModificationChoices[0].Id})을 주사위 {target.DieIndex + 1}번{face}에 적용합니다.";
+            }
+
+            return "이벤트 보상 후보가 없습니다.";
+        }
+
+        private void ApplyTemporaryReward(AutoStep step)
         {
             var before = Run.Phase;
             try
             {
-                switch (step)
+                if (step == AutoStep.BossReward)
                 {
-                    case AutoStep.EventChoice:
-                        AutoChooseEventOption();
-                        break;
-                    case AutoStep.EventReward:
-                        AutoChooseEventReward();
-                        break;
-                    case AutoStep.BossReward:
-                        AutoContinueBossReward();
-                        break;
+                    if (Run.InnovationChoices.Count == 0) Run.ContinueBossReward();
+                    else Run.ChooseInnovation(Run.InnovationChoices[0].Id);
+                }
+                else if (Run.EventCardChoices.Count > 0)
+                {
+                    Run.ChooseEventCard(0);
+                }
+                else
+                {
+                    foreach (var target in Run.GetEventModificationTargets(0))
+                    {
+                        if (Run.TryChooseEventModification(0, target.DieIndex, target.FaceIndex)) break;
+                    }
                 }
             }
-            catch (InvalidOperationException error)
+            catch (Exception error) when (error is InvalidOperationException || error is ArgumentException)
             {
-                Debug.LogError($"GameFlow: 임시 자동 선택({step}) 실패: {error.Message}");
-                return false;
+                Debug.LogError($"GameFlow: 임시 자동 선택({step}) 적용 실패: {error.Message}");
             }
 
             if (Run.Phase == before)
             {
-                Debug.LogError($"GameFlow: 임시 자동 선택({step})이 단계를 바꾸지 못했다(phase {before}).");
-                return false;
-            }
-
-            return true;
-        }
-
-        private void AutoChooseEventOption()
-        {
-            var options = Run.CurrentEvent?.Options;
-            if (options == null)
-            {
-                Debug.Log("임시 자동 선택: 이벤트 내용이 없어 건너뜀");
-                Run.CompleteUnconfiguredEvent();
+                Debug.LogError($"GameFlow: 임시 자동 선택({step})이 단계를 바꾸지 못해 타이틀로 돌아간다(phase {before}).");
+                ShowTitle();
                 return;
             }
 
-            for (int index = 0; index < options.Count; index++)
-            {
-                if (options[index].Kind != EventOptionKind.Battle) continue;
-                Debug.Log($"임시 자동 선택: 이벤트 {Run.CurrentEvent.Id}의 전투 선택지({index})");
-                Run.TryChooseEventOption(index);
-                return;
-            }
-
-            for (int index = 0; index < options.Count; index++)
-            {
-                Debug.Log($"임시 자동 선택: 이벤트 {Run.CurrentEvent.Id}의 교환 선택지({index})");
-                if (Run.TryChooseEventOption(index)) return;
-            }
-        }
-
-        private void AutoChooseEventReward()
-        {
-            if (Run.EventCardChoices.Count > 0)
-            {
-                Debug.Log($"임시 자동 선택: 이벤트 보상 카드 0번({Run.EventCardChoices[0].Id})");
-                Run.ChooseEventCard(0);
-                return;
-            }
-
-            if (Run.EventModificationChoices.Count == 0)
-                throw new InvalidOperationException("The event reward offers neither cards nor modifications.");
-
-            foreach (var target in Run.GetEventModificationTargets(0))
-            {
-                Debug.Log($"임시 자동 선택: 이벤트 개조 0번 상품(주사위 {target.DieIndex}, 면 {target.FaceIndex?.ToString() ?? "-"})");
-                if (Run.TryChooseEventModification(0, target.DieIndex, target.FaceIndex)) return;
-            }
-        }
-
-        private void AutoContinueBossReward()
-        {
-            if (Run.InnovationChoices.Count == 0)
-            {
-                Debug.Log("임시 자동 선택: 보스 보상 이어 가기(혁신 선택지 없음)");
-                Run.ContinueBossReward();
-                return;
-            }
-
-            Debug.Log($"임시 자동 선택: 보스 보상 혁신 {Run.InnovationChoices[0].Id}");
-            Run.ChooseInnovation(Run.InnovationChoices[0].Id);
+            panel.Notice($"임시 자동 선택 적용: {step}");
+            Continue();
         }
 
         private static T Require<T>(string sceneName) where T : UnityEngine.Object
