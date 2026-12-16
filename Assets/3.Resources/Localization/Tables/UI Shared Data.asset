@@ -1035,6 +1035,74 @@ MonoBehaviour:
     m_Key: battle.event.restored
     m_Metadata:
       m_Items: []
+  - m_Id: 718360068218880
+    m_Key: battle.enemy.countNext
+    m_Metadata:
+      m_Items: []
+  - m_Id: 718644941152256
+    m_Key: battle.enemy.next
+    m_Metadata:
+      m_Items: []
+  - m_Id: 718644983095296
+    m_Key: node.kind.general
+    m_Metadata:
+      m_Items: []
+  - m_Id: 718644983095297
+    m_Key: node.kind.event
+    m_Metadata:
+      m_Items: []
+  - m_Id: 718644983095298
+    m_Key: node.kind.elite
+    m_Metadata:
+      m_Items: []
+  - m_Id: 718644983095299
+    m_Key: node.kind.boss
+    m_Metadata:
+      m_Items: []
+  - m_Id: 718644983095300
+    m_Key: chapter.pack
+    m_Metadata:
+      m_Items: []
+  - m_Id: 718644983095301
+    m_Key: chapter.cleared
+    m_Metadata:
+      m_Items: []
+  - m_Id: 718644983095302
+    m_Key: chapter.confirm
+    m_Metadata:
+      m_Items: []
+  - m_Id: 718644983095303
+    m_Key: chapter.back
+    m_Metadata:
+      m_Items: []
+  - m_Id: 718644983095304
+    m_Key: chapter.bossDesc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 718644983095305
+    m_Key: chapter.order
+    m_Metadata:
+      m_Items: []
+  - m_Id: 718644983095306
+    m_Key: node.enter
+    m_Metadata:
+      m_Items: []
+  - m_Id: 718644983095307
+    m_Key: node.remaining
+    m_Metadata:
+      m_Items: []
+  - m_Id: 718844439027712
+    m_Key: enemy.chapter-1-boss.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 718844543885312
+    m_Key: enemy.chapter-2-boss.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 718844543885313
+    m_Key: enemy.chapter-3-boss.desc
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

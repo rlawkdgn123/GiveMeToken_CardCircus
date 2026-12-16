@@ -823,11 +823,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 378007322615808
-    m_Localized: "Face total {0} \u2192 damage {1}"
+    m_Localized: "Hit total {0} \u2192 damage {1}"
     m_Metadata:
       m_Items: []
   - m_Id: 378007364558848
-    m_Localized: "Face total {0} \xD7 {1} (rounded up) \u2192 damage {2}"
+    m_Localized: "Hit total {0} \xD7 {1} (rounded up) \u2192 damage {2}"
     m_Metadata:
       m_Items: []
   - m_Id: 378872687222784
@@ -1036,6 +1036,74 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 420832823205888
     m_Localized: "Health {0} \u2192 {1} (restored)"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 718360068218880
+    m_Localized: "Acts in {0} cards \xB7 then {1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 718644941152256
+    m_Localized: "Next turn: {0} cards \xB7 {1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 718644983095296
+    m_Localized: Battle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 718644983095297
+    m_Localized: Event
+    m_Metadata:
+      m_Items: []
+  - m_Id: 718644983095298
+    m_Localized: Elite
+    m_Metadata:
+      m_Items: []
+  - m_Id: 718644983095299
+    m_Localized: Boss
+    m_Metadata:
+      m_Items: []
+  - m_Id: 718644983095300
+    m_Localized: Chapter {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 718644983095301
+    m_Localized: Cleared
+    m_Metadata:
+      m_Items: []
+  - m_Id: 718644983095302
+    m_Localized: Enter This Chapter
+    m_Metadata:
+      m_Items: []
+  - m_Id: 718644983095303
+    m_Localized: Other Packs
+    m_Metadata:
+      m_Items: []
+  - m_Id: 718644983095304
+    m_Localized: Boss
+    m_Metadata:
+      m_Items: []
+  - m_Id: 718644983095305
+    m_Localized: Stage {0} of 3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 718644983095306
+    m_Localized: Enter
+    m_Metadata:
+      m_Items: []
+  - m_Id: 718644983095307
+    m_Localized: Remaining
+    m_Metadata:
+      m_Items: []
+  - m_Id: 718844439027712
+    m_Localized: No phase change. Attacks the same way to the end.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 718844543885312
+    m_Localized: At half strength or less, rolls one more attack die.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 718844543885313
+    m_Localized: At half strength or less, acts after every card.
     m_Metadata:
       m_Items: []
   references:
