@@ -36,7 +36,7 @@ namespace Game.Editor
             report.AppendLine();
             report.AppendLine(FormattableString.Invariant(
                 $"- 조합마다 상점 경로 {cohortCount}개에 전투를 각각 {trialsPerMember}회 실행했다. 상점 시드는 {cohortSeed}, 전투 시드는 {battleSeed}다. 같은 빌드·시점의 레버리지 비교에는 같은 시드를 썼다."));
-            report.AppendLine($"- 모든 전투는 체력 {rules.StartingHealth}에서 독립 시작한다. 기본 카드는 상대 챕터 이전 보스 수에 따라 보스당 +{rules.BossFaceBonus}를 적용한다. 보스 참고 행에도 공통 전투 공격·보상을 적용했다. 보스 전용 행동과 연전 체력 이월은 실험 범위 밖이다.");
+            report.AppendLine($"- 모든 전투는 체력 {rules.StartingHealth}에서 독립 시작한다. 기본 카드는 상대 챕터 이전 보스 수에 따라 보스당 +{rules.BossFaceBonus}를 적용한다. 보스 행에도 공통 전투 공격·보상을 적용했다. 보스 전용 행동과 연전 체력 이월은 실험 범위 밖이다.");
             report.AppendLine("- 상점 경로는 모드 A의 방문별 독립 예산으로 실제 상점 구매와 리롤을 실행했다. 기본 덱은 기본 카드만 쓰고 균등 개조를 구매한다. 균등 빌드는 총합이 낮은 주사위와 N7·S1에, 집중 빌드는 2번 주사위와 N1·N2·N6·S3에 투자한다. 실험 정책은 방문마다 카드 최대 한 장, ID마다 한 장만 산다.");
             report.AppendLine("- 카드는 N33 누적 방식으로 처리한다: 카드가 쓰는 1~k번 주사위만 순서대로 굴리고, 타격마다 floor(보정된 눈 × 배율)를 바로 적용하며, 적이 죽으면 남은 주사위는 굴리지 않는다(CARD_SET_1 1절, T71~T73).");
             report.AppendLine("- 시작 덱은 전투마다 시드로 섞었다. 손패에서 지불 후 살 수 있는 카드 중 굴림 전 기대 피해/비용이 가장 큰 카드를 쓴다. 동점은 기대 피해, 낮은 비용, 손패 순서다. 패스는 사용하지 않는다. 안전하게 낼 수 있는 카드가 없으면 결제 사망까지 실제 엔진으로 처리한다.");
