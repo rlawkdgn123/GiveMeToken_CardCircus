@@ -501,12 +501,14 @@ namespace Game.Presentation.Battle
 
                     // 목표를 모두 달성했고 체력 보상 선택지면 코어가 더해질 값을 준다(EventBattleHealthReward). 「+n」만 띄우고
                     // 최종 체력(복원 + 보상)은 화면이 더하지 않는다 — 다음 화면(보상·노드)이 코어 체력을 그대로 보인다.
+                    // 같은 자리(FloatAnchor)에 겹치면 「→ 30」을 덮으므로 복원 문구(2.2초)가 사라진 뒤 띄우고, 1.6초 머물게 한다.
                     var reward = run.EventBattleHealthReward;
                     if (reward.HasValue)
                     {
-                        yield return new WaitForSecondsRealtime(0.6f);
+                        yield return new WaitForSecondsRealtime(2.2f);
                         FloatingText.Spawn(this, transform, BigNumberFormat.Signed(reward.Value), ArtPalette.Candle,
-                            healthMeter.FloatAnchor, CameraPose.BattlePitch);
+                            healthMeter.FloatAnchor, CameraPose.BattlePitch, 4f, 1.6f);
+                        yield return new WaitForSecondsRealtime(0.6f); // 아래 1.2초와 합쳐 +n이 끝까지 보인 뒤 화면을 넘긴다
                     }
                 }
             }
