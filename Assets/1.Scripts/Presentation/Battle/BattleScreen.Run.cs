@@ -72,7 +72,7 @@ namespace Game.Presentation.Battle
             banner = PrimitiveFactory.Text(bannerRoot, "BannerText", string.Empty, 2.45f, ArtPalette.Bone, Vector3.zero, true);
             bannerRoot.gameObject.SetActive(false);
 
-            // 적 공격 결과 줄(T67): 상대 주사위 줄 왼쪽 빈 테이블 위 3D 명판에 「눈 합 → 피해」(주사위를 가리지 않게).
+            // 적 공격 결과 줄(T67): 상대 주사위 줄 왼쪽 빈 테이블 위 3D 명판에 「타격 합 → 피해」(주사위를 가리지 않게).
             // 다음 행동을 시작하면 숨긴다. 명판은 글자의 자식이라 글자와 함께 켜지고 꺼진다.
             // 명판 오른쪽 끝을 상대 주사위 구역 왼쪽 경계 0.15 앞에 고정하고, 폭은 문구에 맞춰 왼쪽으로 늘린다(ShowAttackResult).
             var opponentZone = BattleLayout.OpponentDiceZone;
@@ -389,7 +389,7 @@ namespace Game.Presentation.Battle
         }
 
         /// <summary>
-        /// 「눈 합 N → 피해 D」. N은 화면에 굴린 눈을 더한 값(레버리지 적용 전, 코어 정의와 같음),
+        /// 「타격 합 N → 피해 D」(UI_TEXT_1, T91 문안). 지금 N은 화면에 굴린 적 공격 주사위 눈을 더한 값(레버리지 적용 전, 코어 정의와 같음),
         /// D는 코어 최종 피해 EnemyDamage(합 × 레버리지, 올림). 레버리지가 1이 아니면 배율과 「올림」을 함께 적어
         /// 두 숫자가 왜 다른지 보이게 한다. 배율 곱셈·올림은 화면이 하지 않는다.
         /// </summary>
@@ -399,9 +399,9 @@ namespace Game.Presentation.Battle
             foreach (var roll in rolls) sum += roll;
 
             attackResultText.text = leverageTenths == 10
-                ? UiText.Format("battle.enemy.attackResult", "눈 합 {0} → 피해 {1}",
+                ? UiText.Format("battle.enemy.attackResult", "타격 합 {0} → 피해 {1}",
                     BigNumberFormat.ToText(sum), BigNumberFormat.ToText(damage))
-                : UiText.Format("battle.enemy.attackResultLeverage", "눈 합 {0} × {1} (올림) → 피해 {2}",
+                : UiText.Format("battle.enemy.attackResultLeverage", "타격 합 {0} × {1} (올림) → 피해 {2}",
                     BigNumberFormat.ToText(sum), BigNumberFormat.Factor(leverageTenths, 10), BigNumberFormat.ToText(damage));
             attackResultText.gameObject.SetActive(true);
             // 명판 폭 = 문구 폭 + 여백, 오른쪽 끝은 고정(상대 주사위 구역을 침범하지 않음).
