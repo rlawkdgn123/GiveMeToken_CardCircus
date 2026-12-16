@@ -173,3 +173,18 @@
 | title.menu.shop | 상점만 | Shop Only | 시험용 |
 | title.menu.eventBattle | 이벤트 전투 | Event Battle | 시험용 |
 | title.menu.quit | 게임 종료 | Quit Game | Soot 바탕 탭(T110) |
+
+## 9. 레버리지 선택 문구 (아트 요청, ART_BIBLE 6.12, T113)
+
+키 이름과 한국어는 코드 기준이고, 영어는 기획이 정했다. 숫자는 코어 계산값 그대로다(화면 숫자 = 실제 계산).
+
+| 키 | 한국어 | English | 자리표시자 |
+|---|---|---|---|
+| battle.leverage.title | 레버리지 | Leverage | — (간판 제목) |
+| battle.leverage.confirm | 이 배율로 시작 | Start at this rate | — (확정 버튼) |
+| battle.leverage.damage | 적 공격 피해 × {0} (올림) | Enemy attack damage × {0} (rounded up) | {0} 고른 레버리지 L(1.0~5.0, 0.1 단위, 소수 한 자리) |
+| battle.leverage.reward | 승리 보상 {0} · 오버킬이면 {1} | Victory reward {0} · {1} with overkill | {0} = ceil(적 시작 인력 × L), {1} = ceil((적 시작 인력 + 오버킬 보상 5) × L) (GAME_CONTEXT 5-1, N18) |
+
+- **규칙 대조:** 레버리지는 적 공격 피해와 승리 보상에만 곱하고 내가 주는 피해에는 곱하지 않는다(GAME_CONTEXT 5-1). 문구도 그 두 가지만 보인다.
+- **이벤트 전투:** 레버리지 1.0 고정(T42)이라 이 간판을 띄우지 않는다.
+- **첫 선택값:** 1.0(T111).
