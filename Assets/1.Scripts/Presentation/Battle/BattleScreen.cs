@@ -84,6 +84,7 @@ namespace Game.Presentation.Battle
             UpdateSampleInput();
             UpdateSampleEnemyInput();
             UpdateRunHover();
+            UpdateLeverageInput();
         }
 
         private void SetupCamera()
