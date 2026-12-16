@@ -13,6 +13,7 @@
 | battle.enemy.attackResult | 타격 합 {0} → 피해 {1} | Hit total {0} → damage {1} | {0} 레버리지 전 적 턴 타격 합(T91), {1} 최종 피해. T91 구현 전에는 적 공격 주사위 눈 합을 넣고 문구는 그대로 쓴다(지금 적 주사위는 전부 공격이라 눈 합 = 타격 합, 2026-12-16) |
 | battle.enemy.attackResultLeverage | 타격 합 {0} × {1} (올림) → 피해 {2} | Hit total {0} × {1} (rounded up) → damage {2} | {0} 레버리지 전 적 턴 타격 합(T91), {1} 레버리지 소수(T61), {2} 최종 피해 |
 | battle.enemy.next | 다음 행동: {0}장 · {1} | Next turn: {0} cards · {1} | {0} 다음 적 턴 장수, {1} 카드 이름 목록(이름 사이 「, 」, 영어도 「, 」). 적 카드 예고(T91, ART_BIBLE 6.4.2) |
+| battle.enemy.dieFaces | {0}번 {1} | Die {0}: {1} | {0} 적 주사위 번호(1~4), {1} 그 주사위의 면 목록(행 상수 그대로, 예 [0,1,2,2,2,2]). 적 주사위는 주사위별 면 목록으로 표시(T98), 팩 2는 1·3번과 2·4번이 다름(ENEMY_DECK_1 1절) |
 | battle.card.damage | 피해: {0}번 주사위 눈 | Damage: die {0} face | {0} 주사위 번호 |
 | battle.card.damageFactor | 피해: {0}번 주사위 눈의 합 ×{1} (내림) | Damage: sum of die {0} faces ×{1} (rounded down) | {0} 주사위 번호 목록, {1} 소수 배율(T61) |
 | battle.card.unsupported | 아직 효과가 구현되지 않은 카드입니다 | This card's effect is not implemented yet | — |
