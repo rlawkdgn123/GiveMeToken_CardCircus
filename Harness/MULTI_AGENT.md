@@ -14,7 +14,7 @@
 
 - 짧고 독립적인 조사, 검색, 검토처럼 결과만 받으면 되는 일은 서브에이전트로 해.
 - 오래 걸리거나, 진행 중에 팀원이나 헤드가 끼어들어 방향을 바꿀 수 있어야 하거나, 팀원이 화면에서 따로 지켜봐야 하는 일은 워커 세션으로 해.
-- 워커는 팀장마다 최대 3개까지 둔다. 더 필요하면 총괄을 거쳐 팀원(사람)에게 먼저 물어봐. 워커 모델은 대부분 Claude Sonnet high(`--agent claude --model claude-sonnet-5-5 --effort high`) 또는 Codex terra high(`--agent codex --model gpt-6.1-terra --effort high`)급으로 연다.
+- 워커는 팀장마다 최대 3개까지 둔다. 더 필요하면 총괄을 거쳐 팀원(사람)에게 먼저 물어봐. 워커 모델은 대부분 Claude Sonnet high(`--agent claude --model claude-sonnet-5-5 --effort high`) 또는 Codex terra high(`--agent codex --model gpt-6.1-terra --effort high`)급으로 연다. 아트 워커가 이미지 생성을 할 때는 Codex sol medium(`--agent codex --model gpt-6.2-sol --effort medium`)으로 연다.
 - **토론 세션:** 총괄은 결정 전에 Codex 토론 세션과 반드시 논의하고 최종 결정은 직접 내린다. 팀장도 추가 의견이나 심도 있는 검토가 필요하면 자기 파트용 토론 팀원을 열어(총괄에게 알리고) 관련 정보로 토론한다. 토론 상대는 반대 엔진으로 둔다: 팀장이 Claude면 Codex 팀원, Codex면 Claude 팀원(총괄은 Claude라 Codex). 토론 팀원은 위 워커 수에 세지 않는다. 사람의 승인이 필요한 일은 토론을 끝낸 뒤 최종안만 총괄을 거쳐 묻는다. 결론이 나지 않은 쟁점도 양쪽 안을 정리해 함께 올린다.
 
 ## 워커 띄우기
