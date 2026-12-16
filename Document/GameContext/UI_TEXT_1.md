@@ -10,7 +10,7 @@
 | battle.enemy.count | 행동까지 {0}장 | Cards until it acts: {0} | {0} 남은 장수 |
 | battle.enemy.countNext | 행동까지 {0}장 · 다음 {1} | Acts in {0} cards · then {1} | {0} 코어 남은 카운트, {1} 리필 패턴의 다음 값(리필이 고정이면 battle.enemy.count만 씀). 기획 제안 키(N40·T91) |
 | battle.enemy.attack | 공격 주사위 {0}개 · 눈 {1} | Attack dice: {0} · Faces: {1} | {0} 개수, {1} 눈 목록 (N40 적 카드 방식에서는 쓰지 않을 예정, 코드에서 빠지면 삭제) |
-| battle.enemy.attackResult | 타격 합 {0} → 피해 {1} | Hit total {0} → damage {1} | {0} 레버리지 전 적 턴 타격 합(T91), {1} 최종 피해 |
+| battle.enemy.attackResult | 타격 합 {0} → 피해 {1} | Hit total {0} → damage {1} | {0} 레버리지 전 적 턴 타격 합(T91), {1} 최종 피해. T91 구현 전에는 적 공격 주사위 눈 합을 넣고 문구는 그대로 쓴다(지금 적 주사위는 전부 공격이라 눈 합 = 타격 합, 2026-12-16) |
 | battle.enemy.attackResultLeverage | 타격 합 {0} × {1} (올림) → 피해 {2} | Hit total {0} × {1} (rounded up) → damage {2} | {0} 레버리지 전 적 턴 타격 합(T91), {1} 레버리지 소수(T61), {2} 최종 피해 |
 | battle.enemy.next | 다음 행동: {0}장 · {1} | Next turn: {0} cards · {1} | {0} 다음 적 턴 장수, {1} 카드 이름 목록(이름 사이 「, 」, 영어도 「, 」). 적 카드 예고(T91, ART_BIBLE 6.4.2) |
 | battle.card.damage | 피해: {0}번 주사위 눈 | Damage: die {0} face | {0} 주사위 번호 |
