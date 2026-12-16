@@ -139,3 +139,35 @@
 | enemy.chapter-3-boss.desc | 인력이 절반 이하가 되면 카드 1장마다 행동한다. | At half strength or less, acts after every card. |
 
 「절반 이하」는 규칙의 「인력이 시작값의 50 % 이하」와 같은 뜻이다(BOSS_EVENT_1 2절). 일반 적 이름 `enemy.chapter-n-easy|medium|hard|elite.name`의 n은 이제 진입 순서(T85)라 「챕터 n」 표기가 어색하다. 컨셉 이름이 정해질 때 같이 고친다.
+
+## 7. 이벤트 선택지 화면 문구 (아트 요청, T108·T109)
+
+키 이름과 한국어는 코드 기준이고, 영어는 기획이 정했다. 수치는 코어 값 그대로 넣는다(화면 숫자 = 실제 계산).
+
+| 키 | 한국어 | English | 자리표시자 |
+|---|---|---|---|
+| event.kind.battle | 전투 | Battle | — (선택지 종류 표시) |
+| event.kind.trade | 교환 | Trade | — (선택지 종류 표시) |
+| event.trade.costLine | 체력 −{0} | Health −{0} | {0} 교환 비용(체력 결제, T56) |
+| event.health.change | 체력 {0} → {1} | Health {0} → {1} | {0} 결제 전 체력, {1} 결제 후 체력 |
+| event.reward.pickCard | 보상 카드를 한 장 고르세요 | Choose one reward card | — |
+| event.reward.pickMod | 주사위 개조를 하나 고르세요 | Choose one die modification | — |
+| event.mod.die | {0}번 주사위 | Die {0} | {0} 주사위 번호(1~4) |
+| event.mod.after | {0}번 주사위: {1} | Die {0}: {1} | {0} 주사위 번호, {1} 개조 뒤 면 목록 |
+
+- **문구 맞춤:** 「체력」은 battle.event.restored의 「체력 {0} → {1}」과 같은 표기다.
+- **교환 사망 경고:** 결제 후 0 이하 체력이면 사망하는 치명 결제(T56)를 위한 것이다. 경고 문구는 공통 키 warning.fatal.*(4절)을 쓰는 것을 권한다. battle.warning.confirmAgain은 「같은 카드를 한 번 더」라서 간판에는 맞지 않는다. 간판용 재확인 문구가 따로 필요하면 아트가 키를 넘기면 추가한다. 두 번째 클릭으로 진행하는 방식은 T109.
+
+## 8. 임시 타이틀 화면 문구 (아트 요청, T107·T110)
+
+키 이름은 코드 기준이다. 게임 이름은 N27 임시 제목 그대로 쓴다(한국어·영어 같은 표기).
+
+| 키 | 한국어 | English | 비고 |
+|---|---|---|---|
+| title.name | Cardice Circus | Cardice Circus | 임시 제목(N27, T107) |
+| title.note | 임시 타이틀 · 시험용 메뉴 | Temporary title · Test menu | 임시 안내 줄 |
+| title.menu.newGame | 새 게임 | New Game | 전체 루프 |
+| title.menu.battle | 전투만 | Battle Only | 시험용 |
+| title.menu.shop | 상점만 | Shop Only | 시험용 |
+| title.menu.eventBattle | 이벤트 전투 | Event Battle | 시험용 |
+| title.menu.quit | 게임 종료 | Quit Game | Soot 바탕 탭(T110) |
