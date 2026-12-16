@@ -79,12 +79,21 @@ namespace Game.Core.Combat
         public BossPhaseTransition PhaseTransition { get; }
         public BattleStatus Status { get; }
 
+        /// <summary>
+        /// 적 덱 행(N40)이 이번에 행동했으면 그 턴의 기록(낸 카드·주사위·타격 목록, 타격 합 S, 리필, 다음 예고).
+        /// 이때 EnemyAttackRolls는 낸 카드들의 굴림을 이어 붙인 것이고, EnemyDamage = ceil(S × 레버리지)다(눈의 합이 아니라 타격 합 기준).
+        /// 공격 주사위 적이거나 행동하지 않았으면 null.
+        /// </summary>
+        public EnemyTurnResult EnemyTurn { get; }
+
         internal BattleActionResult(BattleCard card, IReadOnlyList<BigInteger> playerRolls,
             BigInteger cardDamage, IReadOnlyList<BigInteger> enemyAttackRolls, BigInteger enemyDamage, BigInteger victoryReward,
             BattleStatus status, IReadOnlyList<BigInteger> adjustedPlayerRolls = null,
             IReadOnlyList<DieReroll> rerolls = null, BossPhaseTransition phaseTransition = null,
-            bool didOverkill = false, IReadOnlyList<CardHitResult> cardHits = null, bool cardStoppedEarly = false)
+            bool didOverkill = false, IReadOnlyList<CardHitResult> cardHits = null, bool cardStoppedEarly = false,
+            EnemyTurnResult enemyTurn = null)
         {
+            EnemyTurn = enemyTurn;
             Card = card;
             PlayerRolls = playerRolls;
             AdjustedPlayerRolls = adjustedPlayerRolls ?? playerRolls;

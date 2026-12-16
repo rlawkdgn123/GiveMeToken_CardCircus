@@ -40,26 +40,33 @@ namespace Game.Editor
             report.AppendLine();
             report.AppendLine("챕터별 체력 풀 60·100·160, 상점 6·12·18회 뒤의 균등·집중 빌드를 사용했다. 보스의 실전 단계 전환과 앞선 보스 수에 따른 기본 카드 강화는 적용한다. 독립 전투의 시작 재굴림 스택은 0이다.");
             report.AppendLine();
-            report.AppendLine("| 챕터 | 상점 | 빌드 | 시작 체력 | L | 승/전체 | 승률 | 기준 | 판정 | 단계 전환 횟수 | 평균 받은 피해 |");
-            report.AppendLine("| ---: | ---: | --- | ---: | ---: | ---: | ---: | --- | --- | ---: | ---: |");
+            CombatBenchmarkReport.AppendEnemyAxes(report, combat.Enemies.All.Where(enemy => enemy.Tier == EnemyTier.Boss));
+            report.AppendLine("보스는 「팩 보스 × 진입 순서」 9행(T86)이다. 진입 순서 행의 체력 풀·상점 회수를 쓴다.");
+            report.AppendLine();
+            report.AppendLine("| 진입 순서 | 보스 | 상점 | 빌드 | 시작 체력 | L | 승/전체 | 승률 | 기준 | 판정 | 단계 전환 횟수 | 평균 받은 피해 |");
+            report.AppendLine("| ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: | --- | --- | ---: | ---: |");
             int bossCells = 0;
-            foreach (var boss in combat.Enemies.All.Where(enemy => enemy.Tier == EnemyTier.Boss).OrderBy(enemy => enemy.Chapter))
+            var enemyCards = CombatBenchmarkMenu.CardLookup(shop);
+            var diversity = new System.Collections.Generic.List<(EnemyDefinition, CombatBenchmarkResult)>();
+            foreach (var boss in combat.Enemies.All.Where(enemy => enemy.Tier == EnemyTier.Boss).OrderBy(enemy => enemy.Chapter).ThenBy(enemy => enemy.BossOf))
             foreach (var archetype in new[] { CombatBuildArchetype.Equal, CombatBuildArchetype.Focused })
             foreach (int leverage in BossLeverage)
             {
                 int visits = boss.Chapter * shop.Settings.Shop.PhaseSize;
                 int health = BossStartingHealth[boss.Chapter - 1];
                 var result = benchmark.Measure(combat, boss, leverage, builds[(visits, archetype)].ToArray(), Trials,
-                    BattleSeed, startingHealth: health);
+                    BattleSeed, startingHealth: health, enemyCards: enemyCards);
+                diversity.Add((boss, result));
                 double rate = (double)result.Wins / result.Trials;
                 bool met = leverage == 20 ? rate >= 0.60 && rate <= 0.80 : rate <= 0.30;
                 string target = leverage == 20 ? "60–80%" : "≤30%";
                 report.AppendLine(FormattableString.Invariant(
-                    $"| {boss.Chapter} | {visits} | {Name(archetype)} | {health} | {leverage / 10m:F1} | {result.Wins}/{result.Trials} | {rate:P2} | {target} | {(met ? "충족" : "범위 밖")} | {result.PhaseTransitions} | {result.MeanIncomingDamage:F2} |"));
+                    $"| {boss.Chapter} | {boss.BossOf} | {visits} | {Name(archetype)} | {health} | {leverage / 10m:F1} | {result.Wins}/{result.Trials} | {rate:P2} | {target} | {(met ? "충족" : "범위 밖")} | {result.PhaseTransitions} | {result.MeanIncomingDamage:F2} |"));
                 bossCells++;
             }
 
             report.AppendLine();
+            CombatBenchmarkReport.AppendDiversity(report, diversity);
             report.AppendLine("## 이벤트 목표");
             report.AppendLine();
             report.AppendLine($"각 챕터 시작 시점(상점 0·6·12회)의 기본·균등·집중 덱으로 챕터 중간 적과 싸운다. 시작 체력 {combat.Rules.StartingHealth}, L={events.LeverageTenths / 10m:F1}, 시작 재굴림 스택 0이다. 목표 달성률의 분모는 전투 전체 횟수다. 목표 판정은 카드 제출·받은 피해·오버킬을 실제 엔진에서 읽는다. 교환 E5는 목표 전투가 없으므로 이 표에서 제외한다.");
@@ -82,7 +89,7 @@ namespace Game.Editor
                             continue;
                         var result = benchmark.Measure(combat, enemy, events.LeverageTenths, snapshots, Trials, BattleSeed,
                             victoryObjective: battle => EventRules.MeetsGoals(option, chapter, battle.CardsSubmitted,
-                                battle.IncomingDamage, battle.DidOverkill));
+                                battle.IncomingDamage, battle.DidOverkill), enemyCards: enemyCards);
                         report.AppendLine(FormattableString.Invariant(
                             $"| {enemy.Chapter} | {visits} | {Name(archetype)} | {definition.Id} | {(char)('A' + index)} | {result.Wins}/{result.Trials} | {result.ObjectiveSuccesses}/{result.Trials} | {(double)result.ObjectiveSuccesses / result.Trials:P2} |"));
                         eventCells++;

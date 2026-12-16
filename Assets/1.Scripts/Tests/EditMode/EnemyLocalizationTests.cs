@@ -23,9 +23,11 @@ namespace Game.Project.Tests
             var registered = table.Values.Select(entry => entry.Key)
                 .Where(key => key.StartsWith("enemy.", StringComparison.Ordinal) &&
                     key.EndsWith(".name", StringComparison.Ordinal));
-            Assert.That(registered, Is.EquivalentTo(enemies.Select(enemy => EnemyText.NameKey(enemy.id))));
-            Assert.That(enemies.Select(enemy => table.GetEntry(EnemyText.NameKey(enemy.id)).LocalizedValue),
-                Is.All.Not.Empty);
+            // 보스 9행(T86)은 같은 보스끼리 이름 키 하나(nameId)를 쓴다.
+            var nameIds = enemies.Select(enemy => string.IsNullOrEmpty(enemy.nameId) ? enemy.id : enemy.nameId)
+                .Distinct().ToArray();
+            Assert.That(registered, Is.EquivalentTo(nameIds.Select(EnemyText.NameKey)));
+            Assert.That(nameIds.Select(id => table.GetEntry(EnemyText.NameKey(id)).LocalizedValue), Is.All.Not.Empty);
 
             UiText.SetResolver(key => table.GetEntry(key)?.LocalizedValue);
             try
@@ -37,6 +39,49 @@ namespace Game.Project.Tests
                         row.cardsPerAction, row.attackDiceCount, row.attackFaces);
                     Assert.That(EnemyText.Name(enemy), Is.EqualTo(string.Format(mediumName, row.chapter)));
                 }
+            }
+            finally
+            {
+                UiText.SetResolver(null);
+            }
+        }
+
+        // 감사 지적: 보스 9행(T86)이 화면에서 실제로 「챕터 {bossOf} 보스」로 나오는가. 이름 키는 행 id가 아니라 NameId에 있다.
+        [TestCase("ko", "챕터 {0} 보스")]
+        [TestCase("en", "Chapter {0} Boss")]
+        public void EveryBossRowShowsItsChapterBossNameThroughNameId(string locale, string bossName)
+        {
+            var resource = Resources.Load<TextAsset>("CardCircus/CombatBalance");
+            Assert.That(resource, Is.Not.Null);
+            var bosses = JsonUtility.FromJson<CombatData>(resource.text).enemies.Where(enemy => enemy.tier == "Boss").ToArray();
+            Assert.That(bosses.Length, Is.EqualTo(9), "3 bosses x 3 entry orders");
+            var table = (StringTable)LocalizationEditorSettings.GetStringTableCollection("UI").GetTable(locale);
+
+            UiText.SetResolver(key => table.GetEntry(key)?.LocalizedValue);
+            try
+            {
+                string unnamed = UiText.Get("battle.enemy.unnamed", "(이름 미정)");
+                foreach (var row in bosses)
+                {
+                    Assert.That(row.bossOf, Is.InRange(1, 3), row.id);
+                    Assert.That(row.nameId, Is.Not.Null.And.Not.Empty, row.id);
+                    var enemy = new EnemyDefinition(row.id, row.chapter, EnemyTier.Boss, row.manpower, row.cardsPerAction,
+                        row.attackDiceCount, row.attackFaces, bossOf: row.bossOf, nameId: row.nameId);
+
+                    string shown = EnemyText.Name(enemy);
+                    Assert.That(shown, Is.EqualTo(string.Format(bossName, row.bossOf)), row.id);
+                    Assert.That(shown, Is.Not.EqualTo(unnamed), row.id);
+
+                    // 행 id(boss-n-order-m)에는 이름 키가 없다 — 그래서 NameId를 써야 한다.
+                    Assert.That(table.GetEntry(EnemyText.NameKey(row.id)), Is.Null, row.id);
+                    var withoutNameId = new EnemyDefinition(row.id, row.chapter, EnemyTier.Boss, row.manpower,
+                        row.cardsPerAction, row.attackDiceCount, row.attackFaces, bossOf: row.bossOf);
+                    Assert.That(EnemyText.Name(withoutNameId), Is.EqualTo(unnamed), row.id);
+                }
+
+                Assert.That(bosses.Select(row => EnemyText.Name(new EnemyDefinition(row.id, row.chapter, EnemyTier.Boss,
+                        row.manpower, row.cardsPerAction, row.attackDiceCount, row.attackFaces, bossOf: row.bossOf,
+                        nameId: row.nameId))).Distinct().Count(), Is.EqualTo(3), "one name per boss, shared across entry orders");
             }
             finally
             {
@@ -61,6 +106,8 @@ namespace Game.Project.Tests
             public int cardsPerAction;
             public int attackDiceCount;
             public int[] attackFaces;
+            public string nameId;
+            public int bossOf;
         }
 #pragma warning restore CS0649
     }

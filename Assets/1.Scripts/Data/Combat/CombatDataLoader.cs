@@ -49,7 +49,41 @@ namespace Game.Data.Combat
                 (phase.healthThresholdPercent != 0 || phase.cardsPerAction != 0 || phase.attackDiceCount != 0);
             return new EnemyDefinition(enemy.id, enemy.chapter, ParseTier(enemy.tier), enemy.manpower,
                 enemy.cardsPerAction, enemy.attackDiceCount, enemy.attackFaces, enemy.artKey,
-                hasPhase ? new BossPhase(phase.healthThresholdPercent, phase.cardsPerAction, phase.attackDiceCount) : null);
+                hasPhase ? new BossPhase(phase.healthThresholdPercent, phase.cardsPerAction, phase.attackDiceCount) : null,
+                enemy.bossOf, enemy.nameId, ToDeck(enemy.id, enemy.enemyDeck));
+        }
+
+        // N40 적 덱 행: 다섯 축을 각자 독립 필드로 읽는다. JsonUtility는 빠진 객체도 빈 값으로 채우므로 카드 목록이 있을 때만 덱 행.
+        private static EnemyDeckSpec ToDeck(string enemyId, EnemyDeckData deck)
+        {
+            if (deck?.cards == null || deck.cards.Length == 0)
+                return null;
+            try
+            {
+                var chains = (deck.chains ?? Array.Empty<ChainData>()).Select(chain => new EnemyChain(chain.from, chain.to));
+                var phaseRefill = string.IsNullOrEmpty(deck.phaseRefill)
+                    ? null
+                    : EnemyRefillPattern.Create(ParseEnum<EnemyRefillShape>(deck.phaseRefill), deck.phaseCounts ?? Array.Empty<int>());
+                return new EnemyDeckSpec(
+                    (deck.dice ?? Array.Empty<DieData>()).Select(die => (System.Collections.Generic.IEnumerable<int>)(die?.faces ?? Array.Empty<int>())),
+                    deck.cards,
+                    ParseEnum<EnemyCardOrder>(deck.order),
+                    ParseEnum<EnemyRefillShape>(deck.refill),
+                    deck.counts ?? Array.Empty<int>(),
+                    deck.plays ?? Array.Empty<int>(),
+                    chains, deck.phasePlayBonus, phaseRefill);
+            }
+            catch (Exception exception) when (exception is ArgumentException)
+            {
+                throw new ArgumentException($"Enemy '{enemyId}' has an invalid enemyDeck row: {exception.Message}", exception);
+            }
+        }
+
+        private static T ParseEnum<T>(string value) where T : struct, Enum
+        {
+            if (!Enum.TryParse(value, out T parsed) || !Enum.IsDefined(typeof(T), parsed))
+                throw new ArgumentException($"Unknown {typeof(T).Name} '{value}'.");
+            return parsed;
         }
 
         private static EnemyTier ParseTier(string tier)
@@ -120,6 +154,38 @@ namespace Game.Data.Combat
             public int[] attackFaces;
             public string artKey;
             public BossPhaseData bossPhase;
+            public int bossOf;      // 보스 행: 어느 챕터의 보스인가(T86). 0이면 chapter와 같음
+            public string nameId;   // 이름·설명 문자열 키 id. 비우면 id
+            public EnemyDeckData enemyDeck; // N40 적 카드 덱(없으면 기존 공격 주사위)
+        }
+
+        // 다섯 축(N40): 1 dice, 2 cards, 3 order·chains·refill(모양), 4 counts(리필 K 값), 5 plays(턴당 연속 제출).
+        [Serializable]
+        private sealed class EnemyDeckData
+        {
+            public DieData[] dice;
+            public string[] cards;
+            public string order;
+            public ChainData[] chains;
+            public string refill;
+            public int[] counts;
+            public int[] plays;
+            public int phasePlayBonus;
+            public string phaseRefill;
+            public int[] phaseCounts;
+        }
+
+        [Serializable]
+        private sealed class DieData
+        {
+            public int[] faces;
+        }
+
+        [Serializable]
+        private sealed class ChainData
+        {
+            public string from;
+            public string to;
         }
 
         [Serializable]

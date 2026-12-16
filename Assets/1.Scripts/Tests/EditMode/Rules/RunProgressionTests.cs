@@ -35,18 +35,27 @@ namespace Game.Rules.Tests
             Assert.That(run.MinimumDeckSize, Is.EqualTo(shop.CardRemoval.MinimumDeckSize));
         }
 
+        // N39·T85·T86: 챕터 순서 자유. 적·이벤트는 진입 순서 행, 보스는 「팩 보스 × 진입 순서」 행.
         [Test]
-        public void ThreeChaptersCarryResourcesAndOpenSixShopsEachBeforeClearing()
+        public void ThreeChaptersInFreeOrderCarryResourcesUseEntryOrderRowsAndOpenSixShopsEach()
         {
             var combat = CombatDataLoader.LoadDefault();
             var shop = SimulationDataLoader.LoadDefault().Settings.Shop;
             var run = new RunProgression(combat, shop, StrongDice(), seed: 41);
             var generalOrder = new[] { EnemyTier.Easy, EnemyTier.Easy, EnemyTier.Medium, EnemyTier.Medium, EnemyTier.Hard };
+            var picks = new[] { 2, 3, 1 };
 
-            for (int chapter = 1; chapter <= 3; chapter++)
+            for (int order = 1; order <= 3; order++)
             {
-                Assert.That(run.AvailableChapter, Is.EqualTo(chapter));
-                Assert.Throws<InvalidOperationException>(() => run.SelectChapter(chapter + 1));
+                int chapter = picks[order - 1];
+                var remaining = new[] { 1, 2, 3 }.Except(picks.Take(order - 1)).ToArray();
+                Assert.That(run.AvailableChapters, Is.EqualTo(remaining));
+                Assert.That(run.ClearedChapters, Is.EqualTo(picks.Take(order - 1)));
+                Assert.That(run.NextChapterOrder, Is.EqualTo(order));
+                foreach (int pack in remaining)
+                    Assert.That(run.PreviewBoss(pack), Is.SameAs(combat.Enemies.GetBoss(pack, order)));
+                foreach (int cleared in picks.Take(order - 1))
+                    Assert.Throws<InvalidOperationException>(() => run.SelectChapter(cleared));
                 BigInteger startingHealth = run.Health;
                 var startingDeck = run.Deck.ToArray();
                 var startingDice = run.Dice.ToArray();
@@ -54,6 +63,8 @@ namespace Game.Rules.Tests
                 run.SelectChapter(chapter);
 
                 Assert.That(run.Chapter, Is.EqualTo(chapter));
+                Assert.That(run.ChapterOrder, Is.EqualTo(order));
+                Assert.That(run.AvailableChapters, Is.Empty);
                 Assert.That(run.Health, Is.EqualTo(startingHealth));
                 Assert.That(run.Deck, Is.EqualTo(startingDeck));
                 Assert.That(run.Dice, Is.EqualTo(startingDice));
@@ -61,13 +72,20 @@ namespace Game.Rules.Tests
                 Assert.That(run.NodePreview.Count(kind => kind == NodeKind.GeneralBattle), Is.EqualTo(5));
                 Assert.That(run.NodePreview.Count(kind => kind == NodeKind.Event), Is.EqualTo(3));
                 run.ConfirmNodePreview();
-                Assert.That(run.AvailableNodes.Count(node => node.IsFaceUp), Is.EqualTo(3));
+                Assert.That(run.AvailableNodes.Count, Is.EqualTo(8));
+                Assert.That(run.AvailableNodes.Any(node => node.IsFaceUp), Is.False, "all eight face down (T87)");
+                Assert.That(run.PendingNodeFlips, Is.EqualTo(3));
+                Assert.Throws<InvalidOperationException>(() => run.SelectNode(run.AvailableNodes[0].Id));
 
                 int shopsBefore = run.ShopVisits;
                 for (int visited = 0; visited < 9; visited++)
                 {
                     Assert.That(run.Phase, Is.EqualTo(RunPhase.NodeSelect));
-                    var kind = run.SelectNode(run.AvailableNodes[0].Id);
+                    Assert.That(run.IsBossNext, Is.False, "boss is next only right before the boss battle");
+                    Assert.That(run.IsElitePreviewPending, Is.False);
+                    FlipPending(run);
+                    Assert.That(run.CanFlipNode, Is.False);
+                    var kind = run.SelectNode(run.AvailableNodes.First(node => node.IsFaceUp).Id);
                     if (kind == NodeKind.Event)
                     {
                         int earlierShops = run.ShopVisits;
@@ -81,12 +99,19 @@ namespace Game.Rules.Tests
                     int completedGenerals = run.CompletedGeneralBattles;
                     EnemyTier expected = kind == NodeKind.Elite ? EnemyTier.Elite : generalOrder[completedGenerals];
                     Assert.That(run.PendingEnemy.Tier, Is.EqualTo(expected));
-                    Assert.That(run.PendingEnemy.Chapter, Is.EqualTo(chapter));
+                    Assert.That(run.PendingEnemy, Is.SameAs(kind == NodeKind.Elite
+                        ? combat.Enemies.Get(order, EnemyTier.Elite)
+                        : combat.Enemies.GetForGeneralBattle(order, completedGenerals)), "entry-order row (T85)");
+                    Assert.That(run.IsBossNext, Is.False);
+                    Assert.That(run.IsElitePreviewPending, Is.False);
                     WinBattle(run, combat.BaseCard.Id);
                     BigInteger victoryHealth = run.Health;
                     run.CompleteBattle();
 
-                    if (kind == NodeKind.GeneralBattle && completedGenerals == 2)
+                    bool elitePreview = kind == NodeKind.GeneralBattle && completedGenerals == 2;
+                    Assert.That(run.IsElitePreviewPending, Is.EqualTo(elitePreview), "elite is shown right after the third general battle (T88)");
+                    Assert.That(run.IsBossNext, Is.False);
+                    if (elitePreview)
                     {
                         Assert.That(run.Phase, Is.EqualTo(RunPhase.ElitePreview));
                         Assert.That(run.NodePreview, Is.EqualTo(new[] { NodeKind.Elite }));
@@ -94,6 +119,7 @@ namespace Game.Rules.Tests
                     }
 
                     Assert.That(run.Phase, Is.EqualTo(RunPhase.Shop));
+                    Assert.That(run.IsElitePreviewPending, Is.False);
                     Assert.That(run.Health, Is.EqualTo(victoryHealth));
                     Assert.That(run.ModificationOffers.Count, Is.EqualTo(6));
                     Assert.That(run.NextRerollCost, Is.EqualTo(new BigInteger(shop.RerollPriceStep)));
@@ -114,25 +140,30 @@ namespace Game.Rules.Tests
                 Assert.That(run.ShopVisits - shopsBefore, Is.EqualTo(6));
                 Assert.That(run.CompletedGeneralBattles, Is.EqualTo(5));
                 Assert.That(run.Phase, Is.EqualTo(RunPhase.BattleReady));
-                Assert.That(run.PendingEnemy.Tier, Is.EqualTo(EnemyTier.Boss));
+                Assert.That(run.PendingEnemy, Is.SameAs(combat.Enemies.GetBoss(chapter, order)), "boss row by entry order (T86)");
+                Assert.That(run.IsBossNext, Is.True);
+                Assert.That(run.IsElitePreviewPending, Is.False);
                 var winningHit = WinBattle(run, combat.BaseCard.Id);
+                Assert.That(run.IsBossNext, Is.False, "the boss battle has started");
                 BigInteger bossEndHealth = run.Health;
                 int bossEndStacks = run.RerollStacks;
                 run.CompleteBattle();
 
                 Assert.That(run.Phase, Is.EqualTo(RunPhase.BossReward));
-                Assert.That(run.ShopVisits, Is.EqualTo(chapter * 6));
+                Assert.That(run.IsBossNext, Is.False);
+                Assert.That(run.ShopVisits, Is.EqualTo(order * 6));
                 Assert.That(run.ModificationOffers, Is.Empty);
                 Assert.That(run.LastBossHealthReward, Is.EqualTo(winningHit.VictoryReward));
                 Assert.That(run.Health, Is.EqualTo(bossEndHealth));
-                Assert.That(run.BaseCardFaceBonus, Is.EqualTo(new BigInteger(chapter * 2)));
+                Assert.That(run.BaseCardFaceBonus, Is.EqualTo(new BigInteger(order * 2)));
                 Assert.That(run.RerollStacks, Is.EqualTo(bossEndStacks + 20));
                 Assert.That(run.InnovationChoices, Is.Empty);
                 run.ContinueBossReward();
             }
 
             Assert.That(run.Phase, Is.EqualTo(RunPhase.Cleared));
-            Assert.That(run.AvailableChapter, Is.Null);
+            Assert.That(run.ClearedChapters, Is.EqualTo(picks));
+            Assert.That(run.AvailableChapters, Is.Empty);
             Assert.That(run.ShopVisits, Is.EqualTo(18));
         }
 
@@ -148,8 +179,18 @@ namespace Game.Rules.Tests
             Assert.That(run.PreviewReroll(), Is.Null);
             run.SelectChapter(1);
             run.ConfirmNodePreview();
-            var battleNode = run.AvailableNodes.First(node => node.Kind == NodeKind.GeneralBattle);
-            run.SelectNode(battleNode.Id);
+            while (true)
+            {
+                FlipPending(run);
+                var battleNode = run.AvailableNodes.FirstOrDefault(node => node.Kind == NodeKind.GeneralBattle);
+                if (battleNode.Kind == NodeKind.GeneralBattle)
+                {
+                    run.SelectNode(battleNode.Id);
+                    break;
+                }
+                run.SelectNode(run.AvailableNodes.First(node => node.IsFaceUp).Id);
+                run.CompleteUnconfiguredEvent();
+            }
             WinBattle(run, combat.BaseCard.Id);
             run.CompleteBattle();
 
@@ -181,9 +222,10 @@ namespace Game.Rules.Tests
             run.ConfirmNodePreview();
             while (run.Phase == RunPhase.NodeSelect)
             {
+                FlipPending(run);
                 var card = run.AvailableNodes.FirstOrDefault(node => node.Kind == NodeKind.Event);
                 if (card.Kind != NodeKind.Event)
-                    card = run.AvailableNodes[0];
+                    card = run.AvailableNodes.First(node => node.IsFaceUp);
                 if (run.SelectNode(card.Id) == NodeKind.Event)
                     break;
 
@@ -208,6 +250,13 @@ namespace Game.Rules.Tests
             Assert.That(run.ShopVisits, Is.EqualTo(shopVisits));
             Assert.That(run.ModificationOffers, Is.Empty);
             Assert.That(run.Phase, Is.EqualTo(RunPhase.NodeSelect));
+        }
+
+        // 플레이어가 뒷면 카드를 앞에서부터 골라 앞면 3장(T87)을 채운다.
+        private static void FlipPending(RunProgression run)
+        {
+            while (run.CanFlipNode)
+                run.FlipNode(run.AvailableNodes.First(node => !node.IsFaceUp).Id);
         }
 
         private static BattleActionResult WinBattle(RunProgression run, string baseCardId)

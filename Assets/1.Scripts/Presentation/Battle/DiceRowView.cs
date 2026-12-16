@@ -180,5 +180,20 @@ namespace Game.Presentation.Battle
                 yield return dice[i].Roll(values[i], faces[i], perDie);
             }
         }
+
+        /// <summary>
+        /// 적 덱 턴(N40)의 굴림: 낸 카드마다 그 카드의 눈(코어 EnemyCardPlay.Rolls)을 주사위 1번부터 k번까지 순서대로 굴려 보인다.
+        /// 카드 사이에 짧은 간격을 둔다. 그 카드가 굴리지 않은 주사위는 이전 카드의 눈이 그대로 남는다.
+        /// 카드별 비행·타격 숫자 연출은 이 뒤 단계(ART_BIBLE 6.4.2)에서 얹는다.
+        /// </summary>
+        public IEnumerator PlayEnemyCardRolls(IReadOnlyList<IReadOnlyList<BigInteger>> cardRolls, float perDie = 0.22f,
+            float betweenCards = 0.15f)
+        {
+            for (var card = 0; card < cardRolls.Count; card++)
+            {
+                if (card > 0 && betweenCards > 0f) yield return new WaitForSecondsRealtime(betweenCards);
+                yield return PlayPlainRolls(cardRolls[card], perDie);
+            }
+        }
     }
 }

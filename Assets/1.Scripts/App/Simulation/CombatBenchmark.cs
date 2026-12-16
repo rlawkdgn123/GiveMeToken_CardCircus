@@ -13,7 +13,8 @@ namespace Game.App.Simulation
 
         public CombatBenchmarkResult Measure(CombatData balance, EnemyDefinition enemy, int leverageTenths,
             IReadOnlyList<CombatBuildSnapshot> snapshots, int trials, int seed, BigInteger? startingHealth = null,
-            BigInteger? baseCardFaceBonus = null, int maxCardsPerTrial = 2000, Func<BattleState, bool> victoryObjective = null)
+            BigInteger? baseCardFaceBonus = null, int maxCardsPerTrial = 2000, Func<BattleState, bool> victoryObjective = null,
+            Func<string, CardDefinition> enemyCards = null)
         {
             if (balance == null)
                 throw new ArgumentNullException(nameof(balance));
@@ -54,7 +55,7 @@ namespace Game.App.Simulation
                 var deck = snapshot.Deck.ToArray();
                 Shuffle(deck, new Random(deckSeed));
                 var battle = BattleState.Start(balance, enemy, snapshot.Dice, new Random(battleSeed), leverageTenths,
-                    health, bonus, deck);
+                    health, bonus, deck, enemyCards: enemyCards);
                 results[trial] = PlayBattle(battle, policy, health, maxCardsPerTrial, victoryObjective);
             }
 
@@ -77,9 +78,12 @@ namespace Game.App.Simulation
             BigInteger startingHealth, int maxCardsPerTrial, Func<BattleState, bool> victoryObjective)
         {
             var trial = new CombatBenchmarkTrial();
+            HashSet<string> enemyCardIds = null;
             while (battle.Status == BattleStatus.Ongoing && trial.CardsSubmitted < maxCardsPerTrial)
             {
                 var action = battle.PlayCard(policy.ChooseCard(battle));
+                if (action.EnemyTurn != null)
+                    RecordEnemyTurn(ref trial, action.EnemyTurn, enemyCardIds ??= new HashSet<string>(StringComparer.Ordinal));
                 trial.CardsSubmitted++;
                 if (action.PlayerRolls.Count != 0)
                     trial.CardsResolved++;
@@ -89,11 +93,33 @@ namespace Game.App.Simulation
                 trial.Rewards += action.VictoryReward;
             }
 
+            trial.DistinctEnemyCards = enemyCardIds?.Count ?? 0;
+            trial.DistinctTurnSizes = (trial.TurnsOf1 > 0 ? 1 : 0) + (trial.TurnsOf2 > 0 ? 1 : 0) +
+                (trial.TurnsOf3 > 0 ? 1 : 0) + (trial.TurnsOf4 > 0 ? 1 : 0);
             trial.Status = battle.Status;
             trial.NetHealthDelta = battle.PlayerHealth - startingHealth;
             trial.PhaseChanged = battle.IsBossPhaseActive;
             trial.ObjectiveMet = trial.Status == BattleStatus.Won && victoryObjective?.Invoke(battle) == true;
             return trial;
+        }
+
+        private static void RecordEnemyTurn(ref CombatBenchmarkTrial trial, EnemyTurnResult turn, HashSet<string> cardIds)
+        {
+            trial.EnemyTurns++;
+            switch (turn.Plays.Count)
+            {
+                case 1: trial.TurnsOf1++; break;
+                case 2: trial.TurnsOf2++; break;
+                case 3: trial.TurnsOf3++; break;
+                default: trial.TurnsOf4++; break;
+            }
+
+            foreach (var play in turn.Plays)
+                cardIds.Add(play.Card.Id);
+            double hit = (double)turn.HitTotal;
+            trial.TurnHitSum += hit;
+            trial.TurnHitSumSquares += hit * hit;
+            trial.TurnHitMax = Math.Max(trial.TurnHitMax, hit);
         }
 
         private static void Shuffle(CardDefinition[] deck, Random random)

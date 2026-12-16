@@ -22,7 +22,7 @@ namespace Game.Project.Tests
             Assert.That(balance.BaseCard.Steps[0].Rules, Is.Empty);
             Assert.That(balance.BaseCard.Steps[0].Hit.Numerator, Is.EqualTo(System.Numerics.BigInteger.One));
             Assert.That(balance.BaseCard.Steps[0].Hit.Denominator, Is.EqualTo(System.Numerics.BigInteger.One));
-            Assert.That(balance.Enemies.All.Count, Is.EqualTo(15));
+            Assert.That(balance.Enemies.All.Count, Is.EqualTo(21), "12 general/elite rows + 9 boss rows (T86)");
 
             var elite = balance.Enemies.Get(3, EnemyTier.Elite);
             Assert.That(elite.Manpower, Is.EqualTo(70));
@@ -32,6 +32,70 @@ namespace Game.Project.Tests
             Assert.That(elite.IsActionDueAfterCard(0), Is.False);
             Assert.That(elite.IsActionDueAfterCard(1), Is.False);
             Assert.That(elite.IsActionDueAfterCard(2), Is.True);
+        }
+
+        // T86: 보스 × 진입 순서 9행. 공격 면은 진입 순서의 원래 보스 면, 카운트 2, 공격 2개, 전환은 보스 고유.
+        [TestCase(1, 1, 36)] [TestCase(1, 2, 90)] [TestCase(1, 3, 192)]
+        [TestCase(2, 1, 29)] [TestCase(2, 2, 72)] [TestCase(2, 3, 154)]
+        [TestCase(3, 1, 24)] [TestCase(3, 2, 60)] [TestCase(3, 3, 128)]
+        public void BossRowsAreConstantsForEveryBossAtEveryEntryOrder(int boss, int order, int manpower)
+        {
+            var enemies = CombatDataLoader.LoadDefault().Enemies;
+            var faces = new[] { null, new[] { 2, 3, 3, 4, 4, 5 }, new[] { 3, 4, 5, 5, 6, 6 }, new[] { 5, 6, 6, 7, 7, 8 } };
+            var row = enemies.GetBoss(boss, order);
+
+            Assert.That(row.Id, Is.EqualTo($"boss-{boss}-order-{order}"));
+            Assert.That(row.Tier, Is.EqualTo(EnemyTier.Boss));
+            Assert.That(row.Chapter, Is.EqualTo(order));
+            Assert.That(row.BossOf, Is.EqualTo(boss));
+            Assert.That(row.NameId, Is.EqualTo($"chapter-{boss}-boss"));
+            Assert.That(row.Manpower, Is.EqualTo(manpower));
+            Assert.That(row.CardsPerAction, Is.EqualTo(2));
+            Assert.That(row.AttackDiceCount, Is.EqualTo(2));
+            Assert.That(row.AttackFaces, Is.EqualTo(faces[order]));
+            switch (boss)
+            {
+                case 1:
+                    Assert.That(row.BossPhase, Is.Null);
+                    break;
+                case 2:
+                    Assert.That((row.BossPhase.HealthThresholdPercent, row.BossPhase.CardsPerAction, row.BossPhase.AttackDiceCount),
+                        Is.EqualTo((50, 2, 3)));
+                    break;
+                default:
+                    Assert.That((row.BossPhase.HealthThresholdPercent, row.BossPhase.CardsPerAction, row.BossPhase.AttackDiceCount),
+                        Is.EqualTo((50, 1, 2)));
+                    break;
+            }
+            if (boss == order)
+                Assert.That(enemies.Get(order, EnemyTier.Boss), Is.SameAs(row), "Get(n, Boss) is boss n entered n-th");
+        }
+
+        // N40: 적 덱 행은 다섯 축이 각자 독립 필드(dice / cards / order·chains·refill / counts / plays).
+        [Test]
+        public void EnemyDeckRowLoadsTheFiveAxesAsSeparateFields()
+        {
+            var text = UnityEngine.Resources.Load<UnityEngine.TextAsset>("CardCircus/CombatBalance").text;
+            const string anchor = "\"id\": \"chapter-1-easy\",";
+            Assert.That(text, Does.Contain(anchor));
+            const string deck = "\"enemyDeck\": { \"dice\": [ { \"faces\": [0,1,3,3,4,4] }, { \"faces\": [0,1,3,3,4,4] }, " +
+                "{ \"faces\": [0,1,3,3,4,4] }, { \"faces\": [0,1,3,3,4,4] } ], \"cards\": [\"a\", \"a\", \"b\"], " +
+                "\"order\": \"Shuffle\", \"chains\": [ { \"from\": \"a\", \"to\": \"b\" } ], \"refill\": \"Cycle\", " +
+                "\"counts\": [3, 4, 2], \"plays\": [1, 2] }, ";
+            var asset = new UnityEngine.TextAsset(text.Replace(anchor, anchor + " " + deck));
+            asset.name = "deck-row-test";
+            var enemies = CombatDataLoader.Load(asset).Enemies;
+
+            var row = enemies.Get(1, EnemyTier.Easy).Deck;
+            Assert.That(row, Is.Not.Null);
+            Assert.That(row.DiceFaces.All(die => die.SequenceEqual(new[] { 0, 1, 3, 3, 4, 4 })), Is.True);
+            Assert.That(row.CardIds, Is.EqualTo(new[] { "a", "a", "b" }));
+            Assert.That(row.Order, Is.EqualTo(EnemyCardOrder.Shuffle));
+            Assert.That(row.Chains.Single().From, Is.EqualTo("a"));
+            Assert.That(row.RefillShape, Is.EqualTo(EnemyRefillShape.Cycle));
+            Assert.That(row.RefillValues, Is.EqualTo(new[] { 3, 4, 2 }));
+            Assert.That(row.PlaysPerTurn, Is.EqualTo(new[] { 1, 2 }));
+            Assert.That(enemies.Get(1, EnemyTier.Medium).Deck, Is.Null, "rows without enemyDeck keep attack dice");
         }
 
         [Test]

@@ -15,6 +15,8 @@ namespace Game.Core.Combat
         private readonly Queue<BattleCard> drawPile = new Queue<BattleCard>();
         private readonly List<BattleCard> hand = new List<BattleCard>();
         private readonly List<BattleCard> discardPile = new List<BattleCard>();
+        private readonly EnemyDeckState enemyDeck;
+        private EnemyTurnResult lastEnemyTurn;
 
         public EnemyDefinition Enemy { get; }
         public int LeverageTenths { get; }
@@ -46,19 +48,31 @@ namespace Game.Core.Combat
         /// </summary>
         public IReadOnlyList<BattleCard> DrawPileCards => Array.AsReadOnly(drawPile.ToArray());
 
+        /// <summary>적 덱 행(N40)이면 적 덱 상태(예고·남은 카운트·더미 장수), 공격 주사위 적이면 null.</summary>
+        public EnemyDeckState EnemyDeck => enemyDeck;
+
+        /// <summary>다음 적 턴에 낼 카드(예고 = 실제). 공격 주사위 적이면 빈 목록.</summary>
+        public IReadOnlyList<CardDefinition> EnemyForecast => enemyDeck?.Forecast ?? Array.Empty<CardDefinition>();
+
+        /// <summary>다음 적 턴이 끝나면 채울 카운트(「다음 {1}」). 공격 주사위 적이면 null. 고정 리필 표시는 <see cref="EnemyDeck"/>의 IsRefillFixed.</summary>
+        public int? NextEnemyRefill => enemyDeck?.NextRefillCount;
+
+        /// <summary>적 주사위 1~4번의 면 목록(행 정의 값 그대로, 보스 전환도 안 바꿈). 공격 주사위 적이면 null.</summary>
+        public IReadOnlyList<IReadOnlyList<int>> EnemyDiceFaces => enemyDeck?.DiceFaces;
+
         public static BattleState Start(CombatData balance, EnemyDefinition enemy, IEnumerable<SixSidedDie> dice,
             Random random, int leverageTenths, BigInteger? startingHealth = null,
             BigInteger baseCardFaceBonus = default, IEnumerable<CardDefinition> deck = null, int startingRerollStacks = 0,
-            bool grantsVictoryReward = true)
+            bool grantsVictoryReward = true, Func<string, CardDefinition> enemyCards = null)
         {
             return new BattleState(balance, enemy, dice, random, leverageTenths, startingHealth, baseCardFaceBonus, deck,
-                startingRerollStacks, grantsVictoryReward);
+                startingRerollStacks, grantsVictoryReward, enemyCards);
         }
 
         private BattleState(CombatData balance, EnemyDefinition enemy, IEnumerable<SixSidedDie> dice,
             Random random, int leverageTenths, BigInteger? startingHealth,
             BigInteger baseCardFaceBonus, IEnumerable<CardDefinition> deck, int startingRerollStacks,
-            bool grantsVictoryReward)
+            bool grantsVictoryReward, Func<string, CardDefinition> enemyCards)
         {
             this.balance = balance ?? throw new ArgumentNullException(nameof(balance));
             var setup = balance.BattleSetup ?? throw new InvalidOperationException("Battle setup data is missing.");
@@ -97,6 +111,14 @@ namespace Game.Core.Combat
 
             for (int drawn = 0; drawn < setup.OpeningHandCount; drawn++)
                 DrawOne();
+
+            // N40 적 덱: 플레이어 덱을 다 차린 뒤에 만든다(공격 주사위 적의 난수 흐름은 그대로).
+            if (Enemy.Deck != null)
+            {
+                Func<string, CardDefinition> lookup = id => id == balance.BaseCard.Id ? balance.BaseCard : enemyCards?.Invoke(id);
+                enemyDeck = new EnemyDeckState(Enemy.Deck.Build(lookup), this.random);
+                RemainingEnemyCount = enemyDeck.RemainingCount;
+            }
         }
 
         public CardPlayPreview PreviewCard(int handIndex)
@@ -141,10 +163,19 @@ namespace Game.Core.Combat
             hand.RemoveAt(handIndex);
             discardPile.Add(preview.Card);
             DrawOne();
-            RemainingEnemyCount--;
+            if (enemyDeck != null)
+            {
+                enemyDeck.CountDown();
+                RemainingEnemyCount = enemyDeck.RemainingCount;
+            }
+            else
+            {
+                RemainingEnemyCount--;
+            }
 
             IReadOnlyList<BigInteger> enemyRolls = Array.Empty<BigInteger>();
             BigInteger enemyDamage = BigInteger.Zero;
+            lastEnemyTurn = null;
             if (EnemyManpower <= 0)
             {
                 DidOverkill = damage > previousManpower;
@@ -161,23 +192,70 @@ namespace Game.Core.Combat
 
             return new BattleActionResult(preview.Card, evaluation.RawRolls, damage, enemyRolls,
                 enemyDamage, VictoryReward, Status, evaluation.AdjustedRolls, rerolls?.AsReadOnly(), phaseTransition, DidOverkill,
-                evaluation.Hits, evaluation.StoppedEarly);
+                evaluation.Hits, evaluation.StoppedEarly, lastEnemyTurn);
         }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        /// <summary>
+        /// DEBUG(임시, 사용자 지시 2026-12-16): 지금 전투를 즉시 승리로 끝낸다. 진행 중일 때만, 남은 인력만큼 한 번 맞은 것처럼
+        /// 정상 승리 계산을 그대로 탄다(오버킬 없음, 승리 보상은 GrantsVictoryReward·레버리지 규칙 그대로, 보상을 체력에 더함).
+        /// 카드 제출 수·받은 피해는 바뀌지 않는다. 승리했으면 true.
+        /// </summary>
+        public bool DebugWin()
+        {
+            if (Status != BattleStatus.Ongoing || EnemyManpower <= 0)
+                return false;
+
+            BigInteger previousManpower = EnemyManpower;
+            EnemyManpower = BigInteger.Zero;
+            DidOverkill = false;
+            VictoryReward = GrantsVictoryReward
+                ? balance.Rules.VictoryReward(Enemy.Manpower, previousManpower, previousManpower, LeverageTenths)
+                : BigInteger.Zero;
+            PlayerHealth += VictoryReward;
+            Status = BattleStatus.Won;
+            return true;
+        }
+
+        /// <summary>DEBUG(임시, 사용자 지시 2026-12-16): 전투 안 체력을 value(양수)로 바꾼다. 이미 죽은 전투는 그대로 둔다.</summary>
+        public void DebugSetHealth(BigInteger value)
+        {
+            if (value <= 0)
+                throw new ArgumentOutOfRangeException(nameof(value));
+            if (Status != BattleStatus.Dead)
+                PlayerHealth = value;
+        }
+#endif
 
         public BattleActionResult Pass()
         {
             EnsureOngoing();
+            enemyDeck?.Pass();
             BigInteger enemyDamage = DoEnemyAttack(out var enemyRolls);
-            return new BattleActionResult(null, Array.Empty<BigInteger>(), 0, enemyRolls, enemyDamage, 0, Status);
+            return new BattleActionResult(null, Array.Empty<BigInteger>(), 0, enemyRolls, enemyDamage, 0, Status,
+                enemyTurn: lastEnemyTurn);
         }
 
         private BigInteger DoEnemyAttack(out IReadOnlyList<BigInteger> rolls)
         {
-            BigInteger total = Enemy.RollAttack(random, CurrentAttackDiceCount, out rolls);
+            BigInteger total;
+            if (enemyDeck != null)
+            {
+                // N40·T91: 예고된 카드를 차례로 내고, 턴 타격 합 S에 레버리지를 한 번 곱해 올림한다(카드마다 올림하지 않음).
+                lastEnemyTurn = enemyDeck.TakeTurn();
+                rolls = Array.AsReadOnly(lastEnemyTurn.Plays.SelectMany(play => play.Rolls).ToArray());
+                total = lastEnemyTurn.HitTotal;
+            }
+            else
+            {
+                lastEnemyTurn = null;
+                total = Enemy.RollAttack(random, CurrentAttackDiceCount, out rolls);
+            }
+
             BigInteger damage = balance.Rules.ScaleEnemyAttack(total, LeverageTenths);
             PlayerHealth -= damage;
             IncomingDamage += damage;
-            RemainingEnemyCount = CurrentCardsPerAction;
+            RemainingEnemyCount = enemyDeck?.RemainingCount ?? CurrentCardsPerAction;
             if (PlayerHealth <= 0)
                 Status = BattleStatus.Dead;
 
@@ -205,7 +283,16 @@ namespace Game.Core.Combat
                 return null;
 
             int previousRemainingCount = RemainingEnemyCount;
-            RemainingEnemyCount = Math.Min(previousRemainingCount, phase.CardsPerAction);
+            if (enemyDeck != null)
+            {
+                // 적 덱 행은 전환 효과를 덱 행 상수로 낸다(연속 제출 +n은 다음 예고부터, 리필 교체는 남은 카운트 축소).
+                enemyDeck.ApplyPhase();
+                RemainingEnemyCount = enemyDeck.RemainingCount;
+            }
+            else
+            {
+                RemainingEnemyCount = Math.Min(previousRemainingCount, phase.CardsPerAction);
+            }
             IsBossPhaseActive = true;
             return new BossPhaseTransition(Enemy, phase, previousRemainingCount, RemainingEnemyCount);
         }

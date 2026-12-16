@@ -17,12 +17,14 @@ namespace Game.Editor
             report.AppendLine("# 실제 전투 엔진 밸런스 검증");
             report.AppendLine();
             report.AppendLine(FormattableString.Invariant(
-                $"적 15행 × 레버리지 5단계 × 빌드 3종 × 상점 체크포인트 4개. **{rows.Count:N0}개 조합, 전투 {rows.Sum(row => row.Result.Trials):N0}회**를 실행했다. [수치 표](../GameContext/NUMBERS_DRAFT_1.md) · [카드 첫 세트](../GameContext/CARD_SET_1.md)"));
+                $"적 {rows.Select(row => row.Enemy.Id).Distinct().Count()}행 × 레버리지 5단계 × 빌드 3종 × 상점 체크포인트 4개. **{rows.Count:N0}개 조합, 전투 {rows.Sum(row => row.Result.Trials):N0}회**를 실행했다. [수치 표](../GameContext/NUMBERS_DRAFT_1.md) · [카드 첫 세트](../GameContext/CARD_SET_1.md)"));
             report.AppendLine();
             AppendMethod(report, cohortCount, trialsPerMember, cohortSeed, battleSeed, combat.Rules, maxCardsPerTrial);
+            AppendEnemyAxes(report, rows.Select(row => row.Enemy).Distinct());
             AppendEasyResults(report, rows);
             AppendCardResults(report, rows, builds, combat.Rules.BossFaceBonus);
             AppendProfiles(report, builds.SelectMany(group => group), combat.BaseCard.Id);
+            AppendDiversity(report, rows.Select(row => (row.Enemy, row.Result)));
             AppendFullResults(report, rows);
             return report.ToString();
         }
@@ -42,6 +44,57 @@ namespace Game.Editor
             report.AppendLine("- P50/P90/P99/최대는 받은 피해의 분위수와 최댓값이다. 피해 구간은 0 / 1–9 / 10–19 / 20–29 / 30+ 순으로 각 구간의 전투 횟수를 표시한다.");
             report.AppendLine();
             report.AppendLine("배치 모드에서 `-executeMethod Game.Editor.CombatBenchmarkMenu.Run`으로 이 문서를 갱신할 수 있다.");
+            report.AppendLine();
+        }
+
+        /// <summary>N40: 적 행마다 난도 다섯 축의 실제 상수(배율 없음). 강약이 어느 축에서 나는지 비교하는 표.</summary>
+        internal static void AppendEnemyAxes(StringBuilder report, IEnumerable<EnemyDefinition> enemies)
+        {
+            report.AppendLine("## 적 행별 난도 다섯 축");
+            report.AppendLine();
+            report.AppendLine("행마다 데이터 표의 상수를 그대로 적었다(N40·T92). 1 주사위 수치 = 적 주사위 면, 2 카드 풀 = 적 덱, 3 행동 패턴 = 리필 모양·카드 순서·연쇄·장수 모양, 4 행동 갯수 = 리필 K 값, 5 연속 제출 = 적 턴당 장수. 덱 행이 없는 적은 기존 공격 주사위 값이다.");
+            report.AppendLine();
+            report.AppendLine("| 진입 순서 | 등급 | 보스 | 행 id | 인력 | 1 주사위 수치 | 2 카드 풀 | 3 행동 패턴 | 4 행동 갯수 | 5 연속 제출 |");
+            report.AppendLine("| ---: | --- | ---: | --- | ---: | --- | --- | --- | --- | --- |");
+            foreach (var enemy in enemies.OrderBy(enemy => enemy.Chapter).ThenBy(enemy => enemy.Tier).ThenBy(enemy => enemy.BossOf))
+            {
+                var axes = EnemyAxisSummary.Describe(enemy);
+                report.AppendLine($"| {enemy.Chapter} | {Name(enemy.Tier)} | {BossCell(enemy)} | {enemy.Id} | {enemy.Manpower} | {axes.Dice} | {axes.Cards} | {axes.Pattern} | {axes.Count} | {axes.Plays} |");
+            }
+            report.AppendLine();
+        }
+
+        /// <summary>
+        /// T95 적 덱 다양성 지표(적 덱 행만, 레버리지 전): 턴당 장수 분포, 전투당 실제 카드 종류 수,
+        /// 턴 타격 합 S의 변동계수와 최대 ÷ 평균. 같은 적 행의 모든 조합을 적 턴 수로 가중해 합친다.
+        /// </summary>
+        internal static void AppendDiversity(StringBuilder report,
+            IEnumerable<(EnemyDefinition Enemy, CombatBenchmarkResult Result)> cells)
+        {
+            var groups = cells.Where(cell => cell.Result.EnemyTurns > 0).GroupBy(cell => cell.Enemy)
+                .OrderBy(group => group.Key.Chapter).ThenBy(group => group.Key.Tier).ThenBy(group => group.Key.BossOf).ToArray();
+            report.AppendLine("## 적 덱 다양성 지표(T95)");
+            report.AppendLine();
+            if (groups.Length == 0)
+            {
+                report.AppendLine("적 덱 행이 없어 측정하지 않았다(모든 적이 공격 주사위 행).");
+                report.AppendLine();
+                return;
+            }
+
+            report.AppendLine("| 진입 순서 | 등급 | 보스 | 행 id | 적 턴 수 | 1장 | 2장 | 3장 | 4장 | 전투당 카드 종류 | 덱 고유 수 | S 변동계수 | 최대 S ÷ 평균 S |");
+            report.AppendLine("| ---: | --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |");
+            foreach (var group in groups)
+            {
+                var enemy = group.Key;
+                double turns = group.Sum(cell => (double)cell.Result.EnemyTurns);
+                double Weighted(Func<CombatBenchmarkResult, double> value) =>
+                    group.Sum(cell => value(cell.Result) * cell.Result.EnemyTurns) / turns;
+                var shares = Enumerable.Range(1, 4).Select(count => Weighted(result => result.EnemyTurnCardShare[count])).ToArray();
+                int unique = enemy.Deck.CardIds.Distinct(StringComparer.Ordinal).Count();
+                report.AppendLine(FormattableString.Invariant(
+                    $"| {enemy.Chapter} | {Name(enemy.Tier)} | {BossCell(enemy)} | {enemy.Id} | {turns:N0} | {shares[0]:P1} | {shares[1]:P1} | {shares[2]:P1} | {shares[3]:P1} | {Weighted(result => result.MeanDistinctEnemyCards):F2} | {unique} | {Weighted(result => result.TurnHitCv):F2} | {Weighted(result => result.MaxOverMeanTurnHit):F2} |"));
+            }
             report.AppendLine();
         }
 
@@ -150,9 +203,10 @@ namespace Game.Editor
                          .OrderBy(group => group.First().Enemy.Chapter).ThenBy(group => group.First().Enemy.Tier))
             {
                 var enemy = group.First().Enemy;
-                report.AppendLine($"### 챕터 {enemy.Chapter} · {Name(enemy.Tier)}");
+                var axes = EnemyAxisSummary.Describe(enemy);
+                report.AppendLine($"### {RowHeading(enemy)}");
                 report.AppendLine();
-                report.AppendLine($"인력 {enemy.Manpower}, 카운트 {enemy.CardsPerAction}, 공격 {enemy.AttackDiceCount}×[{string.Join(", ", enemy.AttackFaces)}]");
+                report.AppendLine($"인력 {enemy.Manpower} · 1 주사위 {axes.Dice} · 2 카드 풀 {axes.Cards} · 3 패턴 {axes.Pattern} · 4 행동 갯수 {axes.Count} · 5 연속 제출 {axes.Plays}");
                 report.AppendLine();
                 report.AppendLine("| 상점 | 덱 | L | 승/전체 | 승률 | 받은 피해 평균 | P50/P90/P99/최대 | 피해 구간별 횟수 | 제출 평균 | 카드당 피해 | 평균 순익 |");
                 report.AppendLine("| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |");
@@ -168,6 +222,15 @@ namespace Game.Editor
 
         private static double WinRate(CombatBenchmarkResult result) => (double)result.Wins / result.Trials;
 
+        /// <summary>표의 「보스」 열: 보스 행은 어느 챕터의 보스인가(BossOf), 그 밖은 —.</summary>
+        private static string BossCell(EnemyDefinition enemy) =>
+            enemy.Tier == EnemyTier.Boss ? enemy.BossOf.ToString() : "—";
+
+        /// <summary>행별 전체 결과의 머리: 보스는 진입 순서와 보스 정체(팩)를 둘 다 글로 보인다.</summary>
+        private static string RowHeading(EnemyDefinition enemy) => enemy.Tier == EnemyTier.Boss
+            ? $"진입 순서 {enemy.Chapter} · 보스 {enemy.BossOf}(팩 {enemy.BossOf}) · {enemy.Id}"
+            : $"진입 순서 {enemy.Chapter} · {Name(enemy.Tier)} · {enemy.Id}";
+
         private static string Name(CombatBuildArchetype archetype) => archetype switch
         {
             CombatBuildArchetype.BasicOnly => "기본",
@@ -182,7 +245,7 @@ namespace Game.Editor
             EnemyTier.Medium => "중간",
             EnemyTier.Hard => "어려움",
             EnemyTier.Elite => "엘리트",
-            EnemyTier.Boss => "보스(참고)",
+            EnemyTier.Boss => "보스",
             _ => throw new ArgumentOutOfRangeException(nameof(tier))
         };
     }

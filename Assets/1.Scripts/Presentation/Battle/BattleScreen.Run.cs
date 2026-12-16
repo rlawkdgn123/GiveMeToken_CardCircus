@@ -112,8 +112,14 @@ namespace Game.Presentation.Battle
             for (var i = 0; i < playerDice.Count && i < run.Dice.Count; i++) playerDice.SetFaces(i, run.Dice[i].Faces);
             playerDice.ShowUnknown();
 
+            // 적 덱 행(N40)이면 주사위마다 자기 면(코어 EnemyDiceFaces), 공격 주사위 적(null)이면 전부 같은 공격 면.
             var enemyFaces = battle.Enemy.AttackFaces.Select(face => (BigInteger)face).ToList();
-            for (var i = 0; i < opponentDice.Count; i++) opponentDice.SetFaces(i, enemyFaces);
+            var deckFaces = battle.EnemyDiceFaces;
+            for (var i = 0; i < opponentDice.Count; i++)
+                opponentDice.SetFaces(i, deckFaces != null && i < deckFaces.Count
+                    ? deckFaces[i].Select(face => (BigInteger)face).ToList()
+                    : enemyFaces);
+            if (deckFaces != null) enemyInfo.SetDeckFaces(deckFaces);
             opponentDice.ShowUnknown();
 
             RefreshFromState();
@@ -137,7 +143,8 @@ namespace Game.Presentation.Battle
             healthMeter.HidePreview();
             eventGoals.Show(run.CurrentEventBattleGoals); // 이벤트 전투가 아니면 null → 숨김
             enemyInfo.SetManpower(battle.EnemyManpower);
-            enemyInfo.SetRemainingCount(battle.RemainingEnemyCount);
+            ShowEnemyCount(battle.RemainingEnemyCount);
+            ShowEnemyForecast();
             ShowOpponentDiceCount(battle.CurrentAttackDiceCount);
             playerDice.ShowRerollStack(battle.RemainingRerollStacks);
             passBell.SetInteractable(ongoing && !sequenceBusy);
@@ -155,8 +162,29 @@ namespace Game.Presentation.Battle
         /// <summary>상대 주사위 자리는 현재 공격 주사위 수(코어 값, 보스 단계 전환 반영)만큼만 보인다.</summary>
         private void ShowOpponentDiceCount(int count)
         {
+            // 적 덱 행(N40)은 상대 주사위 4자리를 모두 쓴다(보스 단계 전환도 주사위 수를 바꾸지 않음).
+            if (run.Battle.EnemyDiceFaces != null) count = EnemyDeckDefinition.DiceCount;
             opponentDice.SetOpponentCount(count); // 활성 개수와 홈 정렬은 DiceRowView가 맡는다
-            if (enemyInfo != null) enemyInfo.SetAttack(count);
+            if (enemyInfo != null) enemyInfo.SetAttack(count); // 적 덱 행에서는 간판이 무시한다(면은 SetDeckFaces 두 줄)
+        }
+
+        /// <summary>
+        /// 적 카운트 줄. 적 덱 행에서 리필이 고정이 아니면 「다음 {1}」(코어 NextEnemyRefill)을 붙인다.
+        /// turn이 있으면(이번 행동에 적 턴이 있었음) 그 턴이 채운 값(코어 RefilledCount = 턴 직전의 NextEnemyRefill)을 쓴다.
+        /// </summary>
+        private void ShowEnemyCount(int remaining, EnemyTurnResult turn = null)
+        {
+            var battle = run.Battle;
+            int? next = null;
+            if (battle.EnemyDeck != null && !battle.EnemyDeck.IsRefillFixed)
+                next = turn != null ? turn.RefilledCount : battle.NextEnemyRefill;
+            enemyInfo.SetRemainingCount(remaining, next);
+        }
+
+        /// <summary>적 덱 행의 다음 행동 예고 줄(코어 EnemyForecast, 카드 이름은 카드 문구 공급자). 공격 주사위 적이면 간판이 무시한다.</summary>
+        private void ShowEnemyForecast()
+        {
+            enemyInfo.SetForecast(run.Battle.EnemyForecast.Select(DefaultCardTextSource.GetName).ToList());
         }
 
         /// <summary>사망 경고 대기(같은 카드 재클릭 확인, T65)를 우클릭 또는 Esc로 취소한다.</summary>
@@ -290,7 +318,7 @@ namespace Game.Presentation.Battle
                 ShowOpponentDiceCount(transition.CurrentAttackDiceCount);
                 if (enemyInfo != null)
                 {
-                    enemyInfo.SetRemainingCount(transition.CurrentRemainingCount);
+                    ShowEnemyCount(transition.CurrentRemainingCount, result.EnemyTurn);
                     yield return enemyInfo.FlashPhaseValues();
                 }
 
@@ -325,13 +353,13 @@ namespace Game.Presentation.Battle
             // 5) 적 카운트
             if (result.EnemyAttacked)
             {
-                enemyInfo.SetRemainingCount(0);
+                ShowEnemyCount(0, result.EnemyTurn);
                 yield return enemyInfo.PunchCount();
-                yield return EnemyAttackSequence(result.EnemyAttackRolls, result.EnemyDamage);
+                yield return EnemyAttackSequence(result.EnemyAttackRolls, result.EnemyDamage, result.EnemyTurn);
             }
             else
             {
-                enemyInfo.SetRemainingCount(battle.RemainingEnemyCount);
+                ShowEnemyCount(battle.RemainingEnemyCount);
                 yield return enemyInfo.PunchCount();
             }
 
@@ -356,7 +384,7 @@ namespace Game.Presentation.Battle
 
             var result = run.Pass();
             yield return passBell.PlayRing();
-            yield return EnemyAttackSequence(result.EnemyAttackRolls, result.EnemyDamage);
+            yield return EnemyAttackSequence(result.EnemyAttackRolls, result.EnemyDamage, result.EnemyTurn);
 
             if (run.Battle.Status != BattleStatus.Ongoing)
             {
@@ -372,31 +400,40 @@ namespace Game.Presentation.Battle
         /// 적 공격(T67 후속): 상대 주사위가 코어가 실제로 굴린 눈(EnemyAttackRolls, 굴린 순서)으로 굴러 멈춘 뒤
         /// 스탠디가 앞으로 튀고, 최종 피해(EnemyDamage = 눈의 합 × 레버리지, 올림 — 코어 계산)만큼 체력이 줄어든다.
         /// 화면은 합이나 배율을 따로 계산하지 않는다. 눈은 다음 공격까지 그대로 남는다.
+        /// 적 덱 행(turn != null, N40)은 낸 카드마다 그 카드의 눈을 상대 주사위 1~k번에 순서대로 굴리고(카드별 비행·타격 숫자 연출은 후속 단계),
+        /// 끝나면 행동 뒤 예고 줄도 새 값으로 바꾼다.
         /// </summary>
-        private IEnumerator EnemyAttackSequence(IReadOnlyList<BigInteger> rolls, BigInteger damage)
+        private IEnumerator EnemyAttackSequence(IReadOnlyList<BigInteger> rolls, BigInteger damage, EnemyTurnResult turn = null)
         {
             if (rolls != null && rolls.Count > 0)
             {
-                yield return opponentDice.PlayPlainRolls(rolls);
-                ShowAttackResult(rolls, damage, run.Battle.LeverageTenths);
+                if (turn != null)
+                    yield return opponentDice.PlayEnemyCardRolls(turn.Plays.Select(play => play.Rolls).ToList());
+                else
+                    yield return opponentDice.PlayPlainRolls(rolls);
+                ShowAttackResult(rolls, damage, run.Battle.LeverageTenths, turn);
             }
             if (enemyStandee != null) yield return enemyStandee.PlayAttack();
             FloatingText.Spawn(this, transform, "-" + BigNumberFormat.ToText(damage), ArtPalette.Blood,
                 healthMeter.FloatAnchor, CameraPose.BattlePitch);
             healthMeter.Show(run.Battle.PlayerHealth);
             yield return Tween.Shake(healthMeter.transform, 0.08f, 0.25f);
-            enemyInfo.SetRemainingCount(run.Battle.RemainingEnemyCount);
+            ShowEnemyCount(run.Battle.RemainingEnemyCount);
+            ShowEnemyForecast();
         }
 
         /// <summary>
         /// 「타격 합 N → 피해 D」(UI_TEXT_1, T91 문안). 지금 N은 화면에 굴린 적 공격 주사위 눈을 더한 값(레버리지 적용 전, 코어 정의와 같음),
+        /// 적 덱 행(turn != null)이면 N은 코어 EnemyTurn.HitTotal 그대로(눈의 합이 아니라 타격 합).
         /// D는 코어 최종 피해 EnemyDamage(합 × 레버리지, 올림). 레버리지가 1이 아니면 배율과 「올림」을 함께 적어
         /// 두 숫자가 왜 다른지 보이게 한다. 배율 곱셈·올림은 화면이 하지 않는다.
         /// </summary>
-        private void ShowAttackResult(IReadOnlyList<BigInteger> rolls, BigInteger damage, int leverageTenths)
+        private void ShowAttackResult(IReadOnlyList<BigInteger> rolls, BigInteger damage, int leverageTenths,
+            EnemyTurnResult turn = null)
         {
             var sum = BigInteger.Zero;
-            foreach (var roll in rolls) sum += roll;
+            if (turn != null) sum = turn.HitTotal;
+            else foreach (var roll in rolls) sum += roll;
 
             attackResultText.text = leverageTenths == 10
                 ? UiText.Format("battle.enemy.attackResult", "타격 합 {0} → 피해 {1}",

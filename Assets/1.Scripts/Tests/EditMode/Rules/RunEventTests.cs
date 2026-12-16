@@ -174,7 +174,108 @@ namespace Game.Project.Tests
             Assert.That(run.PreviewEventPayment(0), Is.Null);
         }
 
-        private static RunProgression EnterEvent(EventOption option, CardDefinition reward, int startingHealth = 30)
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        // 임시 디버그 키 P: 이벤트 전투는 승리 보상 0, CompleteBattle 뒤 진입 체력으로 복원(T83).
+        // 목표 달성(카드 느슨 — DebugWin은 카드를 내지 않아 0장)이면 복원 체력 위에 선택지 보상(작은 체력 10)만 더해지고,
+        // 목표 실패(오버킬 — DebugWin은 오버킬이 아님)면 진입 체력 그대로다.
+        [TestCase(EventGoalKind.CardsLoose, 10)]
+        [TestCase(EventGoalKind.Overkill, 0)]
+        public void DebugWinInAnEventBattleRestoresEntryHealthAndAddsOnlyAMetGoalReward(string goal, int healthReward)
+        {
+            var option = new EventOption(EventOptionKind.Battle, new[] { goal }, EventRewardKind.HealthSmall);
+            var run = EnterEvent(option, new CardDefinition("reward", 3));
+            var entryHealth = run.Health;
+            Assert.That(run.TryChooseEventOption(0), Is.True);
+            Assert.That(run.DebugWinBattle(), Is.True);
+            Assert.That(run.Battle.VictoryReward, Is.EqualTo(BigInteger.Zero), "no normal victory reward in an event battle");
+            Assert.That(run.EventBattleRestoreHealth, Is.EqualTo((BigInteger?)entryHealth));
+            Assert.That(run.EventBattleHealthReward, Is.EqualTo(healthReward > 0 ? (BigInteger?)healthReward : null));
+            run.CompleteBattle();
+
+            Assert.That(run.LastEventGoalMet, Is.EqualTo(healthReward > 0));
+            Assert.That(run.Health, Is.EqualTo(entryHealth + healthReward));
+            Assert.That(run.Phase, Is.EqualTo(RunPhase.NodeSelect));
+        }
+
+        [Test]
+        public void DebugWinInAnEventBattleGivesNoRewardAndRestoresTheEntryHealth()
+        {
+            var option = new EventOption(EventOptionKind.Battle, new[] { EventGoalKind.CardsLoose }, EventRewardKind.Card);
+            var run = EnterEvent(option, new CardDefinition("reward", 3));
+            var before = run.Health;
+            Assert.That(run.TryChooseEventOption(0), Is.True);
+            run.PlayCard(0); // 카드 값을 한 번 치러 전투 안 체력을 바꿔 둔다(복원 확인용)
+            Assert.That(run.Battle.Status, Is.EqualTo(BattleStatus.Ongoing));
+            run.DebugSetHealth(999);
+
+            Assert.That(run.DebugWinBattle(), Is.True);
+            Assert.That(run.Battle.Status, Is.EqualTo(BattleStatus.Won));
+            Assert.That(run.Battle.VictoryReward, Is.EqualTo(BigInteger.Zero), "event battles grant no victory reward");
+            Assert.That(run.Battle.PlayerHealth, Is.EqualTo(new BigInteger(999)), "nothing added in battle");
+            Assert.That(run.EventBattleRestoreHealth, Is.EqualTo((BigInteger?)before));
+            run.CompleteBattle();
+
+            Assert.That(run.Health, Is.EqualTo(before), "restored to the entry health");
+            Assert.That(run.Phase, Is.Not.EqualTo(RunPhase.Battle));
+        }
+#endif
+
+        // 아트 이벤트 화면(ART_BIBLE 6.8): 이벤트 단계·이벤트 전투·보상 단계에서만 이번 진입 순서의 상수 행이 보인다.
+        [Test]
+        public void CurrentEventBalanceIsTheEntryOrderRowOnlyDuringTheEvent()
+        {
+            var option = new EventOption(EventOptionKind.Battle, new[] { EventGoalKind.CardsLoose }, EventRewardKind.Card);
+            // 챕터(팩) 3을 처음 들어가면 진입 순서는 1 — 행은 Chapter(3)가 아니라 진입 순서(1)로 고른다(T85).
+            var run = EnterEvent(option, new CardDefinition("reward", 3), chapter: 3, beforeSelect: before =>
+            {
+                Assert.That(before.CurrentEventBalance, Is.Null, "before the event");
+                Assert.That(before.EventRewardChoiceCount, Is.EqualTo(3));
+            });
+            Assert.That(run.Chapter, Is.EqualTo(3));
+            Assert.That(run.ChapterOrder, Is.EqualTo(1));
+
+            Assert.That(run.Phase, Is.EqualTo(RunPhase.Event));
+            Assert.That(run.CurrentEventBalance, Is.Not.Null);
+            Assert.That(run.CurrentEventBalance.Chapter, Is.EqualTo(run.ChapterOrder), "entry-order row, not the pack number");
+            Assert.That(run.CurrentEventBalance.TradeCost, Is.EqualTo(12));
+
+            Assert.That(run.TryChooseEventOption(0), Is.True);
+            Assert.That(run.Phase, Is.EqualTo(RunPhase.Battle), "event battle");
+            Assert.That(run.CurrentEventBalance, Is.Not.Null);
+            Assert.That(run.CurrentEventBalance.Chapter, Is.EqualTo(run.ChapterOrder));
+
+            run.PlayCard(0);
+            run.PlayCard(0);
+            Assert.That(run.CurrentEventBalance, Is.Not.Null, "still the event battle until it is completed");
+            run.CompleteBattle();
+            Assert.That(run.Phase, Is.EqualTo(RunPhase.EventReward));
+            Assert.That(run.CurrentEventBalance, Is.Not.Null);
+            Assert.That(run.CurrentEventBalance.Chapter, Is.EqualTo(run.ChapterOrder));
+            Assert.That(run.EventCardChoices.Count, Is.EqualTo(run.EventRewardChoiceCount));
+
+            run.ChooseEventCard(0);
+            Assert.That(run.Phase, Is.EqualTo(RunPhase.NodeSelect));
+            Assert.That(run.CurrentEventBalance, Is.Null, "after the event");
+            Assert.That(run.EventRewardChoiceCount, Is.EqualTo(3));
+        }
+
+        [Test]
+        public void CurrentEventBalanceIsNullWithoutEventData()
+        {
+            var combat = new CombatData(new CombatRules(30, 10, 50, 1, 5, 2),
+                new EnemyCatalog(Enum.GetValues(typeof(EnemyTier)).Cast<EnemyTier>().Select(tier => new EnemyDefinition(
+                    $"enemy-{tier}", 1, tier, 3, 1, 1, new[] { 1, 1, 1, 1, 1, 1 })), new[] { EnemyTier.Easy }),
+                new CardDefinition("basic", 3, new[] { new CardStep(1, hit: CardHit.Full) }), new BattleSetup(4, 4));
+            var shop = new ShopSettings(6, 5, 1, 3, 1, 1, new[] { new ShopProduct(52, ShopTier.Medium) },
+                new[] { 2, 4, 6, 8, 6 }, new[] { 92, 3, 5 }, new[] { new[] { 60, 30, 10 } });
+            var dice = Enumerable.Repeat(new SixSidedDie(2, 2, 2, 2, 2, 2), CardEvaluator.DiceCount).ToArray();
+            var run = new RunProgression(combat, shop, dice, seed: 1);
+            Assert.That(run.CurrentEventBalance, Is.Null);
+            Assert.That(run.EventRewardChoiceCount, Is.Zero);
+        }
+
+        private static RunProgression EnterEvent(EventOption option, CardDefinition reward, int startingHealth = 30,
+            int chapter = 1, Action<RunProgression> beforeSelect = null)
         {
             var rows = Enum.GetValues(typeof(EnemyTier)).Cast<EnemyTier>().Select(tier => new EnemyDefinition(
                 $"enemy-{tier}", 1, tier, 3, 1, 1, new[] { 1, 1, 1, 1, 1, 1 }));
@@ -186,17 +287,20 @@ namespace Game.Project.Tests
                 new[] { 2, 4, 6, 8, 6 }, new[] { 92, 3, 5 }, new[] { new[] { 60, 30, 10 } }, rewardCards);
             var events = new EventCatalog(Enumerable.Range(1, 3).Select(index =>
                     new EventDefinition($"fixture-{index}", new[] { option })),
-                new[] { new EventChapterBalance(1, 2, 1, 6, 0, 10, 20, 12) }, 3, 10, 3);
+                Enumerable.Range(1, 3).Select(row => new EventChapterBalance(row, 2, 1, 6, 0, 10, 20, 12)), 3, 10, 3);
             var dice = Enumerable.Repeat(new SixSidedDie(2, 2, 2, 2, 2, 2), CardEvaluator.DiceCount).ToArray();
 
             for (int seed = 0; seed < 30; seed++)
             {
                 var run = new RunProgression(combat, shop, dice, seed, events);
-                run.SelectChapter(1);
+                run.SelectChapter(chapter);
                 run.ConfirmNodePreview();
+                while (run.CanFlipNode) // 플레이어가 앞면 3장을 뒤집는다(T87)
+                    run.FlipNode(run.AvailableNodes.First(node => !node.IsFaceUp).Id);
                 var selected = run.AvailableNodes.FirstOrDefault(node => node.Kind == NodeKind.Event);
                 if (selected.Kind == NodeKind.Event)
                 {
+                    beforeSelect?.Invoke(run);
                     run.SelectNode(selected.Id);
                     return run;
                 }

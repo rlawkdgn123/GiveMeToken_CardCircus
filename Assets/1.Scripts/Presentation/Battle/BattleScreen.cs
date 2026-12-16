@@ -289,7 +289,8 @@ namespace Game.Presentation.Battle
 
             var spot = BattleLayout.OnTable(enemy.Tier == EnemyTier.Boss
                 ? BattleLayout.BossStandeeSpot : BattleLayout.EnemyStandeeSpot);
-            opponentDice.SetOpponentCount(enemy.AttackDiceCount);
+            // 적 덱 행(N40)은 상대 주사위 4자리를 모두 쓴다.
+            opponentDice.SetOpponentCount(enemy.Deck != null ? EnemyDeckDefinition.DiceCount : enemy.AttackDiceCount);
             enemyStandee = EnemyStandeeView.Create(transform, catalog, enemy, spot, CameraPose.BattlePitch);
             var infoSpot = BattleLayout.OnTable(BattleLayout.EnemyInfoBoardSpot, 1.6f);
             enemyInfo = EnemyInfoBoardView.Create(transform, catalog, enemy, infoSpot, CameraPose.BattlePitch);
