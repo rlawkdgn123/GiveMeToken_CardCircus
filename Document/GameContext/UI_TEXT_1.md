@@ -26,7 +26,7 @@
 | battle.result.dead | 사망 | Dead | — |
 | battle.enemy.unnamed | (이름 미정) | (Unnamed) | — |
 
-메모: 화면에 보이는 수치는 코어가 내보낸 값 그대로 쓴다(숫자 = 실제 계산). `battle.card.damage`와 `battle.card.damageFactor`의 구체 문구는 카드 효과 문구(CARD_SET_1 5절)와 따로 쓰는 화면용 한 줄이다.
+메모: 화면에 보이는 수치는 코어가 내보낸 값 그대로 쓴다(숫자 = 실제 계산). `battle.card.damage`와 `battle.card.damageFactor`의 구체 문구는 카드 효과 문구(CARD_SET_1 9절)와 따로 쓰는 화면용 한 줄이다.
 
 ## 2. 상점 카드 제거·덱 보기 문구 (제안 키, T76·T77)
 
