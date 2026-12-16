@@ -102,8 +102,10 @@ namespace Game.Presentation.Progression
             onEnter = onEnterNode;
             StopAllCoroutines();
             busy = false;
-            SetFade(0f);
             ClearStage();
+            // 씬 로드 직후 0.5초 Void 페이드인(로드 전 페이드아웃은 EnterNode가 끝낸 뒤 콜백). 연출과 같이 돌아 입력 잠금과는 무관.
+            SetFade(1f);
+            StartCoroutine(Tween.Run(FadeSeconds, Ease.Linear, t => SetFade(1f - t)));
 
             switch (run.Phase)
             {

@@ -55,6 +55,24 @@ namespace Game.Presentation.Common
             return FillNumber("event.result.trade", "체력 {n}을 냈다.", chapter.TradeCost);
         }
 
+        /// <summary>목표 한 줄(이벤트 선택지 간판의 목표 줄, ART_BIBLE 6.8). 한도는 챕터 상수 그대로.</summary>
+        public string DescribeGoalLine(string goal, EventChapterBalance chapter)
+        {
+            if (chapter == null)
+                throw new ArgumentNullException(nameof(chapter));
+            return DescribeGoal(goal, chapter);
+        }
+
+        /// <summary>보상 한 줄(이벤트 선택지 간판의 보상 줄, ART_BIBLE 6.8). 체력 보상은 챕터 상수, 후보 수는 코어 값 그대로.</summary>
+        public string DescribeRewardLine(string reward, EventChapterBalance chapter, int rewardChoiceCount)
+        {
+            if (chapter == null)
+                throw new ArgumentNullException(nameof(chapter));
+            if (rewardChoiceCount <= 0)
+                throw new ArgumentOutOfRangeException(nameof(rewardChoiceCount));
+            return DescribeReward(reward, chapter, rewardChoiceCount);
+        }
+
         private string DescribeGoal(string goal, EventChapterBalance chapter)
         {
             switch (goal)
