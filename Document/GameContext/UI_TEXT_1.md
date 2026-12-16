@@ -125,8 +125,10 @@
 | chapter.back | 다른 팩 | Other Packs | — |
 | chapter.bossDesc | 보스 설명 | Boss | — (패널 제목) |
 | chapter.order | {0}번째 챕터 | Stage {0} of 3 | {0} 진입 순서 1~3(T89 패널, 기획 제안 키) |
+| chapter.boss.manpower | 인력 {0} | Strength {0} | {0} 이번 진입 순서의 보스 인력(9행 값, T86·T89). 영어 Strength는 보스 설명의 half strength와 맞춤 |
 | node.enter | 들어가기 | Enter | — |
 | node.remaining | 남은 구성 | Remaining | — |
+| node.flipHint | 뒷면 카드를 {0}장 뒤집으세요 | Flip {0} face-down card(s) | {0} 앞면을 채우려고 더 뒤집어야 할 장수(T87 보충 필수, 1~3) |
 
 ### 6-1. 보스 이름과 한 줄 설명 (보스 설명 패널)
 
