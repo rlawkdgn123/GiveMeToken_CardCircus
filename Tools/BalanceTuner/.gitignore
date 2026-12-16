@@ -3,4 +3,4 @@ obj/
 output/
 
 # root .gitignore ignores *.csproj (Unity-generated); this tool project file is hand-written and must be tracked
-!BalanceTuner.csproj
+!/BalanceTuner.csproj
