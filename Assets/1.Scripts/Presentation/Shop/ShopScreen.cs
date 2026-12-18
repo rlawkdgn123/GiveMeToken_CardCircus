@@ -43,6 +43,14 @@ namespace Game.Presentation.Shop
         private const float HoverLift = 0.5f;
         private const float TextZ = -0.05f;
 
+        // 토스트(보드 로컬 단위): 글자는 폭 한도 안에서 줄바꿈하고, 뒷판은 글자 크기에 여백을 더한다(글자를 줄이지 않는다).
+        private const float ToastMinWidth = 2.4f;
+        private const float ToastMinHeight = 0.5f;
+        private const float ToastMaxWidth = 7.0f;
+        private const float ToastPad = 0.5f;
+        private const float ToastPlateZ = -0.1f;  // 미리보기 띠(z 0.02)와 같은 자리라 그 앞에 둔다
+        private const float ToastTextZ = -0.16f;
+
         private Func<ShopViewModel> capture;
         private IShopCommands commands;
         private IShopTextSource texts;
@@ -292,13 +300,15 @@ namespace Game.Presentation.Shop
             removeRoot = Empty(transform, "RemoveSlotRoot");
             BuildHealth();
 
-            // 토스트 뒷판(3D 판 2.4x0.5): 메시지가 있을 때만 보인다.
-            toastPlate = PanelModels.Create(board, "ToastPlate", new Vector2(2.4f, 0.5f),
-                new Vector3(ShopLayout.BoardToastCenter.x, ShopLayout.BoardToastCenter.y, 0.02f),
+            // 토스트 뒷판(3D 판): 메시지가 있을 때만 보이고, 크기는 ShowToast가 글자에 맞춘다(기본 2.4x0.5).
+            toastPlate = PanelModels.Create(board, "ToastPlate", new Vector2(ToastMinWidth, ToastMinHeight),
+                new Vector3(ShopLayout.BoardToastCenter.x, ShopLayout.BoardToastCenter.y, ToastPlateZ),
                 ArtPalette.Soot, 0.08f).transform;
             toastPlate.gameObject.SetActive(false);
             toast = PrimitiveFactory.Text(board, "Toast", string.Empty, 2.2f, ArtPalette.Candle,
-                new Vector3(ShopLayout.BoardToastCenter.x, ShopLayout.BoardToastCenter.y, TextZ), true);
+                new Vector3(ShopLayout.BoardToastCenter.x, ShopLayout.BoardToastCenter.y, ToastTextZ), true);
+            toast.textWrappingMode = TextWrappingModes.Normal;
+            toast.rectTransform.sizeDelta = new Vector2(ToastMaxWidth, ToastMinHeight);
             // 사망 경고(§6.11): 체력 간판 위 「현재 → 결제 후」(HealthMeterView)와 호버 말풍선 한 줄. 평소엔 비어 있다.
             warnBubble = Label(board, "WarnBubble", string.Empty, 0.18f, ArtPalette.Blood, ShopLayout.BoardWarnCenter);
         }
@@ -462,7 +472,7 @@ namespace Game.Presentation.Shop
                     ArtPalette.Soot, new Vector3(0f, -0.2f, -0.04f));
                 var reason = Label(face, "Reason", RemovalReason(removal.Block), 0.15f, ArtPalette.Bone,
                     new Vector2(0f, -0.2f), -0.12f);
-                FitText(reason, new Vector2(1.3f, 0.7f), 0.6f, 1.5f, true);
+                FitText(reason, new Vector2(1.4f, 0.8f), 0.6f, 1.5f, true); // 이유 판(폭 1.485 x 높이 0.85) 안쪽 가득
             }
 
             // 가격 원: 선반 앞 모서리에 65도로 눕힘. 값은 Core 견적 그대로, 치명이면 Blood 링 + 경고 아이콘.
@@ -1407,7 +1417,16 @@ namespace Game.Presentation.Shop
             if (toastRoutine != null) StopCoroutine(toastRoutine);
             toast.text = message;
             toast.color = ArtPalette.Candle;
-            if (toastPlate != null) toastPlate.gameObject.SetActive(true);
+            // TMP가 잰 글자 크기(폭 한도 안에서 줄바꿈)에 판을 맞춘다. 긴 문구도 판 밖으로 나가지 않는다.
+            var preferred = toast.GetPreferredValues(message, ToastMaxWidth, 0f);
+            toast.rectTransform.sizeDelta = new Vector2(ToastMaxWidth, preferred.y);
+            if (toastPlate != null)
+            {
+                toastPlate.localScale = new Vector3(Mathf.Max(ToastMinWidth, Mathf.Min(preferred.x, ToastMaxWidth) + ToastPad),
+                    Mathf.Max(ToastMinHeight, preferred.y + ToastPad * 0.5f), toastPlate.localScale.z);
+                toastPlate.gameObject.SetActive(true);
+            }
+
             toastRoutine = StartCoroutine(FadeToast());
         }
 

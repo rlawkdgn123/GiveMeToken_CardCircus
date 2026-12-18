@@ -83,7 +83,11 @@ namespace Game.Presentation.Shop
         public static readonly Vector2 PreviewSize = new Vector2(10.2f, 1.4f);
         public static readonly Vector2 EnlargedCardCenter = new Vector2(-6.9f, 0.4f);
         public const float EnlargedCardWidth = 2.0f;
-        public static readonly Vector2 BoardToastCenter = new Vector2(4.2f, -2.2f);
+        /// <summary>
+        /// 토스트 자리: 미리보기 띠와 같은 가운데 아래. 옛 자리(4.2, -2.2)는 화면에서 제거 칸·카드 칸 가격 원 줄(y 약 773)과 겹쳤다.
+        /// 띠 위로(카메라 쪽) 얹히고, 글자 폭 한도(7.0) 안이라 나가기 팻말·체력 간판·가격 원을 덮지 않는다.
+        /// </summary>
+        public static readonly Vector2 BoardToastCenter = PreviewCenter;
         public static readonly Vector2 BoardWarnCenter = new Vector2(0f, -2.2f);
 
         /// <summary>가로 방향 칸 번호 → 발밑 XZ. 윗단 6칸, 아랫단 3칸 모두 x 가운데 정렬.</summary>
