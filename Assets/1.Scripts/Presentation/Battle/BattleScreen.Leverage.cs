@@ -45,7 +45,7 @@ namespace Game.Presentation.Battle
             opponentDice.ShowUnknown();
 
             if (leverageBoard != null) Destroy(leverageBoard.gameObject);
-            leverageBoard = LeverageBoardView.Create(transform, BattleLayout.OnTable(new Vector2(0f, -3.3f), 1.55f), CameraPose.BattlePitch,
+            leverageBoard = LeverageBoardView.Create(transform, BattleLayout.OnTable(new Vector2(0f, BattleLayout.HandZone.Center.y + 0.5f), 1.55f), CameraPose.BattlePitch,
                 leverageRun.LeverageMinimumTenths, leverageRun.LeverageMaximumTenths, leverageRun.LeverageStepTenths,
                 Mathf.Clamp(DefaultLeverageTenths, leverageRun.LeverageMinimumTenths, leverageRun.LeverageMaximumTenths));
             leverageBoard.Changed += RefreshLeverageLines;

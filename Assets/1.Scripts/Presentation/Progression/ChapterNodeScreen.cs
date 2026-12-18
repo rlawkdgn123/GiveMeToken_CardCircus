@@ -32,7 +32,11 @@ namespace Game.Presentation.Progression
         private static readonly Vector3 ChapterTarget = new Vector3(0f, 0f, 0.2f);
         private static readonly Vector3 NodeTarget = new Vector3(0f, 0f, 0.9f);
         private static readonly Vector3 AsideSpot = new Vector3(6.4f, 0f, 3.2f);
-        private static readonly Vector3 PanelSpot = new Vector3(5.2f, 2.3f, 0.6f);
+        // 보스 설명 패널 자리·기울기(N40 캡처 재작업): 1280x720 계산값 — 카메라 pitch 30·FOV 35·거리 15(ChapterTarget 기준) 투영,
+        // 간판 4.4x4.8 · 중심 (4.9, 1.75, 1.3) · 뒤로 50° 기울임. 화면 위 끝 NDC 0.86(위에서 6.9%), 아래 끝 −0.04(위에서 52%),
+        // 가로 NDC 0.30~0.89(왼쪽 65%~오른쪽 94.4%), 아래 끝 월드 높이 0.21(테이블 천 아래로 가라앉지 않음). 720p·1080p는 비율이 같아 같은 값.
+        private static readonly Vector3 PanelSpot = new Vector3(4.9f, 1.75f, 1.3f);
+        private const float PanelPitch = 50f;
 
         [SerializeField] private ArtSlotCatalog catalog;
         [SerializeField] private Camera targetCamera;
@@ -245,13 +249,14 @@ namespace Game.Presentation.Progression
         {
             var boss = run.PreviewBoss(chapter);
             panel = PrimitiveFactory.Empty(stageRoot, "BossPanel").transform;
-            panel.rotation = Quaternion.Euler(CameraPose.SelectPitch, 0f, 0f);
+            panel.rotation = Quaternion.Euler(PanelPitch, 0f, 0f);
             panel.position = PanelSpot + new Vector3(6f, 0f, 0f);
             const float w = 4.4f;
-            const float h = 5.6f;
+            // 덱 행(4종 노드 구성 + 면 두 줄)까지 들어가는 높이. 줄 간격을 좁혀(0.2→0.1) 6.0 → 4.8로 줄여 테이블 천 아래로 가라앉지 않고 화면 안에 든다.
+            const float h = 4.8f;
             PanelModels.Create(panel, "Board", new Vector2(w, h), new Vector3(0f, 0f, 0.02f), ArtPalette.Soot, 0.1f);
 
-            var y = h * 0.5f - 0.35f;
+            var y = h * 0.5f - 0.3f;
             Line(panel, UiText.Get("chapter.bossDesc", "보스 설명"), 2.2f, ArtPalette.Mustard, ref y, true);
             Line(panel, UiText.Format("chapter.order", "{0}번째 챕터", BigNumberFormat.ToText(run.NextChapterOrder)), 2.0f,
                 ArtPalette.Bone, ref y);
@@ -261,12 +266,29 @@ namespace Game.Presentation.Progression
 
             // 이번 진입 순서의 보스 실제 수치(표 값 그대로). 문구는 전투 정보 간판과 같은 키를 쓴다.
             Line(panel, UiText.Format("chapter.boss.manpower", "인력 {0}", BigNumberFormat.ToText(boss.Manpower)), 1.9f, ArtPalette.Bone, ref y);
-            Line(panel, UiText.Format("battle.enemy.attack", "공격 주사위 {0}개 · 눈 {1}", BigNumberFormat.ToText(boss.AttackDiceCount),
-                string.Join("/", boss.AttackFaces.Select(face => BigNumberFormat.ToText(face)))), 1.9f, ArtPalette.Bone, ref y);
-            Line(panel, UiText.Format("battle.enemy.count", "행동까지 {0}장", BigNumberFormat.ToText(boss.CardsPerAction)), 1.9f,
-                ArtPalette.Bone, ref y);
+            if (boss.Deck != null)
+            {
+                // 적 덱 행: 공격 주사위 필드는 쓰지 않는다(옛 행의 휴면값). 주사위 1~4번 각자의 면은 덱 정의 그대로,
+                // 전투 정보 간판(EnemyInfoBoardView.SetDeckFaces)과 같은 두 줄(1·2번 / 3·4번)·같은 키로 적는다.
+                DeckFaceLines(panel, boss.Deck.DiceFaces, ref y);
 
-            y -= 0.15f;
+                // 전투 시작 카운트 = 리필 패턴의 첫 값, 다음 값 = 둘째 값(코어 EnemyRefillPattern.ValueAt). 리필이 고정이면 「다음」은 붙이지 않는다.
+                var refill = boss.Deck.Refill;
+                var start = BigNumberFormat.ToText(refill.ValueAt(0));
+                Line(panel, boss.Deck.RefillShape == EnemyRefillShape.Fixed
+                    ? UiText.Format("battle.enemy.count", "행동까지 {0}장", start)
+                    : UiText.Format("battle.enemy.countNext", "행동까지 {0}장 · 다음 {1}", start, BigNumberFormat.ToText(refill.ValueAt(1))),
+                    1.9f, ArtPalette.Bone, ref y);
+            }
+            else
+            {
+                Line(panel, UiText.Format("battle.enemy.attack", "공격 주사위 {0}개 · 눈 {1}", BigNumberFormat.ToText(boss.AttackDiceCount),
+                    string.Join("/", boss.AttackFaces.Select(face => BigNumberFormat.ToText(face)))), 1.9f, ArtPalette.Bone, ref y);
+                Line(panel, UiText.Format("battle.enemy.count", "행동까지 {0}장", BigNumberFormat.ToText(boss.CardsPerAction)), 1.9f,
+                    ArtPalette.Bone, ref y);
+            }
+
+            y -= 0.1f;
             foreach (var group in faces.GroupBy(face => face))
                 KindLine(panel, group.Key, group.Count(), ref y);
 
@@ -601,13 +623,45 @@ namespace Game.Presentation.Progression
             flipHint = null;
         }
 
+        private const float LinePadding = 0.1f; // 줄 간격 = 글자 크기 × 0.1 + 이 값(보스 패널 줄·면 줄 공통)
+
         private static void Line(Transform parent, string text, float size, Color color, ref float y, bool bold = false)
         {
             if (string.IsNullOrEmpty(text)) return;
             var line = PrimitiveFactory.Text(parent, "Line", text, size, color, new Vector3(0f, y, -0.02f), bold);
             line.textWrappingMode = TextWrappingModes.Normal;
             line.rectTransform.sizeDelta = new Vector2(4.0f, 0.6f);
-            y -= size * 0.1f + 0.2f;
+            y -= size * 0.1f + LinePadding;
+        }
+
+        /// <summary>
+        /// 적 덱 행의 주사위별 면 두 줄: 「1번 a/b/… · 2번 …」「3번 … · 4번 …」(battle.enemy.dieFaces, 값은 덱 정의 그대로).
+        /// 한 줄에 다 들어가지 않으면 줄바꿈하지 않고 글자를 줄여 맞춘다(주사위마다 면이 달라도 줄 수가 늘지 않는다).
+        /// </summary>
+        private static void DeckFaceLines(Transform parent, IReadOnlyList<IReadOnlyList<int>> diceFaces, ref float y)
+        {
+            const float size = 1.7f;
+            const float width = 4.0f;
+            for (var line = 0; line < 2; line++)
+            {
+                var entries = new List<string>();
+                for (var die = line * 2; die < diceFaces.Count && die < line * 2 + 2; die++)
+                    entries.Add(UiText.Format("battle.enemy.dieFaces", "{0}번 {1}",
+                        BigNumberFormat.ToText(die + 1), string.Join("/", diceFaces[die])));
+                if (entries.Count == 0) continue;
+
+                var text = PrimitiveFactory.Text(parent, "DieFaces", string.Join(" · ", entries), size, ArtPalette.Bone,
+                    new Vector3(0f, y, -0.02f), false);
+                text.rectTransform.sizeDelta = new Vector2(width, 0.6f);
+                text.ForceMeshUpdate();
+                if (text.preferredWidth > width)
+                {
+                    text.fontSize = size * width / text.preferredWidth;
+                    text.ForceMeshUpdate();
+                }
+
+                y -= size * 0.1f + LinePadding;
+            }
         }
 
         /// <summary>노드 구성 한 줄: 종류 색 작은 카드 도형 + 종류 글자 + 장수(§6.2 색 + 글자).</summary>
@@ -619,7 +673,7 @@ namespace Game.Presentation.Progression
                 TextAlignmentOptions.Left);
             label.rectTransform.pivot = new Vector2(0f, 0.5f);
             PrimitiveFactory.Text(parent, "Count", "× " + BigNumberFormat.ToText(count), 1.9f, ArtPalette.Bone, new Vector3(1.4f, y, -0.02f), true);
-            y -= 0.36f;
+            y -= 0.32f;
         }
 
         private static Color32 KindColor(NodeCardFace face) => face switch

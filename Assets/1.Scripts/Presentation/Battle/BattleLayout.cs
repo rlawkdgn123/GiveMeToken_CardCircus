@@ -41,31 +41,62 @@ namespace Game.Presentation.Battle
         public const float DiceSpacing = 1.48f;
         public const float HandHeight = 1.04f;
         public const float HandScale = 0.85f;
-        public static readonly Zone EnemyZone = new Zone("Enemy", 0f, 3.15f, 13.6f, 2.4f);
-        public static readonly Zone OpponentDiceZone = new Zone("OpponentDice", 0f, 1.96f, 6.05f, 1.25f);
-        public static readonly Zone PlayerDiceZone = new Zone("PlayerDice", 0f, 0.30f, 6.4f, 1.35f);
+        /// <summary>
+        /// 테이블 당기기(N45 시안 A, ART_BIBLE §6.14.1): 테이블 천·레일·구역선과 그 위 사물 앵커 전부를 카메라 쪽으로 옮긴 Z 이동량.
+        /// 카메라(CameraPose·CameraTarget·CameraDistance·pitch)는 그대로다. 시작 값 −1.0이고 캡처를 보며 여기서만 고친다.
+        /// </summary>
+        public const float TableShiftZ = -1.0f;
+
+        /// <summary>손패 줄은 화면 아래 세이프 영역(5 %) 안에 남도록 테이블보다 덜 따라 옮긴다(시작 값 −0.4).</summary>
+        public const float HandShiftZ = -0.4f;
+
+        public static readonly Zone EnemyZone = new Zone("Enemy", 0f, 3.15f + TableShiftZ, 13.6f, 2.4f);
+        public static readonly Zone OpponentDiceZone = new Zone("OpponentDice", 0f, 1.96f + TableShiftZ, 6.05f, 1.25f);
+        public static readonly Zone PlayerDiceZone = new Zone("PlayerDice", 0f, 0.30f + TableShiftZ, 6.4f, 1.35f);
         // 선택과 호버가 겹쳐도 손패 위로 번호가 남도록 각 홈 왼쪽에 둔다.
         public static readonly Vector3 NumberPlateOffset = new Vector3(-0.69f, 0.035f, -0.10f);
-        public static readonly Zone SubmitZone = new Zone("Submit", 4.18f, 0.1f, 1.86f, 2.4f);
-        public static readonly Zone HandZone = new Zone("Hand", 0f, -3.8f, 7.3f, 2.1f);
+        public static readonly Zone SubmitZone = new Zone("Submit", 4.18f, 0.1f + TableShiftZ, 1.86f, 2.4f);
+        public static readonly Zone HandZone = new Zone("Hand", 0f, -3.8f + HandShiftZ, 7.3f, 2.1f);
 
         public static readonly Zone[] OutlinedZones =
         {
             OpponentDiceZone, PlayerDiceZone, SubmitZone
         };
 
-        public static readonly Vector2 EnemyStandeeSpot = new Vector2(0f, 3.2f);
-        // 키가 큰 보스는 호흡 중에도 판 상단이 화면 안에 남도록 앞쪽에 세운다.
-        public static readonly Vector2 BossStandeeSpot = new Vector2(0f, 2.9f);
-        public static readonly Vector2 EnemyInfoBoardSpot = new Vector2(4.18f, 3.05f);
-        public static readonly Vector2 HealthMeterSpot = new Vector2(-4.85f, -0.78f);
-        public static readonly Vector2 DrawPileSpot = new Vector2(-4.85f, -3.17f);
-        public static readonly Vector2 DiscardPileSpot = new Vector2(4.85f, -3.17f);
-        public static readonly Vector2 PassObjectSpot = new Vector2(6.03f, -0.8f);
+        // 적 판넬(§6.14.2): 테이블과 따로 움직이는 독립 앵커. 건너편 레일 바깥에 서고 판 아랫부분은 레일 뒤로 숨는다.
+        // 일반·엘리트·보스가 같은 자리를 쓴다(옛 EnemyStandeeSpot·BossStandeeSpot 대체).
+        public static readonly Vector2 EnemyPanelSpot = new Vector2(0f, 4.1f);
+        /// <summary>판 밑변의 높이(테이블 면 기준, 건너편 레일 뒤로 숨는다). 보이는 높이는 이 위로 잰다.</summary>
+        public const float EnemyPanelBaseY = -0.4f;
+        /// <summary>판을 뒤로 기울이는 각(도, 0~8). 카메라 쪽으로는 Y축으로만 돌린다.</summary>
+        public const float EnemyPanelLeanDegrees = 5f;
+        /// <summary>판 아래 레일 앞면 이름 명판 높이(테이블 면 기준)와 앞면 Z(건너편 레일 안쪽 면).</summary>
+        public const float EnemyNamePlateY = 0.17f;
+        public static float EnemyNamePlateZ => TableDepth * 0.5f + TableShiftZ - 0.01f;
+
+        // 적 정보 간판(§6.14.2): 판넬 오른쪽 아래, 안쪽으로 비스듬히.
+        public static readonly Vector2 EnemyInfoBoardSpot = new Vector2(4.8f, 2.4f); // 시작 값 4.6에서 +0.2: 덱 행 간판이 커져(높이 2.6) 4칸 예고(보스)의 오른쪽 칸과 모서리가 닿지 않게
+        public const float EnemyInfoBoardYawDegrees = 14f;
+
+        // 예고 카드 칸과 적 덱·버린 더미(§6.14.3): 테이블 건너편, 상대 주사위 줄 뒤.
+        public const float ForecastRowZ = 2.6f;
+        public const float ForecastSlotSpacing = 1.3f;
+        public const int ForecastBaseSlotCount = 3;
+        public const float ForecastTiltDegrees = 30f;            // 앞면을 위로 플레이어 쪽으로 세우는 각
+        public const float ForecastCardScale = HandScale * 0.7f; // 손패 카드의 0.7배
+        public static readonly Vector2 EnemyDeckPileSpot = new Vector2(-3.0f, ForecastRowZ);
+        public static readonly Vector2 EnemyDiscardPileSpot = new Vector2(-4.8f, ForecastRowZ);
+        // 적 제출 자리: 상대 주사위 줄 왼쪽(시작 값 X −4.2, 상대 주사위 줄과 같은 Z).
+        public static readonly Vector2 EnemySubmitSpot = new Vector2(-4.2f, OpponentDiceZone.Center.y);
+
+        public static readonly Vector2 HealthMeterSpot = new Vector2(-4.85f, -0.78f + TableShiftZ);
+        public static readonly Vector2 DrawPileSpot = new Vector2(-4.85f, -3.17f + TableShiftZ);
+        public static readonly Vector2 DiscardPileSpot = new Vector2(4.85f, -3.17f + TableShiftZ);
+        public static readonly Vector2 PassObjectSpot = new Vector2(6.03f, -0.8f + TableShiftZ);
         // 체력 왼쪽에 나란히 놓아 간판 위의 결제 미리보기와 증감 숫자를 비워 둔다.
         public static readonly Vector2 RerollStackSpot = new Vector2(-6.85f, HealthMeterSpot.y);
         public const float RerollStackHeight = 0.67f;
-        public static readonly Vector2 GoalBoardSpot = new Vector2(-6.6f, 2.7f);
+        public static readonly Vector2 GoalBoardSpot = new Vector2(-6.6f, 2.7f + TableShiftZ);
 
         /// <summary>손패 부채꼴/주사위 자리 좌표를 계산할 때 쓰는 보조(P2·P3).</summary>
         public static Vector3 OnTable(Vector2 spot, float height = 0f) => new Vector3(spot.x, height, spot.y);

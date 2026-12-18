@@ -23,7 +23,6 @@ namespace Game.Presentation.Battle
         private RunProgression run;
         private Action<BattleStatus> onFinished;
         private bool sequenceBusy;
-        private int pendingFatalIndex = -1;
         private CardListPanel pileList;
         private bool pileClicksHooked;
         private int pileListClosedFrame = -1;
@@ -54,7 +53,7 @@ namespace Game.Presentation.Battle
                 BattleLayout.OnTable(BattleLayout.PassObjectSpot), CameraPose.BattlePitch);
             passBell.Clicked += OnPassClicked;
             // 이벤트 목표 간판(§6.8): 테이블 왼쪽 뒤 모서리 위(화면 왼쪽 위 빈 자리, 720p 약 x 210~450·y 80~200 계산값).
-            eventGoals = EventGoalBoardView.Create(transform, new Vector3(-4.6f, 1.54f, 3.06f), CameraPose.BattlePitch);
+            eventGoals = EventGoalBoardView.Create(transform, new Vector3(-4.6f, 1.54f, 3.06f + BattleLayout.TableShiftZ), CameraPose.BattlePitch);
             hand.CardClicked += OnCardClicked;
 
             var submit = BattleLayout.SubmitZone.Center;
@@ -113,13 +112,18 @@ namespace Game.Presentation.Battle
             for (var i = 0; i < playerDice.Count && i < run.Dice.Count; i++) playerDice.SetFaces(i, run.Dice[i].Faces);
             playerDice.ShowUnknown();
 
-            // 적 덱 행(N40)이면 주사위마다 자기 면(코어 EnemyDiceFaces), 공격 주사위 적(null)이면 전부 같은 공격 면.
-            var enemyFaces = battle.Enemy.AttackFaces.Select(face => (BigInteger)face).ToList();
+            // 적 덱 행(N40-LIVE)이면 주사위마다 자기 면(코어 EnemyDiceFaces)만 읽고, 옛 공격 필드(AttackFaces)는 읽지 않는다(휴면값).
+            // 공격 주사위 적(EnemyDiceFaces == null)만 전부 같은 공격 면을 쓴다.
             var deckFaces = battle.EnemyDiceFaces;
+            var enemyFaces = deckFaces == null
+                ? battle.Enemy.AttackFaces.Select(face => (BigInteger)face).ToList()
+                : null;
             for (var i = 0; i < opponentDice.Count; i++)
-                opponentDice.SetFaces(i, deckFaces != null && i < deckFaces.Count
-                    ? deckFaces[i].Select(face => (BigInteger)face).ToList()
-                    : enemyFaces);
+            {
+                if (deckFaces == null) opponentDice.SetFaces(i, enemyFaces);
+                else if (i < deckFaces.Count) opponentDice.SetFaces(i, deckFaces[i].Select(face => (BigInteger)face).ToList());
+            }
+
             if (deckFaces != null) enemyInfo.SetDeckFaces(deckFaces);
             opponentDice.ShowUnknown();
 
@@ -148,10 +152,10 @@ namespace Game.Presentation.Battle
             enemyInfo.SetManpower(battle.EnemyManpower);
             ShowEnemyCount(battle.RemainingEnemyCount);
             ShowEnemyForecast();
-            ShowOpponentDiceCount(battle.CurrentAttackDiceCount);
+            // 덱 행은 상대 주사위 4자리 고정(DiceCount)이고 옛 공격 주사위 수(CurrentAttackDiceCount)는 읽지 않는다.
+            ShowOpponentDiceCount(battle.EnemyDiceFaces != null ? EnemyDeckDefinition.DiceCount : battle.CurrentAttackDiceCount);
             playerDice.ShowRerollStack(battle.RemainingRerollStacks);
             passBell.SetInteractable(ongoing && !sequenceBusy);
-            pendingFatalIndex = -1;
         }
 
         /// <summary>효과가 구현되지 않은 카드(PreviewCard.HasSupportedEffect = false)는 감광한다. 낼 수 없는 카드라 사망 경고와 달리 어둡게 한다.</summary>
@@ -187,21 +191,13 @@ namespace Game.Presentation.Battle
         /// <summary>적 덱 행의 다음 행동 예고 줄(코어 EnemyForecast, 카드 이름은 카드 문구 공급자). 공격 주사위 적이면 간판이 무시한다.</summary>
         private void ShowEnemyForecast()
         {
-            enemyInfo.SetForecast(run.Battle.EnemyForecast.Select(DefaultCardTextSource.GetName).ToList());
-        }
+            var battle = run.Battle;
+            enemyInfo.SetForecast(battle.EnemyForecast.Select(DefaultCardTextSource.GetName).ToList());
 
-        /// <summary>사망 경고 대기(같은 카드 재클릭 확인, T65)를 우클릭 또는 Esc로 취소한다.</summary>
-        private void UpdatePendingCancel()
-        {
-            if (pendingFatalIndex < 0 || PileListOpen) return;
-            var mouse = UnityEngine.InputSystem.Mouse.current;
-            var keyboard = UnityEngine.InputSystem.Keyboard.current;
-            var cancel = (mouse != null && mouse.rightButton.wasPressedThisFrame) ||
-                         (keyboard != null && keyboard.escapeKey.wasPressedThisFrame);
-            if (!cancel) return;
-            pendingFatalIndex = -1;
-            hand.ClearSelection();
-            HideBanner();
+            // N45: 예고 카드 칸과 적 덱·버린 더미를 코어 값으로 맞춘다. 연출 사이의 기준 상태와 적 행동 연출 **끝**에서만 부른다
+            // (행동 연출 중에는 EnemyForecast가 이미 새 예고이므로 읽지 않고 결과 스냅샷 EnemyTurn.Plays·NextForecast를 쓴다).
+            if (forecastRow != null && battle.EnemyDeck != null)
+                forecastRow.Show(battle.EnemyForecast, battle.EnemyDeck.DrawCount, battle.EnemyDeck.DiscardCount);
         }
 
         /// <summary>손패에 마우스를 올리면 체력 간판에 「현재 → 결제 후」(코어 미리보기 값)를 띄운다(§6.11).</summary>
@@ -209,57 +205,42 @@ namespace Game.Presentation.Battle
         {
             if (run == null || healthMeter == null) return;
             UpdateFastForward();
-            UpdatePendingCancel();
+            if (IsDragBusy) return; // 끄는 중·확인 간판: 체력 미리보기는 끌기 시작 때 띄운 값을 그대로 둔다(BattleScreen.Drag.cs)
             var battle = run.Battle;
             var index = hand.HoveredIndex;
             if (sequenceBusy || PileListOpen || battle == null || battle.Status != BattleStatus.Ongoing || index < 0 || index >= battle.Hand.Count)
             {
                 healthMeter.HidePreview();
-                if (bannerIsHoverWarning && pendingFatalIndex < 0) HideBanner();
+                if (bannerIsHoverWarning) HideBanner();
                 return;
             }
 
             var preview = battle.PreviewCard(index);
             healthMeter.ShowPreview(battle.PlayerHealth, preview.HealthAfterPayment, preview.WouldBeFatal);
 
-            // 사망 경고 호버 문구(§6.11). 재클릭 확인 대기 중이면 그 문구를 그대로 둔다.
-            if (pendingFatalIndex < 0)
-            {
-                if (preview.WouldBeFatal)
-                    ShowBanner(UiText.Get("battle.warning.fatal", "체력이 0 이하가 되어 사망합니다"), ArtPalette.Blood, true);
-                else if (bannerIsHoverWarning)
-                    HideBanner();
-            }
+            // 사망 경고 호버 문구(§6.11).
+            if (preview.WouldBeFatal)
+                ShowBanner(UiText.Get("battle.warning.fatal", "체력이 0 이하가 되어 사망합니다"), ArtPalette.Blood, true);
+            else if (bannerIsHoverWarning)
+                HideBanner();
         }
 
+        /// <summary>카드를 눌렀다 뗐을 때(N45): 선택만 바뀌고 내지 않는다. 내기는 끌어 제출선 위에 놓는 것뿐이다(BattleScreen.Drag.cs).</summary>
         private void OnCardClicked(int index)
         {
-            if (run == null || sequenceBusy || PileListOpen || run.Battle.Status != BattleStatus.Ongoing) return;
+            if (run == null || sequenceBusy || PileListOpen || IsDragBusy || run.Battle.Status != BattleStatus.Ongoing) return;
             if (index < 0 || index >= run.Battle.Hand.Count) return;
 
-            var preview = run.Battle.PreviewCard(index);
-            if (!preview.HasSupportedEffect)
+            if (!run.Battle.PreviewCard(index).HasSupportedEffect)
             {
                 ShowBanner(UiText.Get("battle.card.unsupported", "아직 효과가 구현되지 않은 카드입니다"), ArtPalette.BoneDim);
                 hand.ClearSelection();
-                return;
             }
-
-            // 사망 경고(§6.11): 금지가 아니라 확인. 임시로 같은 카드를 한 번 더 누르면 확인으로 본다(확인 간판 Ui.Warning.Confirm은 P9).
-            if (preview.WouldBeFatal && pendingFatalIndex != index)
-            {
-                pendingFatalIndex = index;
-                ShowBanner(UiText.Get("battle.warning.confirmAgain", "사망합니다. 같은 카드를 한 번 더 누르면 계속합니다"), ArtPalette.Blood);
-                return;
-            }
-
-            pendingFatalIndex = -1;
-            StartCoroutine(PlayCardSequence(index, preview.HealthAfterPayment));
         }
 
         private void OnPassClicked()
         {
-            if (run == null || sequenceBusy || PileListOpen || run.Battle.Status != BattleStatus.Ongoing) return;
+            if (run == null || sequenceBusy || PileListOpen || IsDragBusy || run.Battle.Status != BattleStatus.Ongoing) return;
             StartCoroutine(PassSequence());
         }
 
@@ -316,7 +297,7 @@ namespace Game.Presentation.Battle
                 var transition = result.PhaseTransition;
                 StartCoroutine(PlayPhaseMood());
                 if (enemyStandee != null) yield return enemyStandee.PlayPhaseShift();
-                ShowOpponentDiceCount(transition.CurrentAttackDiceCount);
+                ShowOpponentDiceCount(battle.EnemyDiceFaces != null ? EnemyDeckDefinition.DiceCount : transition.CurrentAttackDiceCount);
                 if (enemyInfo != null)
                 {
                     ShowEnemyCount(transition.CurrentRemainingCount, result.EnemyTurn);
@@ -559,8 +540,8 @@ namespace Game.Presentation.Battle
         private Vector3 HitAnchor(ReplaySide side, int dieNumber)
         {
             if (!side.IsPlayer || enemyStandee == null) return side.Dice.DieTop(dieNumber);
-            return enemyStandee.transform.position
-                   + new Vector3(-0.5f + 0.35f * (side.HitCount % 4), enemyStandee.Height * 0.6f, -0.6f);
+            // 판 높이 60% 지점 앞 0.2(§6.14.2). 여러 번이면 옆으로 조금씩 띄운다.
+            return enemyStandee.HitPoint + new Vector3(-0.5f + 0.35f * (side.HitCount % 4), 0f, 0f);
         }
 
         // 무작위 피해: 숫자가 잠깐 돌다 멈춘다. 도는 숫자는 장식이고 멈춘 뒤 ShowDamage가 코어 값을 보인다.
@@ -606,13 +587,28 @@ namespace Game.Presentation.Battle
                 {
                     yield return enemyInfo.Block.Vanish(Pace);
                     var side = new ReplaySide(opponentDice, enemyInfo.Block, null, null, false, null);
+                    // N45 적 카드 비행(§6.14.3): i번째 칸의 카드가 적 제출 자리로(0.3초) → 재생 → 적 버린 더미로(0.2초).
+                    // 값은 결과 스냅샷(turn.Plays[i].Card)에서만 읽고, 칸의 카드와 다르면 지어내지 않고 날리기만 건너뛴다.
+                    var submitPosition = BattleLayout.OnTable(BattleLayout.EnemySubmitSpot, 0.06f);
+                    var lying = Quaternion.Euler(90f, 0f, 0f);
                     for (var play = 0; play < turn.Plays.Count; play++)
                     {
                         if (play > 0) yield return Pause(0.15f);
+                        var flying = forecastRow != null ? forecastRow.TakeCard(play, turn.Plays[play].Card) : null;
+                        if (flying != null)
+                            yield return forecastRow.FlyTo(flying, submitPosition, lying, 0.85f, 0.3f * Pace, 0.35f);
                         yield return PlayEntries(side, turn.Plays[play].Evaluation.Entries, null);
+                        if (flying != null)
+                        {
+                            yield return forecastRow.FlyTo(flying, forecastRow.DiscardTop, lying, 1f, 0.2f * Pace, 0.25f);
+                            forecastRow.Dispose(flying);
+                        }
                     }
 
                     enemyInfo.Block.Show(turn.EnemyBlockAfter);
+
+                    // 행동 끝: 새 예고(결과 스냅샷 NextForecast)가 적 덱 더미에서 빈 칸으로 한 장씩(0.2초) 뒤집혀 들어온다.
+                    if (forecastRow != null) yield return forecastRow.DealCards(turn.NextForecast, 0.2f * Pace);
                 }
                 else
                 {
@@ -692,7 +688,7 @@ namespace Game.Presentation.Battle
         /// </summary>
         private void OpenPileList(bool draw)
         {
-            if (run == null || run.Battle == null || sequenceBusy || PileListOpen) return;
+            if (run == null || run.Battle == null || sequenceBusy || PileListOpen || IsDragBusy) return;
 
             var battle = run.Battle;
             var cards = draw ? battle.DrawPileCards : battle.DiscardPile;
@@ -702,7 +698,6 @@ namespace Game.Presentation.Battle
                 : UiText.Format("deck.view.discard", "버린 카드 {0}장", BigNumberFormat.ToText(cards.Count));
             var note = draw ? UiText.Get("deck.view.drawHint", "뽑을 순서는 보이지 않습니다") : null;
 
-            pendingFatalIndex = -1;
             hand.ClearSelection();
             HideBanner();
             healthMeter.HidePreview();

@@ -19,57 +19,67 @@ namespace Game.Presentation.Battle
 
         private Transform pivot;
         private float leanDegrees;
-        private float height;
+        private float height;        // 판 전체 높이(밑변 Y −0.4 포함). 보이는 높이는 visibleHeight
+        private float visibleHeight; // 테이블 면 위로 보이는 높이(§6.14.2: 일반 1.9 · 엘리트 2.2 · 보스 2.55)
         private GameObject flash;
         private GameObject shade;
         private bool busy;
         private bool dead;
         private ArtSlotCatalog catalog;
         private GameObject outline;
-        private Transform header;
+        private Transform header;           // 판 아래 건너편 레일 앞면의 이름 명판(N45: 판 위 이름표는 없앴다)
         private float headerTagWidth;
         private GameObject phaseMark;
 
         public EnemyDefinition Definition { get; private set; }
-        public float Height => height;
 
+        /// <summary>테이블 면 위로 보이는 높이(§6.14.2).</summary>
+        public float Height => visibleHeight;
+
+        /// <summary>피해 숫자·막음 팝업의 기준점(월드): 보이는 높이의 60% 지점, 판 앞(카메라 쪽) 0.2.</summary>
+        public Vector3 HitPoint => new Vector3(transform.position.x, visibleHeight * 0.6f, transform.position.z - 0.2f);
+
+        /// <summary>
+        /// 적 판넬(§6.14.2). baseWorldPosition = 판 밑변 가운데(테이블 건너편 레일 바깥, Y −0.4로 레일 뒤에 숨는다).
+        /// 판은 Y축으로만 카메라 위치를 향해 돌고(옆으로 눕거나 화면에 붙은 평면이 되지 않는다) 뒤로 5° 기울어 있다.
+        /// </summary>
         public static EnemyStandeeView Create(Transform parent, ArtSlotCatalog catalog, EnemyDefinition enemy,
-            Vector3 feetWorldPosition, float cameraPitchDegrees)
+            Vector3 baseWorldPosition, Vector3 cameraWorldPosition)
         {
             var go = new GameObject($"Enemy[{enemy.Id}]");
             go.transform.SetParent(parent, false);
-            go.transform.position = feetWorldPosition;
+            go.transform.position = baseWorldPosition;
+            // 판 앞면(-Z)이 카메라 쪽을 보도록 Y축 회전만 준다.
+            var toCamera = cameraWorldPosition - baseWorldPosition;
+            go.transform.rotation = Quaternion.Euler(0f, Mathf.Atan2(-toCamera.x, -toCamera.z) * Mathf.Rad2Deg, 0f);
             var view = go.AddComponent<EnemyStandeeView>();
-            view.Build(catalog, enemy, cameraPitchDegrees);
+            view.Build(catalog, enemy);
             return view;
         }
 
+        /// <summary>테이블 면 위로 보이는 높이(시안 A 시작 값, 머리끝이 화면 위 세이프 영역 안: 카메라 그대로일 때 Z 4.1에서 한계 약 2.65).</summary>
         public static float HeightFor(EnemyTier tier)
         {
             switch (tier)
             {
-                case EnemyTier.Elite: return 2.8f;
-                case EnemyTier.Boss: return 3.2f;
-                default: return 2.4f;
+                case EnemyTier.Elite: return 2.2f;
+                case EnemyTier.Boss: return 2.55f;
+                default: return 1.9f;
             }
         }
 
-        private void Build(ArtSlotCatalog catalog, EnemyDefinition enemy, float pitch)
+        private void Build(ArtSlotCatalog catalog, EnemyDefinition enemy)
         {
             Definition = enemy;
             this.catalog = catalog;
-            height = HeightFor(enemy.Tier);
+            visibleHeight = HeightFor(enemy.Tier);
+            // 판 전체 높이 = 보이는 높이 + 레일 뒤로 숨는 밑변(−EnemyPanelBaseY). 가로세로 3:4, 보스 4:5(판 전체 기준).
+            height = visibleHeight - BattleLayout.EnemyPanelBaseY;
             var width = height * (enemy.Tier == EnemyTier.Boss ? 0.8f : 0.75f);
-            leanDegrees = pitch * 0.5f; // standeeLean 0.5
+            leanDegrees = BattleLayout.EnemyPanelLeanDegrees;
 
-            // 바닥: 그림자 타원과 받침(회전하지 않는다)
-            var shadow = ArtResolver.CreateSlot(transform, ArtSlotKeys.EnemyShadow, catalog, new Vector3(0.1f, 0.01f, 0.08f));
-            shadow.transform.localScale = new Vector3(width * 1.05f, 1f, width * 0.45f);
-            var basePlate = ArtResolver.CreateSlot(transform, ArtSlotKeys.EnemyBase, catalog, new Vector3(0f, 0.04f, 0f));
-            basePlate.transform.localScale = new Vector3(width * 0.8f, 0.08f, width * 0.65f);
-
-            // 판: 발밑 피벗에서 뒤로 기울임
-            pivot = PrimitiveFactory.Empty(transform, "Pivot", new Vector3(0f, 0.08f, 0f)).transform;
+            // 테이블 위 받침과 그림자는 없앤다(§6.14.2). 판은 밑변 피벗에서 뒤로 기울인다.
+            pivot = PrimitiveFactory.Empty(transform, "Pivot").transform;
             pivot.localRotation = Quaternion.Euler(leanDegrees, 0f, 0f);
 
             var outlineColor = OutlineFor(enemy.Tier);
@@ -89,17 +99,19 @@ namespace Game.Presentation.Battle
                 MaterialLibrary.Unlit(ArtPalette.WithAlpha(ArtPalette.Void, 0.65f), null, true), new Vector3(0f, height * 0.5f, -0.022f));
             shade.SetActive(false);
 
-            // 이름과 그림을 형제로 두고 보스도 상단 안전 영역 안에 둔다.
-            header = PrimitiveFactory.Empty(transform, "Header", new Vector3(0f, Mathf.Min(height + 0.24f, 3.02f), 0f)).transform;
-            header.rotation = Quaternion.Euler(pitch, 0f, 0f);
-            var tag = ArtResolver.CreateSlot(header, ArtSlotKeys.EnemyNameTag, catalog);
-            tag.transform.localScale = new Vector3(2.6f, 0.4f, 1f);
-            headerTagWidth = tag.transform.localScale.x;
-            var label = PrimitiveFactory.Text(header, "Name", EnemyText.Name(enemy), 2.2f, ArtPalette.Ink,
+            // 이름(§6.14.2): 판 위 이름표는 세이프 영역을 넘으므로 없애고, 판 아래 건너편 레일 앞면에 작은 Bone 명판 한 줄을 붙인다.
+            // 명판은 월드 좌표로 레일 앞면에 고정한다(판의 기울기·방향과 무관). 「2단계」 표식(MarkPhase)도 이 명판 오른쪽에 붙는다.
+            header = PrimitiveFactory.Empty(transform, "NamePlate").transform;
+            header.position = new Vector3(transform.position.x, BattleLayout.EnemyNamePlateY, BattleLayout.EnemyNamePlateZ);
+            header.rotation = Quaternion.identity;
+            var label = PrimitiveFactory.Text(header, "Name", EnemyText.Name(enemy), 1.6f, ArtPalette.Ink,
                 Vector3.back * 0.01f, true);
             var widthNeeded = label.GetPreferredValues(label.text).x;
-            if (widthNeeded > 2.4f) label.fontSize *= 2.4f / widthNeeded;
-            // 조명 앞에 떠 있는 이름표가 뒤 레일에 직사각형 그림자를 남기지 않게 한다.
+            const float maxLabelWidth = 2.3f;
+            if (widthNeeded > maxLabelWidth) label.fontSize *= maxLabelWidth / widthNeeded;
+            headerTagWidth = Mathf.Clamp(widthNeeded, 0.8f, maxLabelWidth) + 0.3f;
+            PanelModels.Create(header, "NamePlateBoard", new Vector2(headerTagWidth, 0.22f), Vector3.zero, ArtPalette.Bone, 0.03f);
+            // 조명 앞의 명판이 레일에 직사각형 그림자를 남기지 않게 한다.
             foreach (var renderer in header.GetComponentsInChildren<Renderer>())
                 renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
@@ -150,17 +162,18 @@ namespace Game.Presentation.Battle
         private IEnumerator AttackRoutine()
         {
             var from = pivot.localRotation;
-            var forward = Quaternion.Euler(leanDegrees - 28f, 0f, 0f);
+            // 공격 = 플레이어 쪽으로 8° 숙임(§6.14.2).
+            var forward = Quaternion.Euler(leanDegrees - 8f, 0f, 0f);
             var start = pivot.localPosition;
             yield return Tween.Run(0.12f, Ease.OutCubic, t =>
             {
                 pivot.localRotation = Quaternion.Slerp(from, forward, t);
-                pivot.localPosition = start + new Vector3(0f, 0f, -0.35f * t);
+                pivot.localPosition = start + new Vector3(0f, 0f, -0.15f * t);
             });
             yield return Tween.Run(0.22f, Ease.InOutCubic, t =>
             {
                 pivot.localRotation = Quaternion.Slerp(forward, from, t);
-                pivot.localPosition = start + new Vector3(0f, 0f, -0.35f * (1f - t));
+                pivot.localPosition = start + new Vector3(0f, 0f, -0.15f * (1f - t));
             });
         }
 
@@ -180,9 +193,10 @@ namespace Game.Presentation.Battle
         private IEnumerator PhaseShiftRoutine()
         {
             var from = pivot.localRotation;
-            var forward = Quaternion.Euler(leanDegrees - 36f, 0f, 0f);
+            // 보스 단계 전환 = 6° 숙임 + 흔들림(§6.14.2, 판은 레일 뒤라 앞으로 많이 나오지 않는다).
+            var forward = Quaternion.Euler(leanDegrees - 6f, 0f, 0f);
             var start = pivot.localPosition;
-            var lunge = new Vector3(0f, 0f, -0.5f);
+            var lunge = new Vector3(0f, 0f, -0.2f);
             const float grow = 0.08f;
             yield return Tween.Run(0.15f, Ease.OutCubic, t =>
             {
@@ -236,10 +250,16 @@ namespace Game.Presentation.Battle
 
         private IEnumerator KnockOutRoutine()
         {
+            // 처치 = 뒤로 넘어가며 레일 뒤로 0.3 가라앉고 어두워진다(§6.14.2).
             shade.SetActive(true);
             var from = pivot.localRotation;
-            var down = Quaternion.Euler(leanDegrees + 80f, 0f, 0f);
-            yield return Tween.Run(0.6f, Ease.OutBack, t => pivot.localRotation = Quaternion.SlerpUnclamped(from, down, t));
+            var down = Quaternion.Euler(leanDegrees + 55f, 0f, 0f);
+            var start = pivot.localPosition;
+            yield return Tween.Run(0.6f, Ease.OutBack, t =>
+            {
+                pivot.localRotation = Quaternion.SlerpUnclamped(from, down, t);
+                pivot.localPosition = start + Vector3.down * (0.3f * Mathf.Clamp01(t));
+            });
             dead = true; // 처치 뒤에는 호흡을 다시 켜지 않는다
         }
     }

@@ -39,7 +39,7 @@ namespace Game.Presentation.Battle
         public Vector3 TopPoint => transform.TransformPoint(Vector3.up * (TrayTop + Mathf.Max(0, Count) * CardView.Thickness + 0.02f));
 
         public static PileView Create(Transform parent, string slotKey, ArtSlotCatalog catalog, Vector3 position, float pitchDegrees,
-            Camera camera = null)
+            Camera camera = null, bool showName = true)
         {
             var go = new GameObject($"Pile[{slotKey}]");
             go.transform.SetParent(parent, false);
@@ -63,17 +63,21 @@ namespace Game.Presentation.Battle
             view.countText.transform.rotation = Quaternion.Euler(pitchDegrees, 0f, 0f);
 
             // 이름 명판은 숫자 명판 바로 위에 붙여 더미와 함께 오르내린다(앞은 레일, 뒤는 체력 간판이라 여유가 없다).
-            var nameY = 0.21f + 0.03f + NamePlateHeight * 0.5f;
-            PanelModels.Create(view.countTag, "NamePlate", new Vector2(NamePlateWidth, NamePlateHeight),
-                new Vector3(0f, nameY, 0f), ArtPalette.Rail, 0.05f);
-            var name = slotKey == ArtSlotKeys.TableDeckDraw
-                ? UiText.Get("battle.pile.draw", "드로우 더미")
-                : UiText.Get("battle.pile.discard", "버린 더미");
-            view.nameText = PrimitiveFactory.Text(view.countTag, "Name", name, 1.7f, ArtPalette.Bone,
-                new Vector3(0f, nameY, -0.01f), true);
-            var width = view.nameText.GetPreferredValues(view.nameText.text).x;
-            var maxWidth = NamePlateWidth * 0.88f;
-            if (width > maxWidth) view.nameText.fontSize *= maxWidth / width;
+            // 적 덱·적 버린 더미(N45)는 이름 없이 장수만 보인다(showName = false).
+            if (showName)
+            {
+                var nameY = 0.21f + 0.03f + NamePlateHeight * 0.5f;
+                PanelModels.Create(view.countTag, "NamePlate", new Vector2(NamePlateWidth, NamePlateHeight),
+                    new Vector3(0f, nameY, 0f), ArtPalette.Rail, 0.05f);
+                var name = slotKey == ArtSlotKeys.TableDeckDraw
+                    ? UiText.Get("battle.pile.draw", "드로우 더미")
+                    : UiText.Get("battle.pile.discard", "버린 더미");
+                view.nameText = PrimitiveFactory.Text(view.countTag, "Name", name, 1.7f, ArtPalette.Bone,
+                    new Vector3(0f, nameY, -0.01f), true);
+                var width = view.nameText.GetPreferredValues(view.nameText.text).x;
+                var maxWidth = NamePlateWidth * 0.88f;
+                if (width > maxWidth) view.nameText.fontSize *= maxWidth / width;
+            }
 
             view.SetCount(0);
             view.SetHovered(false);
@@ -162,6 +166,7 @@ namespace Game.Presentation.Battle
         {
             hovered = value;
             hoverRim.SetActive(value);
+            if (nameText == null) return;
             nameText.fontStyle = value ? FontStyles.Bold | FontStyles.Underline : FontStyles.Bold;
             nameText.color = value ? (Color)ArtPalette.Candle : ArtPalette.Bone;
         }

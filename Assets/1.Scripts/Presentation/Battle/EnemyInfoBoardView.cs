@@ -26,11 +26,15 @@ namespace Game.Presentation.Battle
         private const float BarHeight = 0.07f;
         private const float BarY = -Height * 0.115f; // 인력 숫자 아래, 카운트 줄 위
         private const float FlashDuration = 0.4f;
-        // 적 덱 행의 아래쪽 줄 배치(카운트 / 면 두 줄 / 다음 행동). 간판 아래 끝(-0.5 × Height) 안에 들어온다.
-        private const float DeckCountY = -Height * 0.195f;
-        private const float DeckFacesY1 = -Height * 0.285f;
-        private const float DeckFacesY2 = -Height * 0.36f;
-        private const float DeckNextY = -Height * 0.44f;
+        // 적 덱 행(N40)은 줄이 많다(이름 / 인력 / 카운트 / 면 두 줄 / 다음 행동). 덱 행 간판은 Height 대신 DeckHeight로 키운다:
+        // 위쪽 줄(이름·인력·방어도·인력 막대)은 간판 위 끝에서 잰 간격을 그대로 두고(그래서 DeckTopShift만큼 올림),
+        // 아래쪽 네 줄은 간판 중심 기준 절대 값으로 0.2 간격으로 두어 맨 아래 「다음 행동」 줄 아래 여백이 0.36이 되게 한다(테두리에 안 겹친다).
+        public const float DeckHeight = 2.6f;
+        private const float DeckTopShift = (DeckHeight - Height) * 0.5f;
+        private const float DeckCountY = -0.34f;
+        private const float DeckFacesY1 = -0.54f;
+        private const float DeckFacesY2 = -0.74f;
+        private const float DeckNextY = -0.94f;
         private const float DeckFacesFontSize = 1.4f;
         private const float DeckNextFontSize = 1.45f;
 
@@ -42,6 +46,7 @@ namespace Game.Presentation.Battle
         private TextMeshPro[] diceFacesTexts;
         private TextMeshPro nextText;
         private bool isDeckEnemy;
+        private float topShift; // 덱 행 간판이 커진 만큼 위쪽 줄을 올리는 양(덱 없는 적은 0)
         private BlockBadgeView block;
 
         /// <summary>적 방어도 방패(ART_BIBLE §6.13): 인력 숫자 오른쪽. 0이면 숨는다. 값은 코어 EnemyBlock 계열을 호출 쪽이 넘긴다.</summary>
@@ -54,12 +59,13 @@ namespace Game.Presentation.Battle
         public EnemyDefinition Definition { get; private set; }
 
         public static EnemyInfoBoardView Create(Transform parent, ArtSlotCatalog catalog, EnemyDefinition enemy,
-            Vector3 worldPosition, float cameraPitchDegrees)
+            Vector3 worldPosition, float cameraPitchDegrees, float yawDegrees = 0f)
         {
             var go = new GameObject("EnemyInfoBoard");
             go.transform.SetParent(parent, false);
             go.transform.position = worldPosition;
-            go.transform.rotation = Quaternion.Euler(cameraPitchDegrees, 0f, 0f); // 화면과 평행
+            // 화면과 평행하게 세우고, N45 배치에서는 판넬 쪽(테이블 안쪽)으로 yawDegrees만큼 비스듬히 돌린다.
+            go.transform.rotation = Quaternion.Euler(cameraPitchDegrees, yawDegrees, 0f);
             var view = go.AddComponent<EnemyInfoBoardView>();
             view.Build(catalog, enemy);
             return view;
@@ -68,25 +74,28 @@ namespace Game.Presentation.Battle
         private void Build(ArtSlotCatalog catalog, EnemyDefinition enemy)
         {
             Definition = enemy;
+            isDeckEnemy = enemy.Deck != null;
+            var boardHeight = isDeckEnemy ? DeckHeight : Height;
+            topShift = isDeckEnemy ? DeckTopShift : 0f;
 
             var board = ArtResolver.CreateSlot(transform, ArtSlotKeys.EnemyInfoBoard, catalog);
-            board.transform.localScale = new Vector3(Width, Height, 1f);
+            board.transform.localScale = new Vector3(Width, boardHeight, 1f);
             PanelModels.AddTableStand(board);
 
             var name = EnemyText.Name(enemy);
             nameText = PrimitiveFactory.Text(transform, "Name", name, 2.2f, ArtPalette.Bone,
-                new Vector3(0f, Height * 0.36f, -0.02f), true);
+                new Vector3(0f, Height * 0.36f + topShift, -0.02f), true);
             FitLine(nameText, 2.2f);
 
             var manpower = PrimitiveFactory.Text(transform, "Manpower", "0", 7f, ArtPalette.Candle,
-                new Vector3(0f, Height * 0.07f, -0.02f), true);
+                new Vector3(0f, Height * 0.07f + topShift, -0.02f), true);
             manpowerText = manpower.gameObject.AddComponent<BigNumberText>();
 
             overkillText = PrimitiveFactory.Text(transform, "Overkill", UiText.Get("battle.overkill", "오버킬"),
-                2.2f, ArtPalette.Candle, new Vector3(0.86f, Height * 0.07f, -0.02f), true);
+                2.2f, ArtPalette.Candle, new Vector3(0.86f, Height * 0.07f + topShift, -0.02f), true);
             FitLine(overkillText, 2.2f, 1.05f);
             overkillText.gameObject.SetActive(false);
-            block = BlockBadgeView.Create(transform, "EnemyBlock", new Vector3(Width * 0.5f - 0.3f, Height * 0.07f, -0.03f), 0.55f);
+            block = BlockBadgeView.Create(transform, "EnemyBlock", new Vector3(Width * 0.5f - 0.3f, Height * 0.07f + topShift, -0.03f), 0.55f);
 
             isDeckEnemy = enemy.Deck != null;
             countText = PrimitiveFactory.Text(transform, "Count", string.Empty, 1.7f, ArtPalette.Bone,
@@ -99,9 +108,15 @@ namespace Game.Presentation.Battle
             // 전환 규칙이 없는 적은 막대·눈금을 만들지 않는다.
             if (enemy.BossPhase != null) BuildPhaseBar(enemy.BossPhase.HealthThresholdPercent);
 
-            SetAttack(enemy.AttackDiceCount);
+            // 적 덱 행(N40-LIVE)은 옛 공격 필드(공격 주사위 수·면·행동까지 카드 수)가 휴면값이라 읽지 않는다: 공격 줄은 SetDeckFaces(코어
+            // EnemyDiceFaces), 카운트 줄은 호출 쪽 ShowEnemyCount(코어 RemainingEnemyCount·NextEnemyRefill)가 바로 채운다.
+            if (!isDeckEnemy)
+            {
+                SetAttack(enemy.AttackDiceCount);
+                SetRemainingCount(enemy.CardsPerAction);
+            }
+
             SetManpower(enemy.Manpower);
-            SetRemainingCount(enemy.CardsPerAction);
         }
 
         /// <summary>적 덱 행 전용 줄: 공격 줄을 끄고 주사위별 면 두 줄과 다음 행동 줄을 만든다.</summary>
@@ -126,7 +141,7 @@ namespace Game.Presentation.Battle
         /// </summary>
         private void BuildPhaseBar(int thresholdPercent)
         {
-            var bar = PrimitiveFactory.Empty(transform, "PhaseBar", new Vector3(0f, BarY, -0.02f)).transform;
+            var bar = PrimitiveFactory.Empty(transform, "PhaseBar", new Vector3(0f, BarY + topShift, -0.02f)).transform;
             PrimitiveFactory.Quad(bar, "Track", new Vector2(BarWidth, BarHeight), MaterialLibrary.Unlit(ArtPalette.Void));
             manpowerFill = PrimitiveFactory.Quad(bar, "Fill", new Vector2(1f, BarHeight * 0.7f),
                 MaterialLibrary.Unlit(ArtPalette.CandleDeep), new Vector3(0f, 0f, -0.002f)).transform;
