@@ -98,14 +98,12 @@ namespace Game.Rules.Tests
         {
             var data = LivePool();
             var failures = new List<string>();
-            var drifting = new SortedSet<string>(StringComparer.Ordinal);
             foreach (var row in data.Enemies.All.Where(enemy => enemy.Deck != null))
             foreach (int seed in new[] { 11, 12, 13 })
             {
                 try
                 {
-                    if (EnemyForecastCheck.Run(data, row, seed))
-                        drifting.Add(row.Id);
+                    EnemyForecastCheck.Run(data, row, seed); // 연쇄 없는 덱 순서 행은 표 순서 반복도 단언한다(T131)
                 }
                 catch (Exception exception)
                 {
@@ -114,9 +112,6 @@ namespace Game.Rules.Tests
             }
 
             Assert.That(failures, Is.Empty, string.Join("\n", failures));
-            // 관찰: 덱 순서 행인데 표 순서가 어긋나는 행(예고 = 실제와는 별개). 결정 전까지 실패로 두지 않고 로그 경고로 남긴다.
-            if (drifting.Count > 0)
-                UnityEngine.Debug.LogWarning("DeckOrder rows that leave the table order after a reshuffle: " + string.Join(", ", drifting));
         }
     }
 }

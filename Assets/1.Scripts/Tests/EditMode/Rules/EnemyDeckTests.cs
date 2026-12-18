@@ -348,6 +348,104 @@ namespace Game.Rules.Tests
             Assert.That(pass.EnemyAttackRolls.Count, Is.EqualTo(1));
         }
 
+        // T131: 연쇄 없는 덱 순서 행은 표 순서를 끝없이 이어 간다 — 재섞기는 마지막으로 뽑은 표 위치(인덱스) 다음부터 버린 카드를 표 순서로 쌓는다.
+        // k번째로 낸 카드 = 표[k mod n]을 덱 크기·장수 패턴·보스 +1(phasePlayBonus, 3번째 턴 전 전환)마다 확인한다. 바퀴 경계를 가로지르는 연속 제출을 포함하고,
+        // repeated는 표에 같은 카드가 두 번인 경우(위치로 구분해야 한다).
+        [TestCase(4, new[] { 1, 2 }, 0, false)]
+        [TestCase(4, new[] { 1, 2 }, 0, true)]
+        [TestCase(3, new[] { 2 }, 0, false)]
+        [TestCase(3, new[] { 1 }, 0, false)]
+        [TestCase(5, new[] { 3, 2, 1 }, 0, false)]
+        [TestCase(4, new[] { 2 }, 1, false)]
+        [TestCase(5, new[] { 2, 1 }, 1, false)]
+        [TestCase(4, new[] { 2 }, 1, true)]
+        public void DeckOrderWithoutChainsRepeatsTheTableOrderForever(int size, int[] plays, int bonus, bool repeated)
+        {
+            var a = Card("hit-a", 1);
+            var b = Card("hit-b", 1);
+            var cards = Enumerable.Range(0, size).Select(index => repeated ? (index % 2 == 0 ? a : b) : Card($"hit-{index}", 1)).ToArray();
+            var state = new EnemyDeckState(Deck(cards, EnemyCardOrder.DeckOrder, EnemyRefillPattern.Fixed(1), new EnemyPlayPattern(plays),
+                phasePlayBonus: bonus), new Random(7));
+            var stream = new List<string>();
+            for (int turn = 0; turn < 40; turn++)
+            {
+                if (turn == 3 && bonus > 0)
+                    state.ApplyPhase();
+                var forecast = Ids(state.Forecast);
+                var result = state.TakeTurn();
+                Assert.That(Ids(result.Plays.Select(play => play.Card)), Is.EqualTo(forecast), $"turn {turn}: forecast = actual");
+                Assert.That(state.DrawCount + state.DiscardCount + state.Forecast.Count, Is.EqualTo(size), $"turn {turn}: no card lost or doubled");
+                stream.AddRange(forecast);
+            }
+
+            for (int index = 0; index < stream.Count; index++)
+                Assert.That(stream[index], Is.EqualTo(cards[index % size].Id), $"card {index} is table[{index} mod {size}]");
+        }
+
+        // T131 ③④: 섞음 행과 연쇄 행, DeckOrder + 연쇄 행은 수정 전과 같은 시드로 같은 흐름이다(난수 소비 불변). 아래 흐름은 수정 전에 기록한 값이다
+        // (Document/Other/Programming/t131/baseline_before.txt). DeckOrder + 연쇄는 표 순서 보장 없이 기존 동작을 유지한다(연쇄가 뽑는 순서를 깨므로).
+        [Test]
+        public void ShuffledChainedAndDeckOrderChainedRowsKeepTheirRecordedFlow()
+        {
+            var faces = Enumerable.Range(0, 4).Select(_ => new[] { 0, 1, 1, 2, 2, 3 }).ToArray();
+            var cards = new[] { "s-a", "s-b", "s-c", "s-d" }.Select(id => Card(id, 1)).ToArray();
+            AssertFlow(new EnemyDeckDefinition(cards, EnemyCardOrder.Shuffle, EnemyRefillPattern.Cycle(3, 4, 2), new EnemyPlayPattern(1, 2), faces),
+                11, "s-d|s-c,s-a|s-b|s-a,s-d|s-c|s-b,s-c|s-d|s-a,s-b|s-c|s-d,s-a", new[] { 3, 2, 3, 1, 1, 4, 2, 3, 3, 3 });
+            AssertFlow(new EnemyDeckDefinition(cards, EnemyCardOrder.Shuffle, EnemyRefillPattern.Fixed(2), new EnemyPlayPattern(2, 1), faces,
+                    new[] { new EnemyChain("s-c", "s-a") }),
+                11, "s-d,s-c|s-a|s-b,s-d|s-c|s-a,s-d|s-c|s-a,s-b|s-a|s-d,s-c|s-a", new[] { 4, 1, 2, 1, 3, 3, 3, 2, 6, 2 });
+            var deckOrderChain = new EnemyDeckDefinition(cards, EnemyCardOrder.DeckOrder, EnemyRefillPattern.Fixed(2), new EnemyPlayPattern(2, 1), faces,
+                new[] { new EnemyChain("s-b", "s-d") });
+            Assert.That(PlayedFlow(deckOrderChain, 11, 10), Is.EqualTo("s-a,s-b|s-d|s-c,s-a|s-b|s-d,s-a|s-b|s-d,s-c|s-a|s-b,s-d|s-c"),
+                "deck order with a chain keeps the old behavior (restarts from the table start after a reshuffle)");
+        }
+
+        // 기획 대조표(t131-expected.md): 연쇄 없는 덱 순서 두 엘리트(장수 순환 [1,2], 고정 카운트 2)의 10턴 기대 흐름. 같은 ID가 두 장인 표는 카드 객체를 위치마다
+        // 따로 만들어 「표 위치」까지 구분해 본다(괄호 안 숫자 = 표 위치, 1부터).
+        [TestCase("20201 20007 20203 30401", "20201(1)|20007(2),20203(3)|30401(4)|20201(1),20007(2)|20203(3)|30401(4),20201(1)|20007(2)|20203(3),30401(4)|20201(1)|20007(2),20203(3)")]
+        [TestCase("20007 30401 20007 30401", "20007(1)|30401(2),20007(3)|30401(4)|20007(1),30401(2)|20007(3)|30401(4),20007(1)|30401(2)|20007(3),30401(4)|20007(1)|30401(2),20007(3)")]
+        public void TheTwoDeckOrderEliteRowsFollowThePlannersExpectedFlowByTablePosition(string table, string expected)
+        {
+            var cards = table.Split(' ').Select(id => Card(id, 1)).ToArray(); // 위치마다 다른 객체(같은 ID여도)
+            var faces = Enumerable.Range(0, 4).Select(_ => new[] { 0, 1, 1, 2, 2, 3 }).ToArray();
+            foreach (int seed in new[] { 11, 12, 13 })
+            {
+                var state = new EnemyDeckState(new EnemyDeckDefinition(cards, EnemyCardOrder.DeckOrder, EnemyRefillPattern.Fixed(2),
+                    new EnemyPlayPattern(1, 2), faces), new Random(seed));
+                var flow = new List<string>();
+                for (int turn = 0; turn < 10; turn++)
+                {
+                    var forecast = state.Forecast.ToArray();
+                    var result = state.TakeTurn();
+                    Assert.That(result.Plays.Select(play => play.Card), Is.EqualTo(forecast), $"seed {seed} turn {turn + 1}: forecast = actual");
+                    flow.Add(string.Join(",", result.Plays.Select(play => $"{play.Card.Id}({Array.IndexOf(cards, play.Card) + 1})")));
+                }
+
+                Assert.That(string.Join("|", flow), Is.EqualTo(expected), $"seed {seed}");
+            }
+        }
+
+        private static string PlayedFlow(EnemyDeckDefinition deck, int seed, int turns, List<int> hits = null)
+        {
+            var state = new EnemyDeckState(deck, new Random(seed));
+            var flow = new List<string>();
+            for (int turn = 0; turn < turns; turn++)
+            {
+                var result = state.TakeTurn();
+                flow.Add(string.Join(",", Ids(result.Plays.Select(play => play.Card))));
+                hits?.Add((int)result.HitTotal);
+            }
+
+            return string.Join("|", flow);
+        }
+
+        private static void AssertFlow(EnemyDeckDefinition deck, int seed, string expectedPlays, int[] expectedHits)
+        {
+            var hits = new List<int>();
+            Assert.That(PlayedFlow(deck, seed, expectedHits.Length, hits), Is.EqualTo(expectedPlays));
+            Assert.That(hits, Is.EqualTo(expectedHits), "the dice rolls (random draws) are unchanged too");
+        }
+
         private static CombatData Balance(EnemyDeckSpec easyDeck)
         {
             var rows = Enum.GetValues(typeof(EnemyTier)).Cast<EnemyTier>().Select(tier => new EnemyDefinition(

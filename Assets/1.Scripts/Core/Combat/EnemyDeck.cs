@@ -339,6 +339,7 @@ namespace Game.Core.Combat
         private readonly List<int> discard = new List<int>();  // 낸 순서
         private readonly List<int> forecast = new List<int>();
         private string lastDrawnId;
+        private int lastDrawnPosition = -1; // T131: 마지막으로 뽑은 카드의 표 위치(Cards 인덱스). 같은 카드가 표에 두 번이어도 위치로 구분한다.
         private bool phaseApplied;
 
         public int TurnsTaken { get; private set; }
@@ -470,6 +471,7 @@ namespace Game.Core.Combat
             }
 
             lastDrawnId = definition.Cards[picked].Id;
+            lastDrawnPosition = picked;
             return picked;
         }
 
@@ -491,7 +493,21 @@ namespace Game.Core.Combat
             if (definition.Order == EnemyCardOrder.Shuffle)
                 Shuffle(draw);
             else
+            {
                 draw.Sort(); // 덱 순서: 표에 적힌 순서로 다시
+                // T131: 연쇄 없는 덱 순서 행은 표 순서를 끝없이 이어 간다 — 마지막으로 뽑은 표 위치 다음부터 돌려 쌓는다(이미 예고에 뽑은
+                // 카드는 버린 더미에 없으므로 그 위치 다음으로 가장 가까운 카드부터). 연쇄가 있는 행은 연쇄가 뽑는 순서를 깨므로 기존대로 표 앞부터다(④).
+                if (definition.Chains.Count == 0)
+                {
+                    int start = draw.FindIndex(position => position > lastDrawnPosition);
+                    if (start > 0)
+                    {
+                        var head = draw.GetRange(0, start);
+                        draw.RemoveRange(0, start);
+                        draw.AddRange(head);
+                    }
+                }
+            }
         }
 
         private void Shuffle(List<int> pile)

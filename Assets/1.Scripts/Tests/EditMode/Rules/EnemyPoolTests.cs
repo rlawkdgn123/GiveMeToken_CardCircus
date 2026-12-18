@@ -285,9 +285,7 @@ namespace Game.Rules.Tests
             var row = ForecastRows()[rowName];
             foreach (int seed in new[] { 1, 2, 3 })
             {
-                bool drift = EnemyForecastCheck.Run(data, row, seed);
-                if (rowName == "deck-order")
-                    Assert.That(drift, Is.False, "a deck whose size fits the plays replays the table order");
+                EnemyForecastCheck.Run(data, row, seed);
             }
         }
 
@@ -337,8 +335,8 @@ namespace Game.Rules.Tests
     {
         public const int Turns = 12;
 
-        /// <summary>검사를 돌린다. 덱 순서(연쇄 없음) 행의 스트림이 표 순서에서 벗어나면 true(예고 = 실제 검사와는 별개의 관찰, 아래 설명).</summary>
-        public static bool Run(CombatData data, EnemyDefinition row, int seed, Func<string, CardDefinition> enemyCards = null)
+        /// <summary>검사를 돌린다. 연쇄 없는 덱 순서 행은 k번째로 낸 카드 = 표[k mod n]도 확인한다(T131).</summary>
+        public static void Run(CombatData data, EnemyDefinition row, int seed, Func<string, CardDefinition> enemyCards = null)
         {
             string where = $"[{row.Id} seed {seed}] ";
             var guard = data.GetCard("10100");
@@ -401,11 +399,12 @@ namespace Game.Rules.Tests
             if (spec.Chains.Count == 0 && spec.Order == EnemyCardOrder.Shuffle)
                 Assert.That(stream.Distinct(), Is.EquivalentTo(ids.Distinct()), where + "every card of the deck comes up after the reshuffles");
 
-            // 관찰(실패 아님): 덱 순서 행이 표 순서를 계속 도는가. 한 턴의 예고가 덱 한 바퀴의 경계를 가로지르면(예: 4장 덱에 장수 [1,2])
-            // 낸 카드만 다시 쌓는 재섞기 때문에 다음 바퀴가 어긋난다. 예고 = 실제와는 별개라 여기서는 결과만 돌려주고 호출하는 쪽이 보고한다.
+            // T131: 연쇄 없는 덱 순서 행은 표 순서를 끝없이 이어 간다(바퀴 경계를 가로지르는 연속 제출·보스 +1 포함). 연쇄가 있는 행은 기존 동작(표 순서 보장 없음).
             if (spec.Chains.Count == 0 && spec.Order == EnemyCardOrder.DeckOrder)
-                return Enumerable.Range(0, stream.Count).Any(index => stream[index] != ids[index % ids.Count]);
-            return false;
+            {
+                for (int index = 0; index < stream.Count; index++)
+                    Assert.That(stream[index], Is.EqualTo(ids[index % ids.Count]), where + $"deck order: card {index} is table[{index} mod {ids.Count}]");
+            }
         }
 
         private static string[] Ids(IEnumerable<CardDefinition> cards) => cards.Select(card => card.Id).ToArray();
