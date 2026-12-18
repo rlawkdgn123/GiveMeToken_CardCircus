@@ -13,8 +13,6 @@
     <ServerGarbageCollection>false</ServerGarbageCollection>
     <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
     <TieredPGO>true</TieredPGO>
-    <!-- CS0114: 링크한 코어 소스 Data/Combat/CardJsonReader.cs(CardDataException.Source 숨김)의 경고. 튜너 코드가 아니고 Assets는 이 도구가 고치지 않는다(T105 쪽 정리 대상). -->
-    <NoWarn>$(NoWarn);CS0114</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
