@@ -504,6 +504,7 @@ namespace Game.Presentation.Shop
                 case CardRemovalBlock.DeckAtMinimum:
                     // 최소 덱 장수는 Core 설정 값(RunProgression.MinimumDeckSize, 화면 상수 아님). 없으면 숫자 없는 문구.
                     return ShopStrings.RemoveBlocked(vm.MinimumDeckSize);
+                case CardRemovalBlock.NoRemovableCard: return ShopStrings.RemoveBlocked(null);
                 default: return string.Empty;
             }
         }

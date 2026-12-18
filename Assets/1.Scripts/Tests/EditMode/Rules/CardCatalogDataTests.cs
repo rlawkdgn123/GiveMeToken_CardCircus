@@ -12,8 +12,7 @@ namespace Game.Rules.Tests
 {
     /// <summary>
     /// 카드 카탈로그(CardSet1.json 103장) 데이터 테스트. JSON 텍스트를 파일에서 읽어 <see cref="CardJsonReader.ReadCatalog"/>로 파싱하므로
-    /// Unity 없이 헤드리스로도 돈다(Resources 불필요). 파일 위치: 환경 변수 CARDSET1_DIR → T105 스테이징(Document/Other/T105/stage/Resources)
-    /// → 프로젝트의 Assets/3.Resources/Balance/Combat/Resources/CardCircus 순서로 찾는다(작업 폴더에서 위로 올라가며).
+    /// Unity 없이 헤드리스로도 돈다(Resources 불필요). 파일 위치: 환경 변수 CARDSET1_DIR → 프로젝트의 Assets/3.Resources/Balance/Combat/Resources/CardCircus 순서로 찾는다(작업 폴더에서 위로 올라가며).
     /// </summary>
     public sealed class CardCatalogDataTests
     {
@@ -148,9 +147,6 @@ namespace Game.Rules.Tests
             string dir = System.IO.Directory.GetCurrentDirectory();
             for (int step = 0; step < 8 && dir != null; step++, dir = System.IO.Directory.GetParent(dir)?.FullName)
             {
-                string staged = Path.Combine(dir, "Document", "Other", "T105", "stage", "Resources");
-                if (File.Exists(Path.Combine(staged, "CardSet1.json")))
-                    return directory = staged;
                 string live = Path.Combine(dir, "Assets", "3.Resources", "Balance", "Combat", "Resources", "CardCircus");
                 if (File.Exists(Path.Combine(live, "CardSet1.json")))
                     return directory = live;

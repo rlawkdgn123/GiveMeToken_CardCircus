@@ -127,9 +127,6 @@ namespace Game.Rules.Tests
             string dir = Directory.GetCurrentDirectory();
             for (int step = 0; step < 8 && dir != null; step++, dir = Directory.GetParent(dir)?.FullName)
             {
-                string staged = Path.Combine(dir, "Document", "Other", "T105", "stage", "Resources", "CardSet1.json");
-                if (File.Exists(staged))
-                    return staged;
                 string live = Path.Combine(dir, "Assets", "3.Resources", "Balance", "Combat", "Resources", "CardCircus", "CardSet1.json");
                 if (File.Exists(live))
                     return live;
