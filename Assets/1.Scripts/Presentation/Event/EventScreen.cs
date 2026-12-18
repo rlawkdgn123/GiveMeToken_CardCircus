@@ -69,6 +69,7 @@ namespace Game.Presentation.Events
         {
             MaterialLibrary.Configure(catalog);
             BattleTableArt.RegisterAll();
+            BattleCardArt.RegisterAll(); // 보상 카드 목록이 전투 카드(Card.Face.Battle·Card.Art·Card.Cost)를 그린다. 전투·상점을 거치지 않고 열리면 등록이 없어 분홍 칸이 된다
             cam = targetCamera != null ? targetCamera : Camera.main;
             if (cam == null)
             {
