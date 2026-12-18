@@ -1106,6 +1106,94 @@ MonoBehaviour:
     m_Localized: At half strength or less, acts after every card.
     m_Metadata:
       m_Items: []
+  - m_Id: 1521442393939968
+    m_Localized: 'Die {0}: {1}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442448465920
+    m_Localized: Strength {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442448465921
+    m_Localized: Flip {0} face-down card(s)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442448465922
+    m_Localized: Battle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442448465923
+    m_Localized: Trade
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442448465924
+    m_Localized: "Health \u2212{0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442448465925
+    m_Localized: "Health {0} \u2192 {1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442456854528
+    m_Localized: Choose one reward card
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442456854529
+    m_Localized: Choose one die modification
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442456854530
+    m_Localized: Die {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442456854531
+    m_Localized: 'Die {0}: {1}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442456854532
+    m_Localized: Cardice Circus
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442456854533
+    m_Localized: "Temporary title \xB7 Test menu"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442456854534
+    m_Localized: New Game
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442456854535
+    m_Localized: Battle Only
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442456854536
+    m_Localized: Shop Only
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442456854537
+    m_Localized: Event Battle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442456854538
+    m_Localized: Quit Game
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442456854539
+    m_Localized: Leverage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442456854540
+    m_Localized: Start at this rate
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442456854541
+    m_Localized: "Enemy attack damage \xD7 {0} (rounded up)"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442456854542
+    m_Localized: "Victory reward {0} \xB7 {1} with overkill"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

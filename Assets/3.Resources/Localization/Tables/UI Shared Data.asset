@@ -1103,6 +1103,94 @@ MonoBehaviour:
     m_Key: enemy.chapter-3-boss.desc
     m_Metadata:
       m_Items: []
+  - m_Id: 1521442393939968
+    m_Key: battle.enemy.dieFaces
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442448465920
+    m_Key: chapter.boss.manpower
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442448465921
+    m_Key: node.flipHint
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442448465922
+    m_Key: event.kind.battle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442448465923
+    m_Key: event.kind.trade
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442448465924
+    m_Key: event.trade.costLine
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442448465925
+    m_Key: event.health.change
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442456854528
+    m_Key: event.reward.pickCard
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442456854529
+    m_Key: event.reward.pickMod
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442456854530
+    m_Key: event.mod.die
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442456854531
+    m_Key: event.mod.after
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442456854532
+    m_Key: title.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442456854533
+    m_Key: title.note
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442456854534
+    m_Key: title.menu.newGame
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442456854535
+    m_Key: title.menu.battle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442456854536
+    m_Key: title.menu.shop
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442456854537
+    m_Key: title.menu.eventBattle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442456854538
+    m_Key: title.menu.quit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442456854539
+    m_Key: battle.leverage.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442456854540
+    m_Key: battle.leverage.confirm
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442456854541
+    m_Key: battle.leverage.damage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442456854542
+    m_Key: battle.leverage.reward
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:
