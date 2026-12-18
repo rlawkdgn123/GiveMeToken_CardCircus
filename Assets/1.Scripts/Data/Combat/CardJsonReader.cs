@@ -16,14 +16,14 @@ namespace Game.Data.Combat
     /// </summary>
     public sealed class CardDataException : FormatException
     {
-        public string Source { get; }
+        public string SourceName { get; }
         public string CardId { get; }
         public string Location { get; }
 
         public CardDataException(string source, string cardId, string location, string message, Exception inner = null)
             : base(Format(source, cardId, location, message), inner)
         {
-            Source = source;
+            SourceName = source;
             CardId = cardId;
             Location = location;
         }
