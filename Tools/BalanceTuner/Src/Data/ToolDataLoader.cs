@@ -93,10 +93,24 @@ namespace BalanceTuner.Data
             var phase = enemy.bossPhase;
             bool hasPhase = phase != null &&
                 (phase.healthThresholdPercent != 0 || phase.cardsPerAction != 0 || phase.attackDiceCount != 0);
-            return new EnemyDefinition(enemy.id, enemy.chapter, ParseTier(enemy.tier), enemy.manpower,
+            // 코어 CombatDataLoader.ToEnemy와 같은 규칙(N40-LIVE): pack 0 = 팩을 가리지 않는 옛 행.
+            var tier = ParseTier(enemy.tier);
+            int order = enemy.order > 0 ? enemy.order : enemy.chapter;
+            int bossOf = tier == EnemyTier.Boss ? (enemy.bossOf > 0 ? enemy.bossOf : enemy.pack) : enemy.bossOf;
+            string id = enemy.id;
+            string nameId = enemy.nameId;
+            if (enemy.pack > 0 || (tier == EnemyTier.Boss && bossOf > 0))
+            {
+                string tierName = tier.ToString().ToLowerInvariant();
+                if (string.IsNullOrWhiteSpace(id))
+                    id = tier == EnemyTier.Boss ? $"boss-{bossOf}-order-{order}" : $"pack-{enemy.pack}-order-{order}-{tierName}";
+                if (string.IsNullOrWhiteSpace(nameId))
+                    nameId = tier == EnemyTier.Boss ? $"chapter-{bossOf}-boss" : $"chapter-{order}-{tierName}";
+            }
+            return new EnemyDefinition(id, order, tier, enemy.manpower,
                 enemy.cardsPerAction, enemy.attackDiceCount, enemy.attackFaces, enemy.artKey,
                 hasPhase ? new BossPhase(phase.healthThresholdPercent, phase.cardsPerAction, phase.attackDiceCount) : null,
-                enemy.bossOf, enemy.nameId, ToDeck(enemy.id, enemy.enemyDeck));
+                bossOf, nameId, ToDeck(id, enemy.enemyDeck), enemy.pack);
         }
 
         /// <summary>적 덱 행(다섯 축 독립 필드) → EnemyDeckSpec. 데이터 JSON의 enemyDeck과 입력 파일의 enemyDeck이 같은 형식이다.</summary>
@@ -266,6 +280,8 @@ namespace BalanceTuner.Data
         {
             public string id;
             public int chapter;
+            public int pack;
+            public int order;
             public string tier;
             public int manpower;
             public int cardsPerAction;

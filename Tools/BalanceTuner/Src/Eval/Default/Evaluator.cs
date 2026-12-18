@@ -48,7 +48,7 @@ namespace BalanceTuner.Eval.Default
             var combat = data.Combat;
             var template = row.Tier == EnemyTier.Boss
                 ? combat.Enemies.GetBoss(row.Pack, row.Order)
-                : combat.Enemies.Get(row.Order, row.Tier);
+                : combat.Enemies.Get(row.Pack, row.Order, row.Tier);
             string id = row.Tier == EnemyTier.Boss
                 ? $"boss-{row.Pack}-order-{row.Order}"
                 : $"pack-{row.Pack}-order-{row.Order}-{row.Tier.ToString().ToLowerInvariant()}";
@@ -57,7 +57,7 @@ namespace BalanceTuner.Eval.Default
                 throw new ArgumentException($"{row.Label}: the enemy deck row is empty.");
             return new EnemyDefinition(id, row.Order, row.Tier, row.Manpower, template.CardsPerAction,
                 template.AttackDiceCount, template.AttackFaces, template.ArtKey, template.BossPhase, template.BossOf,
-                template.NameId, spec);
+                template.NameId, spec, row.Pack);
         }
 
         public EvaluationResult Evaluate(DeckDraft candidate, DeckDraft baseline = null)
@@ -74,7 +74,7 @@ namespace BalanceTuner.Eval.Default
             {
                 var template = row.Tier == EnemyTier.Boss
                     ? combat.Enemies.GetBoss(row.Pack, row.Order)
-                    : combat.Enemies.Get(row.Order, row.Tier);
+                    : combat.Enemies.Get(row.Pack, row.Order, row.Tier);
                 if (template.Manpower != row.Manpower)
                     warnings.Add($"{row.Label}: 입력 인력 {row.Manpower} ≠ 데이터 JSON 같은 자리 행 {template.Manpower}.");
                 if (row.Tier == EnemyTier.Boss && template.BossPhase == null &&
