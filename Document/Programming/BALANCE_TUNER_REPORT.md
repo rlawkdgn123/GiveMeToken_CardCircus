@@ -6,6 +6,8 @@
 
 > **범위 조정(총괄):** 평가기의 점수식·탈락 판정은 확정하지 않았다. 아래 평가 결과(탈락·점수·칸별 표)는 경계 뒤 **잠정 기본 구현**의 출력이며, T105 새 카드 모델과 새 풀 ENEMY_DECK_1 뒤 다시 짠다. 1단계 산출은 ① 로더 ② 입력 로드 ③ 후보 열거기 ④ 평가 상한·시드 고정·재현 출력이다. **총괄 재확인: 범위는 로드·후보 열거·상한·재현 출력까지이고, 실제 전투 평가기는 교체 가능한 경계(`ICandidateEvaluator`) 하나로만 두며 옛 풀(4절 45행)에 맞춰 평가기 로직을 굳히지 않는다.** 그래서 `search`의 기본 평가기는 전투를 돌리지 않는 `stub`이고, 잠정 구현(`--evaluator benchmark`)과 `evaluate`는 옛 풀 시험용 선택 사항이다(`Eval/Default`는 통째로 대체 대상).
 
+> **v1.1(2026-12-17):** T105 새 카드 모델·T105-D 새 드로우 규칙 이후 판은 맨 아래 「v1.1」 절이다. 아래 1단계 절의 표·지문은 옛 카드 모델·옛 풀 45행 기록이라 v1.1과 비교하지 않는다.
+
 작성 2026-12-16, 프로그래밍 팀원(밸런스 툴). 명세: [적 카드 덱 첫 초안](../GameContext/ENEMY_DECK_1.md) 7절(T96). 기존 벤치마크 조건: [보스·이벤트 엔진 검증](BOSS_EVENT_BALANCE_REPORT.md).
 
 ## 1단계: 헤드리스 툴(로더 · 입력 · 후보 열거 · 평가 경계 · 순회)
@@ -520,3 +522,59 @@ chapter-1-easy=14, chapter-1-medium=17, chapter-1-hard=18, chapter-1-elite=24, b
 ### 카드 스탯 축 (축 2b): 코어 미지원으로 비활성
 
 비활성 표시를 유지한다(T105 새 카드 모델 뒤 켬, 켜는 스위치는 팀장 지시). **범위 값은 코드에 두지 않는다**: 7-2절의 옛 타격 배율 범위(N7·S1·S2 등)·배수 2~4·더하기 50~150 %·기준값 ±2는 새 풀에 없는 카드·옛 효과 기준이라 코드에서 뺐다. 대신 **입력 설정 파일 `Tools/BalanceTuner/input/search_settings.json`**(`--search-settings <파일>`로 지정, **파일이 없으면 비활성**)의 `cardStatRanges`에서 읽는 자리만 있다(`[{ "card": "id 또는 *", "field": "…", "min": …, "max": …, "step": … }]`). 필드 이름은 기획이 7-2절을 새 효과 필드(더하기 값·곱하기 값·조건 기준값·재사용·재굴림 최대 횟수) 기준으로 다시 쓴 뒤 정하고 채우며, 지금 값은 **비어 있다**(`cardStatRanges: []`). `Enabled`는 기본 false이고 켜면 `EnsureSupported()`가 거부하며, 열거기는 스탯 후보를 만들지 않는다. 한 번에 한 카드 한 숫자라는 원칙(`ChangesPerStep = 1`)만 남겼다. 평가·순회 출력(콘솔·로그·「평가 조건」)에는 「카드 스탯 축: 코어 미지원으로 비활성 (입력 설정 파일 범위 N줄, 값 비어 있음이 기본)」이 표시된다. `selftest` ⑤가 비어 있음·파일 없으면 비활성·파일 읽기·켜기 거부·후보 미생성을 단언한다(PASS 5).
+
+## v1.1: T105 새 카드 모델 · T105-D 새 드로우 규칙 이후 판
+
+> # 파이프라인 시험 — 밸런스 결과 아님
+> 이 절의 승률·점수·탈락·압력 표와 지문은 새 풀 **4-1 발췌 6행 시험 입력**으로 툴 파이프라인(입력 → 열거 → 평가 경계 → 상한·재현 출력)이 끝까지 도는지 본 것이다. 밸런스 판단으로 읽지 않는다. evaluate 결과는 **밸런스 판단 보류(새 풀 전)**이다. 위쪽 1단계 절의 표·지문(옛 카드 모델, 옛 풀 45행)은 v1.0 기록으로 남기며 v1.1 값과 비교하지 않는다.
+
+### 기준
+
+- **기준: T105-D v2, `review/d-all.diff` SHA256 `D20B5DA4069744DA1C4CC514B07A7C9EC35E5BE32E64D1DF22FC23EA8D97A983`(파일 수정 2026-12-17 18:42, T-010).** 처음 만든 후보 트리는 v1(18:38)이었고 v2로 다시 맞췄다(v1 대비 바뀐 .cs는 `Core/Combat/CombatData.cs`·`Data/Simulation/SimulationDataLoader.cs` 2개, 리소스 JSON 3개는 같음). v2에서 `BattleSetup.MinimumDeckSize`는 `long`(표시용), 비교는 `BattleSetup.IsDeckTooSmall(deckSize, openingHand)`(= deckSize ≤ openingHand)이다.
+- 기준 HEAD: `7f6041a2142ec72f5996fe4cc0a096cea0c11951`(후보 worktree `%TEMP%\cc_tuner_cand`, main 작업트리는 건드리지 않음).
+- 얹은 것: T105 stage + T105-D = `Document/Other/T105/stage-d`(= stage에 `review/d-all.diff`를 `-p2`로 얹은 것과 바이트 동일, 직접 확인). 후보 트리의 Core·App·Data `.cs`를 stage-d와 같게 맞췄고 `Core/Combat/CardDiceRule.cs`는 stage-d에 없어 지웠다. 리소스는 CardSet1·CombatBalance·ShopSimulation JSON 3개를 stage-d 것으로 덮었다.
+- 기준 시각: `stage-d-README.md` 「새 재현 기준」의 check-d 통과 판(7개 어셈블리 컴파일 0, 헤드리스 passed=287 failed=30(Unity 전용), 2026-12-17 19:40). 같은 README 표의 마지막 행은 검사 시각 21:30(passed=303 failed=32, 전부 Unity 전용), `review/d-all.diff` 파일 수정 시각은 2026-12-17 18:38이다(README의 시각과 파일 시각이 맞지 않아 둘 다 적는다).
+- **T105-D(손패 전체 교체·전투 시작 섞기) 이후 판. 섞기가 굴림보다 먼저 전투 난수를 쓰고 벤치마크 시드 소비도 바뀌어 같은 시드라도 이전 지문·수치와 다르다. 이전 값과 비교하지 않는다.**
+
+### 바뀐 것
+
+| 곳 | 내용 |
+|---|---|
+| `ToolDataLoader` | 코어 로더와 같게: 시작 덱 = `battleSetup.startingDeck` 문자열 배열, `baseCard` 없음(기본 카드 = 카탈로그 `IsBasic` 10000·10100), 카드는 카탈로그(`CardJsonReader.ReadCatalog`)에서만, 인라인 상품 거부, 0/0 가중치는 `normalWeight` null(옛 동작), `ShopCardSettings.FromCatalog`. 주사위 수는 `CardEvaluator.DiceCount`. |
+| 최소 덱 검사 | 코어 v2 `SimulationDataLoader`와 같은 식·문구: `BattleSetup.IsDeckTooSmall(row.minimumDeckSize, openingHand)`(= 덱 ≤ 시작 손패)이면 거부, 문구의 하한 숫자는 `long BattleSetup.MinimumDeckSize(openingHand)`(= 시작 손패 + 1). 튜너에서 +1을 직접 계산하지 않는다. 시작 덱 하한은 코어 `BattleSetup` 생성자가 하므로 튜너에 중복 검사 없음. |
+| `BaseCard` 제거 | `DataSummary`(카탈로그 장수·기본 카드 목록·시작 덱 id×장수), `SearchCommands`·`Evaluator`(카드 조회 = 카탈로그, 기본 카드 포함). |
+| 압력 계산 | `CardEvaluator.Evaluate`가 `Resolve(card, ICardSide)`로 바뀌어, App의 `CardExpectation.Measure`(코어 평가기 정확 기대값)를 그대로 쓴다. 평가 로직 복사 없음. |
+| 입력 | 옛 `reference_fixture_old_pool.json`은 「옛 카드 모델용, v1.1부터 미사용」 표기만 했다(지우지 않음, 새 카탈로그와 섞지 않음). 새 시험 입력 `input/new_pool_smoke.json` = ENEMY_DECK_1 4-1절 6행(팩1 1번째 쉬움·팩1 2번째 중간·팩2 1번째 어려움·팩2 1번째 보스·팩3 1번째 엘리트·팩3 1번째 보스)을 글자 그대로 옮긴 것이다(note: 시험 입력, 4-1 발췌, 확정값 아님). 4-1 줄은 튜너 적 덱 형식(다섯 축)으로 그대로 읽힌다. |
+| 발췌 입력 허용 | `DeckDraft`는 1~45행을 받는다(같은 자리 두 번·범위 밖은 거부, `IsPartial`). 발췌 입력이면 평가기가 경고를 내고, 단조성은 양쪽 행이 있는 쌍만 비교한다. |
+| 빌드 경고 | 링크한 코어 소스 `Data/Combat/CardJsonReader.cs`의 CS0114(`CardDataException.Source` 숨김)는 `NoWarn`으로 껐다(코어 쪽 정리 대상, 튜너는 Assets를 고치지 않음). |
+| 문구 | 적 방어도(T99·T115)가 「미측정」인 이유를 「옛 카드 모델에는 방어도가 없어」에서 「이 잠정 평가기가 아직 B를 재지 않아」로 바로잡았다(새 카드 모델에는 방어도가 있으나 측정은 구현하지 않음). |
+
+### selftest (55개 PASS, exit 0)
+
+- 앞 41개 중 옛 풀 입력에 기대던 항목은 새 풀 시험 입력(`new_pool_smoke.json`, 칸당 16전투, 소규모 20평가)으로 옮겼다. 테마 풀 항목은 새 id로 바꿨다(임시안 5자리 id가 새 카탈로그에 전부 있음, 99999는 카탈로그에 없어 덱 후보에서 빠짐, 제외 목록 20106).
+- ⑧ 덱 하한(6개): 코어 함수 시작 손패 4 → 하한 5(`long`), 코어 v2 비교 함수 `IsDeckTooSmall`(손패 = 모자람, 하한 = 충분, `int.MaxValue` 손패에서도 넘치지 않음), 최소 덱 4 거부 · 5 허용(메모리 JSON, 코어와 같은 문구), 시작 덱 4장 거부 · 5장 허용(`BattleSetup`). 섹션별 PASS: ① 6 ② 8 ③ 3 ④ 6 ⑤ 5 ⑥ 6 ⑦ 8 ⑧ 6 ⑨ 4 ⑩ 3 = 55(앞 41 → ④ 한 항목 쪼갬 42, ⑧ 6 + ⑨ 4 + ⑩ 3 추가. v1 판의 51 → 54 차이는 ⑩ 3개, 54 → 55는 ⑧의 `IsDeckTooSmall` 단언 1개).
+- ⑨ 실데이터 카탈로그 조회(4개): 10000·10100이 조회되고 `IsBasic`, 기본 카드는 이 둘뿐, 시작 덱 = 10000×3 + 10100×3, 옛 id(`basic`·`N1`)는 조회되지 않음.
+- ⑩ 옛 카드 모델용 입력(3개): 옛 픽스처를 `--input`/`--baseline`으로 명시하면 「옛 카드 모델용 입력」 안내(`입력 오류`, exit 2)로 멈춘다. `oldPool` 표시가 없어도 카탈로그에 없는 카드 id가 있으면 같은 안내로 멈춘다(후보를 조용히 탈락시키지 않음). 새 시험 입력은 통과한다.
+- 기본 `--input`·`--baseline`은 `input/new_pool_smoke.json`(`--baseline`을 안 주면 입력과 같음).
+- `selftest --boundaries-only`: 입력 파일 없이 ⑧⑨⑩만 돌린다.
+
+### 새 지문 (T105-D v2 위, 같은 명령 2회 동일)
+
+| 무엇 | 명령 | 지문 |
+|---|---|---|
+| benchmark 평가기 20평가 로그(발췌 6행, 칸당 16전투, 시드 1) | `selftest`의 ①, `search --evaluator benchmark --max-evals 20 --trials 16 --check-reproducible` | `F86CEE4B9AD1E92A` |
+| stub 평가기 전 후보 246평가 로그(전투 없음) | `search --evaluator stub --check-reproducible` | `0B563FFE512E9A45` |
+| 모의 평가기 5,000평가 상한 로그 | `selftest`의 ② | `A9C881F6202A797A` |
+| evaluate 1회(발췌 6행, 칸당 16전투) | `evaluate --check-determinism --trials 16` | `FB788408920266A7` |
+
+evaluate 결과는 **밸런스 판단 보류(새 풀 전)**: 6행 발췌에 탈락 12건·점수 12.66이 나오지만 이는 파이프라인이 돈다는 확인일 뿐이다.
+
+### 후보 열거
+
+- 후보 열거·순회 코드(`Search/`)는 바뀌지 않았다. **새 입력 기준 기록**: `new_pool_smoke.json`(시드 1)은 후보 245개(1 면 36, 2 카드 풀 106, 3b 카드 순서 52, 3a 리필 모양 7, 3c 장수 모양 9, 4 행동 갯수 12, 5 연속 제출 11, 인력 12). `enumerate`를 두 번 돌린 `candidates.txt`가 글자까지 같고(sha256 앞 16자 `7f840121cde6ec0a`), 시드 7이면 순서가 다르다(selftest ①).
+- 옛 브리프의 「열거 2,105개 불변」 확인은 옛 픽스처 기준이라 **폐기**했다(팀장 18:43). 옛 픽스처를 새 카탈로그로 열거하면 1,292개가 나오던 것은 옛 id가 카탈로그에 없어 카드 교체 후보가 걸러진 결과라 의미가 없고, 지금은 옛 픽스처를 명시로 넘기면 열거하지 않고 「옛 카드 모델용 입력」 안내로 멈춘다.
+
+### 통합 단위 · 재확인
+
+- T105 → T105-D → v1.1은 한 로컬 통합 단위로 커밋된다. **최종 HEAD(세 커밋 뒤)에서 튜너 build·selftest를 다시 확인해야 한다.** 중간 두 커밋(T105, T105-D)에서는 튜너가 빌드되지 않는다(`CombatData.BaseCard`·`BattleSetup` 생성자·`CardEvaluator.Evaluate`·인라인 상품 경로가 바뀜).
+- 커밋 메시지 초안 한 줄: 「Tools: BalanceTuner v1.1 — T105 카드 모델·T105-D 드로우 규칙에 맞춤(이 커밋 앞 두 커밋에서는 튜너가 빌드되지 않음)」.

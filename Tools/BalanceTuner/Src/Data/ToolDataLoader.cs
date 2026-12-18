@@ -21,6 +21,8 @@ namespace BalanceTuner.Data
     public static class ToolDataLoader
     {
         private const string CombatResource = "CardCircus/CombatBalance";
+        /// <summary>코어 CombatDataLoader.CardCatalogResource와 같은 값(그 파일은 Unity 의존이라 링크하지 않는다).</summary>
+        private const string CardCatalogResource = "CardCircus/CardSet1";
         private const string ShopResource = "CardCircus/ShopSimulation";
         private const string EventResource = "CardCircus/EventBalance";
 
@@ -36,15 +38,21 @@ namespace BalanceTuner.Data
             projectRoot ??= ProjectPaths.FindRoot();
             string balance = Path.Combine(projectRoot, "Assets", "3.Resources", "Balance");
             string combatPath = ResourceFile(balance, CombatResource);
+            string catalogPath = ResourceFile(balance, CardCatalogResource);
             string shopPath = ResourceFile(balance, ShopResource);
             string eventPath = ResourceFile(balance, EventResource);
 
-            var combat = LoadCombat(File.ReadAllText(combatPath), combatPath);
+            var cards = ReadCatalog(File.ReadAllText(catalogPath), CardCatalogResource);
+            var combat = LoadCombat(File.ReadAllText(combatPath), combatPath, cards);
             var shop = LoadShop(File.ReadAllText(shopPath), shopPath, balance, combat);
             var events = LoadEvents(File.ReadAllText(eventPath), eventPath);
             return new ToolDataSet(projectRoot, combat, shop, events,
-                new[] { combatPath, shop.CatalogPath, shopPath, eventPath }.Select(path => ProjectPaths.Relative(projectRoot, path)).ToArray());
+                new[] { combatPath, catalogPath, shopPath, eventPath }.Select(path => ProjectPaths.Relative(projectRoot, path)).ToArray());
         }
+
+        /// <summary>코어 CardCatalogLoader.LoadCards와 같다: 리소스 텍스트를 Unity 무관한 CardJsonReader.ReadCatalog로 읽는다.</summary>
+        private static IReadOnlyList<CardDefinition> ReadCatalog(string json, string resourcePath) =>
+            CardJsonReader.ReadCatalog(json, $"Card catalog '{resourcePath}'");
 
         /// <summary>Resources.Load 경로("CardCircus/CardSet1")를 Balance 아래 모든 Resources 폴더에서 찾는다.</summary>
         private static string ResourceFile(string balanceRoot, string resourcePath)
@@ -59,13 +67,15 @@ namespace BalanceTuner.Data
 
         // ───────────── 전투(CombatDataLoader) ─────────────
 
-        public static CombatData LoadCombat(string json, string name)
+        /// <summary>코어 CombatDataLoader.Load(asset, cards)와 같다: 전투 수치 + 이미 읽은 카드 카탈로그(기본 카드 포함).</summary>
+        public static CombatData LoadCombat(string json, string name, IReadOnlyList<CardDefinition> cards)
         {
+            if (cards == null)
+                throw new ArgumentNullException(nameof(cards));
             var data = JsonSerializer.Deserialize<CombatJson>(json, Options);
             if (data?.combatRules == null || data.enemies == null || data.generalBattleOrder == null)
                 throw new ArgumentException($"Combat balance asset '{name}' is incomplete.");
 
-            var baseCard = ReadBaseCard(json, name);
             var rules = data.combatRules;
             var setup = data.battleSetup;
             var rewards = data.bossRewards;
@@ -73,8 +83,8 @@ namespace BalanceTuner.Data
                 new CombatRules(rules.startingHealth, rules.minimumLeverageTenths, rules.maximumLeverageTenths,
                     rules.leverageStepTenths, rules.overkillReward, rules.bossFaceBonus),
                 new EnemyCatalog(data.enemies.Select(ToEnemy), data.generalBattleOrder.Select(ParseTier)),
-                baseCard,
-                setup == null ? null : new BattleSetup(setup.startingDeckCount, setup.openingHandCount),
+                cards,
+                setup == null ? null : new BattleSetup(setup.startingDeck ?? Array.Empty<string>(), setup.openingHandCount),
                 rewards == null ? null : new BossRewardSettings(rewards.rerollStacks, rewards.innovationChoices));
         }
 
@@ -129,16 +139,6 @@ namespace BalanceTuner.Data
             return parsed;
         }
 
-        private static CardDefinition ReadBaseCard(string json, string name)
-        {
-            string context = $"Combat balance '{name}' baseCard";
-            var root = CardJsonReader.ParseObject(json, context);
-            var card = CardJsonReader.ReadDefinition(CardJsonReader.GetObject(root, "baseCard", context), context);
-            if (!card.HasEffect)
-                throw new ArgumentException($"{context}: the base card needs at least one step.");
-            return card;
-        }
-
         // ───────────── 상점 시뮬레이션(SimulationDataLoader + CardCatalogLoader) ─────────────
 
         public static ToolShopData LoadShop(string json, string name, string balanceRoot, CombatData combat)
@@ -157,8 +157,7 @@ namespace BalanceTuner.Data
                     data.incomeProfiles.Any(profile => string.IsNullOrWhiteSpace(profile?.id) || profile.netIncome == null))
                     throw new InvalidDataException("Tier, phase, set and income profile entries must be complete.");
 
-                string catalogPath = null;
-                var cards = LoadCards(data.cards, combat, balanceRoot, ref catalogPath);
+                var cards = LoadCards(data.cards, balanceRoot);
                 var shop = new ShopSettings(data.phaseSize, data.fixedTargetSlots, data.choiceTargetSlots,
                     data.rerollPriceStep, data.dieChoiceSurcharge, data.faceChoiceSurcharge,
                     data.tiers.SelectMany((tier, index) => tier.productIds.Select(id => new ShopProduct(id, (ShopTier)index))),
@@ -177,7 +176,7 @@ namespace BalanceTuner.Data
                 if (profiles.Values.Any(income => income.Length != shop.VisitCount))
                     throw new InvalidDataException("Each visit must have a projected income for every profile.");
 
-                return new ToolShopData(settings, startingSets, profiles, catalogPath);
+                return new ToolShopData(settings, startingSets, profiles);
             }
             catch (Exception exception) when (exception is ArgumentException || exception is InvalidDataException ||
                                               exception is FormatException || exception is OverflowException)
@@ -186,86 +185,33 @@ namespace BalanceTuner.Data
             }
         }
 
+        /// <summary>카드 제거 칸(T76). 코어 SimulationDataLoader.LoadCardRemoval과 같은 식·문구: 비교는 BattleSetup.IsDeckTooSmall(덱 장수 ≤ 시작 손패), 표시 숫자는 long BattleSetup.MinimumDeckSize(시작 손패 + 1).</summary>
         private static CardRemovalSettings LoadCardRemoval(CardRemovalJson row, CombatData combat)
         {
             if (row == null || (row.basePrice == 0 && row.priceStep == 0 && row.minimumDeckSize == 0))
                 return null;
+
             var setup = combat.BattleSetup;
-            if (setup != null && row.minimumDeckSize < setup.OpeningHandCount)
-                throw new InvalidDataException($"Card removal minimum deck size {row.minimumDeckSize} is below the opening hand {setup.OpeningHandCount}.");
+            if (setup != null && BattleSetup.IsDeckTooSmall(row.minimumDeckSize, setup.OpeningHandCount))
+                throw new InvalidDataException($"Card removal minimum deck size {row.minimumDeckSize} is below the opening hand + 1 ({BattleSetup.MinimumDeckSize(setup.OpeningHandCount)}): refilling the hand of {setup.OpeningHandCount} needs one more card for the card played.");
             return new CardRemovalSettings(row.basePrice, row.priceStep, row.minimumDeckSize);
         }
 
-        private static ShopCardSettings LoadCards(CardRowJson row, CombatData combat, string balanceRoot, ref string catalogPath)
+        /// <summary>코어 SimulationDataLoader.LoadCards와 같다: 카드는 카탈로그에서만(인라인 상품 거부), 0/0 가중치는 normalWeight null(옛 동작).</summary>
+        private static ShopCardSettings LoadCards(CardRowJson row, string balanceRoot)
         {
             if (row == null)
                 return null;
-            if (!string.IsNullOrWhiteSpace(row.catalogResource))
-            {
-                if (row.products != null && row.products.Length != 0)
-                    throw new InvalidDataException("Use a card catalog resource or inline products in one card row.");
-                catalogPath = ResourceFile(balanceRoot, row.catalogResource);
-                var catalog = LoadCardCatalog(File.ReadAllText(catalogPath), Path.GetFileNameWithoutExtension(catalogPath),
-                    combat.BaseCard.Id, row.normalPrice, row.strongPrice);
-                return new ShopCardSettings(row.slotCount, row.normalPrice, row.strongPrice, catalog,
-                    row.normalWeight, row.strongWeight);
-            }
+            if (row.products != null && row.products.Length != 0)
+                throw new InvalidDataException("Inline card products are no longer supported; use a card catalog resource.");
+            if (string.IsNullOrWhiteSpace(row.catalogResource))
+                throw new InvalidDataException("The card row requires a card catalog resource.");
 
-            if (row.products == null || row.products.Any(product => product == null))
-                throw new InvalidDataException("The card row requires an explicit product list or catalog resource.");
-
-            string inlineBaseCardId = row.products.Length == 0 ? null : combat.BaseCard.Id;
-            var products = row.products.Select(product =>
-            {
-                if (!Enum.TryParse(product.tier, out ShopCardTier tier) || !Enum.IsDefined(typeof(ShopCardTier), tier))
-                    throw new InvalidDataException($"Invalid shop tier for card '{product.id}'.");
-                var card = new CardDefinition(product.id, product.playCost, product.artKey);
-                return new ShopCardProduct(card, tier, string.Equals(card.Id, inlineBaseCardId, StringComparison.Ordinal));
-            });
-            return row.normalWeight == 0 && row.strongWeight == 0
-                ? new ShopCardSettings(row.slotCount, row.normalPrice, row.strongPrice, products)
-                : new ShopCardSettings(row.slotCount, row.normalPrice, row.strongPrice, products,
-                    row.normalWeight, row.strongWeight);
-        }
-
-        /// <summary>상점 카드 카탈로그(CARD_SET_1 3절 형식). Unity의 CardCatalogLoader와 같은 검증.</summary>
-        private static IReadOnlyList<ShopCardProduct> LoadCardCatalog(string json, string assetName, string baseCardId,
-            int normalPrice, int strongPrice)
-        {
-            string context = $"Card catalog '{assetName}'";
-            var root = CardJsonReader.ParseObject(json, context);
-            var products = new List<ShopCardProduct>();
-            var ids = new HashSet<string>(StringComparer.Ordinal);
-            foreach (var node in CardJsonReader.GetArray(root, "cards", context))
-            {
-                var entry = node as IReadOnlyDictionary<string, object>
-                            ?? throw new InvalidDataException($"{context}: every card must be an object.");
-                var card = CardJsonReader.ReadDefinition(entry, context);
-                string cardContext = $"{context} card '{card.Id}'";
-                if (!ids.Add(card.Id))
-                    throw new InvalidDataException($"{cardContext}: duplicate card ID.");
-                if (string.IsNullOrWhiteSpace(CardJsonReader.GetString(entry, "name", cardContext)))
-                    throw new InvalidDataException($"{cardContext}: 'name' is required.");
-
-                string tierText = CardJsonReader.GetString(entry, "tier", cardContext);
-                ShopCardTier tier = tierText switch
-                {
-                    "normal" => ShopCardTier.Normal,
-                    "strong" => ShopCardTier.Strong,
-                    _ => throw new InvalidDataException($"{cardContext}: unknown tier '{tierText}'.")
-                };
-                int price = CardJsonReader.GetInt(entry, "price", cardContext);
-                int tierPrice = tier == ShopCardTier.Normal ? normalPrice : strongPrice;
-                if (price != tierPrice)
-                    throw new InvalidDataException(
-                        $"{cardContext}: price {price} does not match the {tierText} shop price {tierPrice}.");
-
-                products.Add(new ShopCardProduct(card, tier, string.Equals(card.Id, baseCardId, StringComparison.Ordinal)));
-            }
-
-            if (products.Count == 0)
-                throw new InvalidDataException($"{context}: the card list is empty.");
-            return products.AsReadOnly();
+            string catalogPath = ResourceFile(balanceRoot, row.catalogResource);
+            var catalog = ReadCatalog(File.ReadAllText(catalogPath), row.catalogResource);
+            int? normalWeight = row.normalWeight == 0 && row.strongWeight == 0 ? (int?)null : row.normalWeight;
+            return ShopCardSettings.FromCatalog(row.slotCount, row.normalPrice, row.strongPrice, catalog,
+                normalWeight, row.strongWeight);
         }
 
         // ───────────── 이벤트(EventDataLoader) ─────────────
@@ -303,7 +249,7 @@ namespace BalanceTuner.Data
             public BossRewardsJson bossRewards;
         }
 
-        private sealed class SetupJson { public int startingDeckCount; public int openingHandCount; }
+        private sealed class SetupJson { public string[] startingDeck; public int openingHandCount; }
         private sealed class BossRewardsJson { public int rerollStacks; public int innovationChoices; }
 
         private sealed class CombatRulesJson
@@ -420,26 +366,20 @@ namespace BalanceTuner.Data
         private readonly Dictionary<string, decimal[]> incomeProfiles;
 
         internal ToolShopData(SimulationSettings settings, Dictionary<string, SixSidedDie> startingSets,
-            Dictionary<string, decimal[]> incomeProfiles, string catalogPath)
+            Dictionary<string, decimal[]> incomeProfiles)
         {
             Settings = settings;
             this.startingSets = startingSets;
             this.incomeProfiles = incomeProfiles;
-            CatalogPath = catalogPath;
         }
 
         public SimulationSettings Settings { get; }
-        public string CatalogPath { get; }
         public int StartingSetCount => startingSets.Count;
         public int IncomeProfileCount => incomeProfiles.Count;
 
-        /// <summary>SimulationData.StartingDice와 같다: 한 세트를 4개 복사.</summary>
+        /// <summary>SimulationData.StartingDice와 같다: 한 세트를 주사위 수(코어 상수)만큼 복사.</summary>
         public IReadOnlyList<SixSidedDie> StartingDice(string setId) =>
-            Array.AsReadOnly(Enumerable.Repeat(startingSets[setId], 4).ToArray());
-
-        /// <summary>적 덱 카드 id → 상점 카드 카탈로그의 카드(CombatBenchmarkMenu.CardLookup과 같다).</summary>
-        public Func<string, CardDefinition> CardLookup =>
-            id => Settings.Shop.Cards?.Products.FirstOrDefault(product => product.Card.Id == id)?.Card;
+            Array.AsReadOnly(Enumerable.Repeat(startingSets[setId], CardEvaluator.DiceCount).ToArray());
     }
 
     public sealed class ToolDataSet
@@ -458,6 +398,9 @@ namespace BalanceTuner.Data
         public ToolShopData Shop { get; }
         public EventCatalog Events { get; }
         public string[] SourceFiles { get; }
+
+        /// <summary>카드 id → 카탈로그 카드(기본 카드 포함, 없으면 null). 적 덱 카드·후보 검증이 쓴다.</summary>
+        public Func<string, CardDefinition> CardLookup => Combat.FindCard;
     }
 
     public static class ProjectPaths

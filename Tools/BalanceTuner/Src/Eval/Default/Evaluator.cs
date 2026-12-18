@@ -37,8 +37,7 @@ namespace BalanceTuner.Eval.Default
             builds = new CombatBuildGenerator(data.Shop.Settings, data.Combat)
                 .GenerateCohort(this.settings.ShopSeed, this.settings.CohortCount, data.Shop.StartingDice("basic"))
                 .ToLookup(snapshot => (snapshot.Visits, snapshot.Archetype));
-            var combat = data.Combat;
-            cardLookup = id => id == combat.BaseCard.Id ? combat.BaseCard : data.Shop.CardLookup(id);
+            cardLookup = data.CardLookup;
         }
 
         public EvaluationSettings Settings => settings;
@@ -67,6 +66,8 @@ namespace BalanceTuner.Eval.Default
             var combat = data.Combat;
             var enemies = candidate.Rows.ToDictionary(row => row.Key, BuildEnemy);
             var warnings = new List<string>();
+            if (candidate.IsPartial)
+                warnings.Add($"발췌 입력: 적 덱 행 {candidate.Rows.Count}/{DeckDraft.FullRowCount}행. 파이프라인 시험용이며 단조성은 양쪽 행이 있는 쌍만 비교하고 일반 쉬움·이벤트·보스 항은 있는 행만 센다.");
             if (candidate.ThemePools == null || candidate.ThemePools.Count < DeckDraft.PackCount)
                 warnings.Add("입력 파일에 themePools(팩 1~3 테마 카드 풀)가 없어 테마 검사를 건너뛰었다.");
             foreach (var row in candidate.Rows)
@@ -150,7 +151,7 @@ namespace BalanceTuner.Eval.Default
                 }
             }
 
-            warnings.Add($"{EnemyDefenseCondition.Name}: {EnemyDefenseCondition.Definition(settings.EnemyDefenseCapRatio)} — 옛 카드 모델에는 방어도가 없어 B를 못 재므로 정의만 있고 {defenseUnmeasured}/{rows.Count}행 {EnemyDefenseMetric.Unmeasured}(탈락 판정에 쓰지 않음).");
+            warnings.Add($"{EnemyDefenseCondition.Name}: {EnemyDefenseCondition.Definition(settings.EnemyDefenseCapRatio)} — 이 잠정 평가기는 B(턴당 적 방어도)를 아직 재지 않으므로 정의만 있고 {defenseUnmeasured}/{rows.Count}행 {EnemyDefenseMetric.Unmeasured}(탈락 판정에 쓰지 않음).");
 
             int changed = baseline == null ? 0 : ChangeCounter.Count(baseline, candidate);
             scoreItems.Add(new ScoreItem("변경량(초안 대비 바뀐 상수 개수)", Scoring.changeWeight, 1, changed, 1, changed == 0 ? 0 : 1,
@@ -207,7 +208,7 @@ namespace BalanceTuner.Eval.Default
             var options = EventGoals.All.Select(goal => new EventOption(EventOptionKind.Battle, new[] { goal }, EventRewardKind.Card)).ToArray();
             var met = new int[options.Length];
             var result = new CombatBenchmark().Measure(data.Combat, enemy, key.LeverageTenths, snapshots, settings.Trials,
-                settings.BattleSeed, startingHealth: key.StartingHealth, enemyCards: data.Shop.CardLookup,
+                settings.BattleSeed, startingHealth: key.StartingHealth, enemyCards: data.CardLookup,
                 victoryObjective: battle =>
                 {
                     for (int index = 0; index < options.Length; index++)
@@ -409,8 +410,9 @@ namespace BalanceTuner.Eval.Default
         {
             var violations = new List<string>();
             var tiers = (EnemyTier[])Enum.GetValues(typeof(EnemyTier));
-            RowEvaluation Max(int order, EnemyTier tier) => rows.Where(row => row.Row.Order == order && row.Row.Tier == tier).OrderByDescending(row => row.Pressure.Pressure).First();
-            RowEvaluation Min(int order, EnemyTier tier) => rows.Where(row => row.Row.Order == order && row.Row.Tier == tier).OrderBy(row => row.Pressure.Pressure).First();
+            // 발췌 입력(IsPartial)에서는 그 자리 행이 없을 수 있다 → null이고, 비교는 양쪽 행이 있는 쌍만 한다.
+            RowEvaluation Max(int order, EnemyTier tier) => rows.Where(row => row.Row.Order == order && row.Row.Tier == tier).OrderByDescending(row => row.Pressure.Pressure).FirstOrDefault();
+            RowEvaluation Min(int order, EnemyTier tier) => rows.Where(row => row.Row.Order == order && row.Row.Tier == tier).OrderBy(row => row.Pressure.Pressure).FirstOrDefault();
             string Describe(RowEvaluation row) => Invariant($"{row.Row.Label} P={row.Pressure.Pressure:F3}");
 
             // 조건 1: 한 챕터 안 쉬움 < 중간 < 어려움 < 엘리트 < 보스(모든 테마 조합).
@@ -419,6 +421,8 @@ namespace BalanceTuner.Eval.Default
             {
                 var low = Max(order, tiers[index]);
                 var high = Min(order, tiers[index + 1]);
+                if (low == null || high == null)
+                    continue;
                 if (!(low.Pressure.Pressure < high.Pressure.Pressure - Epsilon))
                     violations.Add($"[조건 1 챕터 안 {DraftRow.TierName(tiers[index])} < {DraftRow.TierName(tiers[index + 1])}] {Describe(low)} ≥ {Describe(high)}");
             }
@@ -429,6 +433,8 @@ namespace BalanceTuner.Eval.Default
             {
                 var early = Max(order, tier);
                 var late = Min(order + 1, tier);
+                if (early == null || late == null)
+                    continue;
                 if (!(early.Pressure.Pressure < late.Pressure.Pressure - Epsilon))
                     violations.Add($"[조건 2 같은 등급 {order}번째 < {order + 1}번째 {DraftRow.TierName(tier)}] {Describe(early)} ≥ {Describe(late)}");
             }
@@ -438,6 +444,8 @@ namespace BalanceTuner.Eval.Default
             {
                 var hard = Max(order, EnemyTier.Hard);
                 var easy = Min(order + 1, EnemyTier.Easy);
+                if (hard == null || easy == null)
+                    continue;
                 if (easy.Pressure.Pressure < hard.Pressure.Pressure - Epsilon)
                     violations.Add($"[조건 3 {order + 1}번째 쉬움 ≥ {order}번째 어려움] {Describe(easy)} < {Describe(hard)}");
             }

@@ -16,8 +16,8 @@ namespace BalanceTuner
         private const string Usage =
             "명령:\n" +
             "  summary                         게임 데이터 JSON 4개를 읽어 요약 출력(Unity 로더 결과와 비교용)\n" +
-            "  evaluate [옵션]                 [잠정·옛 풀 시험용] 입력 45행을 기존 평가 구현으로 1회 평가(점수식·탈락은 확정 아님, 교체 대상)\n" +
-            "    --input <파일>                 기본 Tools/BalanceTuner/input/reference_fixture_old_pool.json\n" +
+            "  evaluate [옵션]                 [잠정·옛 풀 시험용] 입력 행(기본 새 풀 4-1 발췌 시험 입력)을 기존 평가 구현으로 1회 평가(점수식·탈락은 확정 아님, 교체 대상)\n" +
+            "    --input <파일>                 기본 Tools/BalanceTuner/input/new_pool_smoke.json\n" +
             "    --baseline <파일>              변경량 항의 기준(기본: 입력 파일과 같음 = 변경 0)\n" +
             "    --trials <n>                   칸당 전투 수(기본 256, 최종 후보 512)\n" +
             "    --out <폴더>                   결과 폴더(기본 Tools/BalanceTuner/output)\n" +
@@ -47,6 +47,11 @@ namespace BalanceTuner
                         return command == "help" ? 0 : 2;
                 }
             }
+            catch (LegacyInputException exception)
+            {
+                Console.Error.WriteLine("입력 오류: " + exception.Message);
+                return 2;
+            }
             catch (Exception exception)
             {
                 Console.Error.WriteLine("오류: " + exception);
@@ -59,7 +64,7 @@ namespace BalanceTuner
             var data = ToolDataLoader.LoadDefault();
             string root = data.ProjectRoot;
             string toolDir = Path.Combine(root, "Tools", "BalanceTuner");
-            string input = Path.Combine(toolDir, "input", "reference_fixture_old_pool.json");
+            string input = Path.Combine(toolDir, "input", "new_pool_smoke.json");
             string baselinePath = null;
             string themePools = null;
             string searchSettingsPath = null;
@@ -85,7 +90,7 @@ namespace BalanceTuner
             string summary = DataSummary.Format(data);
             Console.Write(summary);
 
-            var candidate = SearchCommands.LoadInput(input, themePools);
+            var candidate = SearchCommands.RequireCatalogCards(data, SearchCommands.LoadInput(input, themePools));
             Console.WriteLine(SearchCommands.ThemeLine(data, candidate));
             Console.WriteLine("[" + Notice.Banner(candidate.OldPool) + "]");
             Console.WriteLine();
@@ -96,9 +101,9 @@ namespace BalanceTuner
             var search = new SearchSettings { CardStats = CardStatAxis.FromSettings(searchFile) };
             search.CardStats.EnsureSupported();
             Console.WriteLine(search.CardStats.StatusLine);
-            Console.WriteLine($"{EnemyDefenseCondition.Name}: {EnemyDefenseCondition.Definition(settings.EnemyDefenseCapRatio)} — {EnemyDefenseMetric.Unmeasured}(옛 카드 모델, 정의만)");
+            Console.WriteLine($"{EnemyDefenseCondition.Name}: {EnemyDefenseCondition.Definition(settings.EnemyDefenseCapRatio)} — {EnemyDefenseMetric.Unmeasured}(측정 미구현, 정의만)");
             Console.WriteLine(ProjectPaths.Relative(root, input) + (string.IsNullOrWhiteSpace(candidate.Note) ? "" : "\n  note: " + candidate.Note));
-            var baseline = baselinePath == null ? candidate : DeckDraft.Load(baselinePath);
+            var baseline = baselinePath == null ? candidate : SearchCommands.RequireCatalogCards(data, DeckDraft.Load(baselinePath));
             var evaluator = new Evaluator(data, settings);
             var result = evaluator.Evaluate(candidate, baseline);
             Console.WriteLine();

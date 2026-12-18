@@ -57,14 +57,24 @@ namespace BalanceTuner.Input
         };
     }
 
+    /// <summary>입력 파일을 현재 카드 모델로 읽을 수 없다(옛 카드 모델용 입력 등). 조용히 후보를 탈락시키지 않고 안내와 함께 멈춘다.</summary>
+    public sealed class LegacyInputException : Exception
+    {
+        public LegacyInputException(string message) : base(message) { }
+    }
+
     /// <summary>적 덱 행 45개(팩 3 × 진입 순서 3 × 등급 5). 한 후보 = 한 입력 파일.</summary>
     public sealed class DeckDraft
     {
         public const int PackCount = 3;
         public const int OrderCount = 3;
+        public const int FullRowCount = PackCount * OrderCount * 5;
 
         public string Path { get; }
         public IReadOnlyList<DraftRow> Rows { get; }
+
+        /// <summary>45행이 다 있지 않은 발췌 입력인가(파이프라인 시험용). 평가기는 양쪽 행이 있는 단조성 쌍만 비교한다.</summary>
+        public bool IsPartial => Rows.Count != FullRowCount;
 
         /// <summary>입력 파일의 note(출처·채택 여부 안내). 출력에 그대로 보인다.</summary>
         public string Note { get; }
@@ -87,10 +97,10 @@ namespace BalanceTuner.Input
             Note = note;
             ThemePools = themePools == null ? null : Array.AsReadOnly(themePools.Select(pool => (IReadOnlyList<string>)Array.AsReadOnly(pool)).ToArray());
             var list = rows.OrderBy(row => row.Pack).ThenBy(row => row.Order).ThenBy(row => row.Tier).ToArray();
-            int expected = PackCount * OrderCount * Enum.GetValues(typeof(EnemyTier)).Length;
-            if (list.Length != expected || list.Select(row => row.Key).Distinct().Count() != expected ||
+            // v1.1: 완전한 입력은 45행이지만, 파이프라인 시험용 발췌(4-1 몇 행)는 일부 행만 받는다(IsPartial). 같은 자리를 두 번 적거나 범위 밖이면 거부.
+            if (list.Length == 0 || list.Length > FullRowCount || list.Select(row => row.Key).Distinct().Count() != list.Length ||
                 list.Any(row => row.Pack < 1 || row.Pack > PackCount || row.Order < 1 || row.Order > OrderCount))
-                throw new InvalidDataException($"The input needs {expected} rows: every pack (1~{PackCount}) × entry order (1~{OrderCount}) × tier exactly once.");
+                throw new InvalidDataException($"The input needs 1 to {FullRowCount} rows, each pack (1~{PackCount}) × entry order (1~{OrderCount}) × tier at most once (a full input has all {FullRowCount}).");
             Rows = Array.AsReadOnly(list);
         }
 
@@ -121,6 +131,8 @@ namespace BalanceTuner.Input
             var file = JsonSerializer.Deserialize<FileJson>(File.ReadAllText(path), Options);
             if (file?.rows == null)
                 throw new InvalidDataException($"Input '{path}' has no 'rows' array.");
+            if (file.oldPool)
+                throw new LegacyInputException($"'{path}'는 옛 카드 모델용 입력(oldPool)이다. v1.1부터 쓰지 않는다: 카드 id(basic·N1~S3)가 새 카탈로그(5자리 id)에 없어 읽을 수 없다. 새 풀 입력(예: Tools/BalanceTuner/input/new_pool_smoke.json)을 --input/--baseline으로 넘겨라. 옛 입력은 기록으로만 남아 있다.");
             return new DeckDraft(path, file.rows.Select(row =>
             {
                 if (!Enum.TryParse(row.tier, out EnemyTier tier) || !Enum.IsDefined(typeof(EnemyTier), tier))

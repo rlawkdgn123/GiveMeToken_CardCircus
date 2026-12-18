@@ -18,7 +18,10 @@ namespace BalanceTuner
             var rules = combat.Rules;
             text.AppendLine("데이터 파일: " + string.Join(", ", data.SourceFiles));
             text.AppendLine($"전투 규칙: 시작 체력 {rules.StartingHealth}, L {rules.MinimumLeverageTenths / 10m:F1}~{rules.MaximumLeverageTenths / 10m:F1} 단위 {rules.LeverageStepTenths / 10m:F1}, 오버킬 {rules.OverkillReward}, 보스 기본 카드 강화 {rules.BossFaceBonus}");
-            text.AppendLine($"기본 카드: {combat.BaseCard.Id} (주사위 {combat.BaseCard.DiceCount}개, 비용 {combat.BaseCard.Cost}), 시작 덱 {combat.BattleSetup.StartingDeckCount}장, 시작 손패 {combat.BattleSetup.OpeningHandCount}장");
+            var setup = combat.BattleSetup;
+            string basics = string.Join(", ", combat.Cards.Where(card => card.IsBasic).Select(card => $"{card.Id}(주사위 {card.DiceCount}개, 비용 {card.Cost})"));
+            string startingDeck = string.Join(" ", setup.StartingDeck.GroupBy(id => id, StringComparer.Ordinal).Select(group => $"{group.Key}×{group.Count()}"));
+            text.AppendLine($"카드 카탈로그 {combat.Cards.Count}장, 기본 카드: {basics}; 시작 덱 {setup.StartingDeckCount}장({startingDeck}), 시작 손패 {setup.OpeningHandCount}장");
             text.AppendLine($"적 {combat.Enemies.All.Count}행(일반 전투 순서 {combat.Enemies.GeneralBattlesPerChapter}회/챕터, 적 덱 행 {combat.Enemies.All.Count(enemy => enemy.Deck != null)}개):");
             text.AppendLine(string.Join(", ", combat.Enemies.All.Select(enemy => $"{enemy.Id}={enemy.Manpower}")));
 

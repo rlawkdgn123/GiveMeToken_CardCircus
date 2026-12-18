@@ -2,7 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using Game.App.Simulation;
 using Game.Core.Combat;
+using Game.Core.Dice;
 
 namespace BalanceTuner.Eval.Default
 {
@@ -44,7 +46,7 @@ namespace BalanceTuner.Eval.Default
 
         /// <summary>
         /// 적 덱 행의 압력. 카드 한 장의 기대 타격은 그 카드의 1~k번 주사위 모든 면 조합(주사위마다 6면 균등)을
-        /// <see cref="CardEvaluator.Evaluate"/>로 평가해 평균한다. 덱 안의 모든 카드는 같은 빈도로 나온다고 본다(연쇄·순서는 평균에 영향 없음).
+        /// 코어 평가기의 정확 기대값(CardExpectation)으로 구한다. 덱 안의 모든 카드는 같은 빈도로 나온다고 본다(연쇄·순서는 평균에 영향 없음).
         /// </summary>
         public static RowPressure Compute(EnemyDeckSpec spec, Func<string, CardDefinition> cardById)
         {
@@ -67,32 +69,19 @@ namespace BalanceTuner.Eval.Default
             return new RowPressure(expected, meanPlays, meanCount);
         }
 
-        /// <summary>카드 한 장의 기대 타격: 1~k번 주사위의 모든 면 조합 평균(타격마다 내림 포함, 코어 평가 그대로).</summary>
+        /// <summary>
+        /// 카드 한 장의 기대 타격: 코어 평가기(<see cref="CardEvaluator.Resolve"/>)가 정확 열거로 낸 기대 피해
+        /// (App <see cref="CardExpectation.Measure"/>, 주사위마다 면 균등·무작위 피해 균등, 상대 방어도 0). 평가 로직은 코어 것을 그대로 쓴다.
+        /// 확인한 조건(팀장 승인): ① basicBonus = 0 — 코어 <c>EnemySide.BasicBonus</c>가 0이라 같다. ② 압력은 <c>Damage</c>만 쓴다
+        /// (<c>Block</c>은 쓰지 않는다. 턴당 적 방어도 T99·T115 열이 생기면 그쪽이 <c>Block</c>을 쓴다). ③ <c>Damage</c>는 경로 가중합 × <see cref="CardExpectation.Scale"/>
+        /// 정수이므로 <c>Scale</c>로 나눠 기대값으로 쓴다(<c>CardExpectation.cs</c> 주석: 값은 모두 Scale을 곱한 정수).
+        /// 적 편은 <c>Damage()</c>가 항상 계속(Pending), 측정 편도 상대 방어도 0·항상 계속이라 피해 합이 같다.
+        /// </summary>
         public static double ExpectedHit(CardDefinition card, IReadOnlyList<IReadOnlyList<int>> diceFaces)
         {
-            int dice = card.DiceCount;
-            int faces = EnemyDeckDefinition.FacesPerDie;
-            var rolls = new BigInteger[dice];
-            var index = new int[dice];
-            BigInteger sum = BigInteger.Zero;
-            long combinations = 1;
-            for (int die = 0; die < dice; die++)
-                combinations *= faces;
-
-            for (long combination = 0; combination < combinations; combination++)
-            {
-                long rest = combination;
-                for (int die = 0; die < dice; die++)
-                {
-                    index[die] = (int)(rest % faces);
-                    rest /= faces;
-                    rolls[die] = diceFaces[die][index[die]];
-                }
-
-                sum += CardEvaluator.Evaluate(card, rolls).Damage;
-            }
-
-            return (double)sum / combinations;
+            var dice = diceFaces.Select(faces => new SixSidedDie(faces)).ToArray();
+            var expected = CardExpectation.Measure(card, dice, BigInteger.Zero);
+            return (double)expected.Damage / (double)CardExpectation.Scale;
         }
     }
 }

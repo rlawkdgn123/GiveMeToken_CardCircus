@@ -174,7 +174,7 @@ namespace BalanceTuner.Eval.Default
             text.AppendLine("### T95 다양성 지표 (행별)");
             text.AppendLine();
             text.AppendLine("재는 칸: 보스 행은 균등·L 2.0 칸(보스 36칸 중 하나), 나머지 행은 균등 빌드·그 순서 시작 시점 상점(0·6·12회)·L 1.0·시작 체력 30. 장수 점유율은 적 턴 전체에서 1·2·3·(4=보스 전환 +1)장 낸 턴의 비율. 「장수 종류」는 전투당 실제로 나온 장수 값 수(1·2·3·4장 중 한 번이라도 낸 값)의 평균(`MeanDistinctTurnSizes`).");
-            text.AppendLine("지표 열 「" + EnemyDefenseMetric.Name + "」: " + EnemyDefenseMetric.Definition + ". 옛 카드 모델에는 방어도가 없어 **" + EnemyDefenseMetric.Unmeasured + "**이다(" + EnemyDefenseMetric.WeightNote + "). 열 「" + EnemyDefenseCondition.Name + "」(기획 확정 T115): " + EnemyDefenseCondition.Definition(result.Settings.EnemyDefenseCapRatio) + "를 탈락 조건·지표로 정의만 하고 B를 못 재서 미측정이다(비율은 입력 설정 파일 enemyDefenseCapRatio).");
+            text.AppendLine("지표 열 「" + EnemyDefenseMetric.Name + "」: " + EnemyDefenseMetric.Definition + ". 이 잠정 평가기는 B를 아직 재지 않아 **" + EnemyDefenseMetric.Unmeasured + "**이다(" + EnemyDefenseMetric.WeightNote + "). 열 「" + EnemyDefenseCondition.Name + "」(기획 확정 T115): " + EnemyDefenseCondition.Definition(result.Settings.EnemyDefenseCapRatio) + "를 탈락 조건·지표로 정의만 하고 B를 못 재서 미측정이다(비율은 입력 설정 파일 enemyDefenseCapRatio).");
             text.AppendLine();
             text.AppendLine("| 팩 | 진입 순서 | 등급 | 칸 | 1장 | 2장 | 3장 | 4장 | 장수 종류 | 전투당 카드 종류 | 턴 타격 CV | 최대 S ÷ 평균 S | 턴당 적 방어도(T99) | 적 방어도 한도(T115) |");
             text.AppendLine("| ---: | ---: | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |");
