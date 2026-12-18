@@ -54,12 +54,12 @@ namespace Game.Editor
             report.AppendLine();
             report.AppendLine("행마다 데이터 표의 상수를 그대로 적었다(N40·T92). 1 주사위 수치 = 적 주사위 면, 2 카드 풀 = 적 덱, 3 행동 패턴 = 리필 모양·카드 순서·연쇄·장수 모양, 4 행동 갯수 = 리필 K 값, 5 연속 제출 = 적 턴당 장수. 덱 행이 없는 적은 기존 공격 주사위 값이다.");
             report.AppendLine();
-            report.AppendLine("| 진입 순서 | 등급 | 보스 | 행 id | 인력 | 1 주사위 수치 | 2 카드 풀 | 3 행동 패턴 | 4 행동 갯수 | 5 연속 제출 |");
-            report.AppendLine("| ---: | --- | ---: | --- | ---: | --- | --- | --- | --- | --- |");
-            foreach (var enemy in enemies.OrderBy(enemy => enemy.Chapter).ThenBy(enemy => enemy.Tier).ThenBy(enemy => enemy.BossOf))
+            report.AppendLine("| 진입 순서 | 팩 | 등급 | 보스 | 행 id | 인력 | 1 주사위 수치 | 2 카드 풀 | 3 행동 패턴 | 4 행동 갯수 | 5 연속 제출 |");
+            report.AppendLine("| ---: | ---: | --- | ---: | --- | ---: | --- | --- | --- | --- | --- |");
+            foreach (var enemy in enemies.OrderBy(enemy => enemy.Chapter).ThenBy(enemy => enemy.Tier).ThenBy(enemy => enemy.Pack).ThenBy(enemy => enemy.BossOf))
             {
                 var axes = EnemyAxisSummary.Describe(enemy);
-                report.AppendLine($"| {enemy.Chapter} | {Name(enemy.Tier)} | {BossCell(enemy)} | {enemy.Id} | {enemy.Manpower} | {axes.Dice} | {axes.Cards} | {axes.Pattern} | {axes.Count} | {axes.Plays} |");
+                report.AppendLine($"| {enemy.Chapter} | {PackCell(enemy)} | {Name(enemy.Tier)} | {BossCell(enemy)} | {enemy.Id} | {enemy.Manpower} | {axes.Dice} | {axes.Cards} | {axes.Pattern} | {axes.Count} | {axes.Plays} |");
             }
             report.AppendLine();
         }
@@ -72,7 +72,7 @@ namespace Game.Editor
             IEnumerable<(EnemyDefinition Enemy, CombatBenchmarkResult Result)> cells)
         {
             var groups = cells.Where(cell => cell.Result.EnemyTurns > 0).GroupBy(cell => cell.Enemy)
-                .OrderBy(group => group.Key.Chapter).ThenBy(group => group.Key.Tier).ThenBy(group => group.Key.BossOf).ToArray();
+                .OrderBy(group => group.Key.Chapter).ThenBy(group => group.Key.Tier).ThenBy(group => group.Key.Pack).ThenBy(group => group.Key.BossOf).ToArray();
             report.AppendLine("## 적 덱 다양성 지표(T95)");
             report.AppendLine();
             if (groups.Length == 0)
@@ -82,8 +82,8 @@ namespace Game.Editor
                 return;
             }
 
-            report.AppendLine("| 진입 순서 | 등급 | 보스 | 행 id | 적 턴 수 | 1장 | 2장 | 3장 | 4장 | 전투당 카드 종류 | 덱 고유 수 | S 변동계수 | 최대 S ÷ 평균 S |");
-            report.AppendLine("| ---: | --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |");
+            report.AppendLine("| 진입 순서 | 팩 | 등급 | 보스 | 행 id | 적 턴 수 | 1장 | 2장 | 3장 | 4장 | 전투당 카드 종류 | 덱 고유 수 | S 변동계수 | 최대 S ÷ 평균 S |");
+            report.AppendLine("| ---: | ---: | --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |");
             foreach (var group in groups)
             {
                 var enemy = group.Key;
@@ -93,7 +93,7 @@ namespace Game.Editor
                 var shares = Enumerable.Range(1, 4).Select(count => Weighted(result => result.EnemyTurnCardShare[count])).ToArray();
                 int unique = enemy.Deck.CardIds.Distinct(StringComparer.Ordinal).Count();
                 report.AppendLine(FormattableString.Invariant(
-                    $"| {enemy.Chapter} | {Name(enemy.Tier)} | {BossCell(enemy)} | {enemy.Id} | {turns:N0} | {shares[0]:P1} | {shares[1]:P1} | {shares[2]:P1} | {shares[3]:P1} | {Weighted(result => result.MeanDistinctEnemyCards):F2} | {unique} | {Weighted(result => result.TurnHitCv):F2} | {Weighted(result => result.MaxOverMeanTurnHit):F2} |"));
+                    $"| {enemy.Chapter} | {PackCell(enemy)} | {Name(enemy.Tier)} | {BossCell(enemy)} | {enemy.Id} | {turns:N0} | {shares[0]:P1} | {shares[1]:P1} | {shares[2]:P1} | {shares[3]:P1} | {Weighted(result => result.MeanDistinctEnemyCards):F2} | {unique} | {Weighted(result => result.TurnHitCv):F2} | {Weighted(result => result.MaxOverMeanTurnHit):F2} |"));
             }
             report.AppendLine();
         }
@@ -102,9 +102,10 @@ namespace Game.Editor
         {
             report.AppendLine("## 쉬움 전투와 레버리지 5.0");
             report.AppendLine();
+            // 같은 진입 순서·등급에 팩 1~3 행이 셋이므로 팩을 키에 넣는다(N40-LIVE). 키에 없으면 한 그룹에 L 5.0 행이 여럿이라 Single이 던진다.
             var groups = rows.Where(row => row.Enemy.Tier == EnemyTier.Easy)
-                .GroupBy(row => (row.Enemy.Chapter, row.Checkpoint, row.Archetype))
-                .OrderBy(group => group.Key.Chapter).ThenBy(group => group.Key.Checkpoint).ThenBy(group => group.Key.Archetype)
+                .GroupBy(row => (row.Enemy.Chapter, row.Enemy.Pack, row.Checkpoint, row.Archetype))
+                .OrderBy(group => group.Key.Chapter).ThenBy(group => group.Key.Pack).ThenBy(group => group.Key.Checkpoint).ThenBy(group => group.Key.Archetype)
                 .ToArray();
             int bestByNet = groups.Count(group =>
                 group.Single(row => row.LeverageTenths == 50).Result.MeanNetHealthDelta >=
@@ -113,15 +114,15 @@ namespace Game.Editor
                 group.Single(row => row.LeverageTenths == 50).Result.Wins == group.Max(row => row.Result.Wins));
             report.AppendLine($"레버리지 5.0이 평균 순이익 최대인 조합은 **{bestByNet}/{groups.Length}개**, 최고 승리 횟수와 같은 조합은 **{sameWin}/{groups.Length}개**였다.");
             report.AppendLine();
-            report.AppendLine("| 챕터 | 상점 | 덱 | 1.0 승률 | 1.0 피해 | 1.0 순익 | 5.0 승률 | 5.0 피해 | 5.0 순익 | 순익 최대 L |");
-            report.AppendLine("| ---: | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |");
+            report.AppendLine("| 챕터 | 팩 | 상점 | 덱 | 1.0 승률 | 1.0 피해 | 1.0 순익 | 5.0 승률 | 5.0 피해 | 5.0 순익 | 순익 최대 L |");
+            report.AppendLine("| ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |");
             foreach (var group in groups)
             {
                 var low = group.Single(row => row.LeverageTenths == 10).Result;
                 var high = group.Single(row => row.LeverageTenths == 50).Result;
                 var best = group.OrderByDescending(row => row.Result.MeanNetHealthDelta).ThenBy(row => row.LeverageTenths).First();
                 report.AppendLine(FormattableString.Invariant(
-                    $"| {group.Key.Chapter} | {group.Key.Checkpoint} | {Name(group.Key.Archetype)} | {WinRate(low):P1} | {low.MeanIncomingDamage:F2} | {low.MeanNetHealthDelta:F2} | {WinRate(high):P1} | {high.MeanIncomingDamage:F2} | {high.MeanNetHealthDelta:F2} | {best.LeverageTenths / 10m:F1} |"));
+                    $"| {group.Key.Chapter} | {(group.Key.Pack > 0 ? group.Key.Pack.ToString() : "—")} | {group.Key.Checkpoint} | {Name(group.Key.Archetype)} | {WinRate(low):P1} | {low.MeanIncomingDamage:F2} | {low.MeanNetHealthDelta:F2} | {WinRate(high):P1} | {high.MeanIncomingDamage:F2} | {high.MeanNetHealthDelta:F2} | {best.LeverageTenths / 10m:F1} |"));
             }
             report.AppendLine();
         }
@@ -135,7 +136,7 @@ namespace Game.Editor
             var groups = rows.Where(row => row.Enemy.Chapter >= 2 && row.Enemy.Tier != EnemyTier.Boss &&
                     row.LeverageTenths == 20 && row.Checkpoint == (row.Enemy.Chapter - 1) * 6)
                 .GroupBy(row => row.Enemy.Id).OrderBy(group => group.First().Enemy.Chapter)
-                .ThenBy(group => group.First().Enemy.Tier).ToArray();
+                .ThenBy(group => group.First().Enemy.Tier).ThenBy(group => group.First().Enemy.Pack).ToArray();
             var upgraded = groups.SelectMany(group => group).Where(row => row.Archetype != CombatBuildArchetype.BasicOnly).ToArray();
             var modelRatios = upgraded.Select(row =>
                 (Damage: row.Result.MeanCardDamage, Model: ModelDamage(row, builds, bonusPerBoss)))
@@ -146,8 +147,8 @@ namespace Game.Editor
                     $"균등·집중 빌드의 실제 제출 장당 피해는 모형식의 **{modelRatios.Min():F2}–{modelRatios.Max():F2}배**였다. 두 장 이내 승리율은 최대 **{upgraded.Max(row => (double)row.Result.WinWithinTwoCards / row.Result.Trials):P1}**였다."));
             }
             report.AppendLine();
-            report.AppendLine("| 챕터 | 적 | 덱 | 승률 | 카드당 피해 | 기본 대비 | 모형식 대비 | 평균 제출 | 두 장 이내 승리 |");
-            report.AppendLine("| ---: | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |");
+            report.AppendLine("| 챕터 | 팩 | 적 | 덱 | 승률 | 카드당 피해 | 기본 대비 | 모형식 대비 | 평균 제출 | 두 장 이내 승리 |");
+            report.AppendLine("| ---: | ---: | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |");
             foreach (var group in groups)
             {
                 double baseDamage = group.Single(row => row.Archetype == CombatBuildArchetype.BasicOnly).Result.MeanCardDamage;
@@ -158,7 +159,7 @@ namespace Game.Editor
                     double model = ModelDamage(row, builds, bonusPerBoss);
                     string modelRatio = model > 0 ? FormattableString.Invariant($"{value.MeanCardDamage / model:F2}×") : "—";
                     report.AppendLine(FormattableString.Invariant(
-                        $"| {row.Enemy.Chapter} | {Name(row.Enemy.Tier)} | {Name(row.Archetype)} | {WinRate(value):P1} | {value.MeanCardDamage:F2} | {ratio} | {modelRatio} | {value.MeanCardsSubmitted:F2} | {(double)value.WinWithinTwoCards / value.Trials:P1} |"));
+                        $"| {row.Enemy.Chapter} | {PackCell(row.Enemy)} | {Name(row.Enemy.Tier)} | {Name(row.Archetype)} | {WinRate(value):P1} | {value.MeanCardDamage:F2} | {ratio} | {modelRatio} | {value.MeanCardsSubmitted:F2} | {(double)value.WinWithinTwoCards / value.Trials:P1} |"));
                 }
             }
             report.AppendLine();
@@ -208,7 +209,7 @@ namespace Game.Editor
             report.AppendLine($"안전 한도 도달 {rows.Sum(row => row.Result.Capped)}회, 기대 피해 0 정체 {rows.Sum(row => row.Result.Stalled)}회다.");
             report.AppendLine();
             foreach (var group in rows.GroupBy(row => row.Enemy.Id)
-                         .OrderBy(group => group.First().Enemy.Chapter).ThenBy(group => group.First().Enemy.Tier))
+                         .OrderBy(group => group.First().Enemy.Chapter).ThenBy(group => group.First().Enemy.Tier).ThenBy(group => group.First().Enemy.Pack))
             {
                 var enemy = group.First().Enemy;
                 var axes = EnemyAxisSummary.Describe(enemy);
@@ -230,6 +231,9 @@ namespace Game.Editor
 
         private static double WinRate(CombatBenchmarkResult result) => (double)result.Wins / result.Trials;
 
+        /// <summary>표의 「팩」 열: 새 풀 행은 팩 번호(보스 행은 보스 번호와 같다), 팩을 가리지 않는 옛 행은 —.</summary>
+        private static string PackCell(EnemyDefinition enemy) => enemy.Pack > 0 ? enemy.Pack.ToString() : "—";
+
         /// <summary>표의 「보스」 열: 보스 행은 어느 챕터의 보스인가(BossOf), 그 밖은 —.</summary>
         private static string BossCell(EnemyDefinition enemy) =>
             enemy.Tier == EnemyTier.Boss ? enemy.BossOf.ToString() : "—";
@@ -237,7 +241,9 @@ namespace Game.Editor
         /// <summary>행별 전체 결과의 머리: 보스는 진입 순서와 보스 정체(팩)를 둘 다 글로 보인다.</summary>
         private static string RowHeading(EnemyDefinition enemy) => enemy.Tier == EnemyTier.Boss
             ? $"진입 순서 {enemy.Chapter} · 보스 {enemy.BossOf}(팩 {enemy.BossOf}) · {enemy.Id}"
-            : $"진입 순서 {enemy.Chapter} · {Name(enemy.Tier)} · {enemy.Id}";
+            : enemy.Pack > 0
+                ? $"진입 순서 {enemy.Chapter} · 팩 {enemy.Pack} · {Name(enemy.Tier)} · {enemy.Id}"
+                : $"진입 순서 {enemy.Chapter} · {Name(enemy.Tier)} · {enemy.Id}";
 
         private static string Name(CombatBuildArchetype archetype) => archetype switch
         {
