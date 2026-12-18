@@ -44,7 +44,7 @@ namespace Game.Presentation.Progression
 
         private Transform stageRoot;
         private Renderer fadeRenderer;
-        private readonly MaterialPropertyBlock fadeBlock = new MaterialPropertyBlock();
+        private MaterialPropertyBlock fadeBlock;
 
         // 챕터 선택
         private readonly List<CardPackView> packs = new List<CardPackView>();
@@ -697,6 +697,7 @@ namespace Game.Presentation.Progression
 
         private void SetFade(float alpha)
         {
+            fadeBlock ??= new MaterialPropertyBlock();
             if (fadeRenderer == null) return;
             Color color = ArtPalette.Void;
             color.a = alpha;

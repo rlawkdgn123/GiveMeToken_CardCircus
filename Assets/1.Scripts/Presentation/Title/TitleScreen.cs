@@ -50,7 +50,7 @@ namespace Game.Presentation.Title
         private Action<TitleMenu> onSelect;
         private bool busy;
         private Renderer fadeRenderer;
-        private readonly MaterialPropertyBlock fadeBlock = new MaterialPropertyBlock();
+        private MaterialPropertyBlock fadeBlock;
 
         private readonly Dictionary<Collider, int> tabHits = new Dictionary<Collider, int>();
         private readonly List<Transform> tabs = new List<Transform>();
@@ -251,6 +251,7 @@ namespace Game.Presentation.Title
 
         private void SetFade(float alpha)
         {
+            fadeBlock ??= new MaterialPropertyBlock();
             if (fadeRenderer == null) return;
             Color color = ArtPalette.Void;
             color.a = alpha;

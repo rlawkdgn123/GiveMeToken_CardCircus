@@ -43,7 +43,7 @@ namespace Game.Presentation.Events
 
         private Transform stageRoot;
         private Renderer fadeRenderer;
-        private readonly MaterialPropertyBlock fadeBlock = new MaterialPropertyBlock();
+        private MaterialPropertyBlock fadeBlock;
         private HealthMeterView healthMeter;
         private readonly EventTextSource texts = new EventTextSource();
 
@@ -609,6 +609,7 @@ namespace Game.Presentation.Events
 
         private void SetFade(float alpha)
         {
+            fadeBlock ??= new MaterialPropertyBlock();
             if (fadeRenderer == null) return;
             Color color = ArtPalette.Void;
             color.a = alpha;
