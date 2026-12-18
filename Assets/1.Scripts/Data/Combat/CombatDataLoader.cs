@@ -55,10 +55,25 @@ namespace Game.Data.Combat
             // JsonUtility can materialize an omitted nested object with all fields set to zero.
             var hasPhase = phase != null &&
                 (phase.healthThresholdPercent != 0 || phase.cardsPerAction != 0 || phase.attackDiceCount != 0);
-            return new EnemyDefinition(enemy.id, enemy.chapter, ParseTier(enemy.tier), enemy.manpower,
+            var tier = ParseTier(enemy.tier);
+            int order = enemy.order > 0 ? enemy.order : enemy.chapter;
+            // 보스 행: 팩 = 보스 번호. pack만 적으면 bossOf로, bossOf만 적으면 pack으로 본다.
+            int bossOf = tier == EnemyTier.Boss ? (enemy.bossOf > 0 ? enemy.bossOf : enemy.pack) : enemy.bossOf;
+            string id = enemy.id;
+            string nameId = enemy.nameId;
+            if (enemy.pack > 0 || (tier == EnemyTier.Boss && bossOf > 0))
+            {
+                // 새 풀 행(ENEMY_DECK_1 4-1): 행 id와 이름 키를 pack·order·tier에서 만든다. 적어 두었으면 그 값이 먼저다.
+                string tierName = tier.ToString().ToLowerInvariant();
+                if (string.IsNullOrWhiteSpace(id))
+                    id = tier == EnemyTier.Boss ? $"boss-{bossOf}-order-{order}" : $"pack-{enemy.pack}-order-{order}-{tierName}";
+                if (string.IsNullOrWhiteSpace(nameId))
+                    nameId = tier == EnemyTier.Boss ? $"chapter-{bossOf}-boss" : $"chapter-{order}-{tierName}";
+            }
+            return new EnemyDefinition(id, order, tier, enemy.manpower,
                 enemy.cardsPerAction, enemy.attackDiceCount, enemy.attackFaces, enemy.artKey,
                 hasPhase ? new BossPhase(phase.healthThresholdPercent, phase.cardsPerAction, phase.attackDiceCount) : null,
-                enemy.bossOf, enemy.nameId, ToDeck(enemy.id, enemy.enemyDeck));
+                bossOf, nameId, ToDeck(id, enemy.enemyDeck), enemy.pack);
         }
 
         // N40 적 덱 행: 다섯 축을 각자 독립 필드로 읽는다. JsonUtility는 빠진 객체도 빈 값으로 채우므로 카드 목록이 있을 때만 덱 행.
@@ -142,8 +157,10 @@ namespace Game.Data.Combat
         [Serializable]
         private sealed class EnemyData
         {
-            public string id;
-            public int chapter;
+            public string id;       // 새 풀 행(pack > 0)은 비우면 pack-{pack}-order-{order}-{tier}, 보스는 boss-{보스}-order-{order}
+            public int chapter;     // 진입 순서(T85). 새 풀 행은 order로 적어도 된다
+            public int pack;        // 팩(테마) 1~3. 0이면 팩을 가리지 않는 옛 행. 보스 행은 bossOf와 같다
+            public int order;       // 진입 순서 1~3. 0이면 chapter
             public string tier;
             public int manpower;
             public int cardsPerAction;

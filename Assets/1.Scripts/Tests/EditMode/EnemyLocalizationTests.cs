@@ -35,8 +35,9 @@ namespace Game.Project.Tests
                 // Event battles use the same Medium enemy definition as a general battle in that chapter.
                 foreach (var row in enemies.Where(enemy => enemy.tier == "Medium"))
                 {
+                    // 실제 행처럼 nameId(없으면 id)·pack을 준다: 새 풀 행은 id(pack-p-order-o-medium)에 이름 키가 없고 nameId(chapter-o-medium)에 있다.
                     var enemy = new EnemyDefinition(row.id, row.chapter, EnemyTier.Medium, row.manpower,
-                        row.cardsPerAction, row.attackDiceCount, row.attackFaces);
+                        row.cardsPerAction, row.attackDiceCount, row.attackFaces, nameId: row.nameId, pack: row.pack);
                     Assert.That(EnemyText.Name(enemy), Is.EqualTo(string.Format(mediumName, row.chapter)));
                 }
             }
@@ -101,6 +102,7 @@ namespace Game.Project.Tests
         {
             public string id;
             public int chapter;
+            public int pack;
             public string tier;
             public int manpower;
             public int cardsPerAction;

@@ -31,5 +31,36 @@ namespace Game.Rules.Tests
             Assert.That(legacyAxes.Count, Is.EqualTo("고정 2"));
             Assert.That(legacyAxes.Plays, Is.EqualTo("—"));
         }
+
+        // N40-LIVE: 덱 행(45행 모두)도 옛 공격 필드와 bossPhase(공격 주사위 수·행동 카드 수)를 휴면값으로 갖고 있다. 덱 행의 다섯 축 글은 덱의 값과
+        // 전환 효과(전환 뒤 리필·연속 제출 +n)만 쓰고, 그 휴면값은 어느 칸에도 나오지 않는다(옛 공격 주사위 행만 「전환 뒤 n개」를 쓴다).
+        [Test]
+        public void AxisSummaryOfDeckRowsNeverShowsTheDormantAttackFieldsOrBossPhaseValues()
+        {
+            var faces = new[] { new[] { 0, 1, 1, 2, 2, 3 }, new[] { 0, 1, 1, 2, 2, 3 }, new[] { 0, 1, 1, 2, 2, 3 }, new[] { 0, 1, 1, 2, 2, 3 } };
+            var dormantPhase = new BossPhase(50, 7, 9); // 눈에 띄는 값: 7장·9개가 글에 나오면 휴면값이 샌 것
+            var effects = new EnemyDeckSpec(faces, new[] { "a", "b", "c" }, EnemyCardOrder.Shuffle, EnemyRefillShape.Fixed, new[] { 2 },
+                new[] { 2 }, phasePlayBonus: 1);
+            var withBonus = EnemyAxisSummary.Describe(new EnemyDefinition("boss-2-order-1", 1, EnemyTier.Boss, 29, 5, 6,
+                new[] { 4, 4, 4, 4, 4, 4 }, bossPhase: dormantPhase, bossOf: 2, deck: effects));
+            Assert.That(withBonus.Dice, Is.EqualTo("4개 [0,1,1,2,2,3]"), "the deck dice, not the dormant attack dice count");
+            Assert.That(withBonus.Count, Is.EqualTo("고정 2"), "no dormant 「전환 뒤 7」");
+            Assert.That(withBonus.Plays, Is.EqualTo("2 (전환 뒤 +1)"));
+
+            var phaseRefill = new EnemyDeckSpec(faces, new[] { "a", "b", "c" }, EnemyCardOrder.Shuffle, EnemyRefillShape.Fixed, new[] { 2 },
+                new[] { 1 }, phaseRefill: EnemyRefillPattern.Fixed(1));
+            var withRefill = EnemyAxisSummary.Describe(new EnemyDefinition("boss-3-order-1", 1, EnemyTier.Boss, 24, 5, 6,
+                new[] { 4, 4, 4, 4, 4, 4 }, bossPhase: dormantPhase, bossOf: 3, deck: phaseRefill));
+            Assert.That(withRefill.Count, Is.EqualTo("고정 2 (전환 뒤 고정 1)"), "the transition effect comes from the deck row");
+            Assert.That(withRefill.Plays, Is.EqualTo("1"));
+
+            var noEffect = EnemyAxisSummary.Describe(new EnemyDefinition("boss-1-order-1", 1, EnemyTier.Boss, 36, 5, 6,
+                new[] { 4, 4, 4, 4, 4, 4 }, bossPhase: dormantPhase, bossOf: 1,
+                deck: new EnemyDeckSpec(faces, new[] { "a", "b", "c" }, EnemyCardOrder.Shuffle, EnemyRefillShape.Fixed, new[] { 2 }, new[] { 2 })));
+            Assert.That(new[] { noEffect.Dice, noEffect.Cards, noEffect.Pattern, noEffect.Count, noEffect.Plays },
+                Has.None.Contains("전환"), "a deck row without transition effects mentions none, whatever its bossPhase says");
+            foreach (var text in new[] { withBonus.Dice, withBonus.Count, withBonus.Plays, withRefill.Dice, withRefill.Count, withRefill.Plays })
+                Assert.That(text, Does.Not.Contain("7").And.Not.Contain("9개").And.Not.Contain("6개"), text);
+        }
     }
 }

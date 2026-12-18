@@ -122,7 +122,7 @@ namespace Game.App.Runs
             if (option.Kind == EventOptionKind.Battle)
             {
                 healthBeforeEventBattle = Health;
-                pendingEnemy = combat.Enemies.Get(ChapterOrder, EnemyTier.Medium); // 이벤트 전투 적은 진입 순서 행(T85)
+                pendingEnemy = combat.Enemies.GetEventBattle(Chapter, ChapterOrder); // 이벤트 전투 적 = 그 팩·진입 순서의 중간 행(T42·T85)
                 StartPendingBattle(events.LeverageTenths, eventBattle: true);
                 eventOption = option;
                 return true;

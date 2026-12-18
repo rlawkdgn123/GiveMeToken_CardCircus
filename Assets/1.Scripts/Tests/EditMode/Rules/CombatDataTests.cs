@@ -30,9 +30,9 @@ namespace Game.Project.Tests
             Assert.That(balance.GetCard("10100").Dice.Single().Kind, Is.EqualTo(CardDieKind.Guard));
             Assert.That(balance.GetCard("10000").Cost, Is.EqualTo(3));
             Assert.That(balance.GetCard("10000").Removable, Is.False);
-            Assert.That(balance.Enemies.All.Count, Is.EqualTo(21), "12 general/elite rows + 9 boss rows (T86)");
+            Assert.That(balance.Enemies.All.Count, Is.EqualTo(45), "36 general/elite rows (3 packs x 3 orders x 4 tiers) + 9 boss rows (T86, N40-LIVE)");
 
-            var elite = balance.Enemies.Get(3, EnemyTier.Elite);
+            var elite = balance.Enemies.Get(1, 3, EnemyTier.Elite);
             Assert.That(elite.Manpower, Is.EqualTo(70));
             Assert.That(elite.CardsPerAction, Is.EqualTo(2));
             Assert.That(elite.AttackDiceCount, Is.EqualTo(2));
@@ -79,31 +79,51 @@ namespace Game.Project.Tests
                 Assert.That(enemies.Get(order, EnemyTier.Boss), Is.SameAs(row), "Get(n, Boss) is boss n entered n-th");
         }
 
-        // N40: 적 덱 행은 다섯 축이 각자 독립 필드(dice / cards / order·chains·refill / counts / plays).
+        // N40: 적 덱 행은 다섯 축이 각자 독립 필드(dice / cards / order·chains·refill / counts / plays). 새 풀 행(pack > 0)은 id·nameId를 비워 두면
+        // 4-1 규칙으로 만들고, 덱이 없는 행은 옛 공격 주사위 행으로 남는다(N40-LIVE 로더).
         [Test]
-        public void EnemyDeckRowLoadsTheFiveAxesAsSeparateFields()
+        public void EnemyDeckRowLoadsTheFiveAxesAsSeparateFieldsAndDerivesPackRowIds()
         {
-            var text = UnityEngine.Resources.Load<UnityEngine.TextAsset>("CardCircus/CombatBalance").text;
-            const string anchor = "\"id\": \"chapter-1-easy\",";
-            Assert.That(text, Does.Contain(anchor));
+            const string attack = "\"cardsPerAction\": 1, \"attackDiceCount\": 1, \"attackFaces\": [1,1,1,1,1,1]";
             const string deck = "\"enemyDeck\": { \"dice\": [ { \"faces\": [0,1,3,3,4,4] }, { \"faces\": [0,1,3,3,4,4] }, " +
-                "{ \"faces\": [0,1,3,3,4,4] }, { \"faces\": [0,1,3,3,4,4] } ], \"cards\": [\"a\", \"a\", \"b\"], " +
-                "\"order\": \"Shuffle\", \"chains\": [ { \"from\": \"a\", \"to\": \"b\" } ], \"refill\": \"Cycle\", " +
-                "\"counts\": [3, 4, 2], \"plays\": [1, 2] }, ";
-            var asset = new UnityEngine.TextAsset(text.Replace(anchor, anchor + " " + deck));
+                "{ \"faces\": [0,1,3,3,4,4] }, { \"faces\": [0,1,3,3,4,4] } ], \"cards\": [\"10000\", \"10100\"], " +
+                "\"order\": \"Shuffle\", \"chains\": [ { \"from\": \"10000\", \"to\": \"10100\" } ], \"refill\": \"Cycle\", " +
+                "\"counts\": [3, 4, 2], \"plays\": [1, 2] }";
+            var json = "{ \"combatRules\": { \"startingHealth\": 30, \"minimumLeverageTenths\": 10, \"maximumLeverageTenths\": 50, " +
+                "\"leverageStepTenths\": 1, \"overkillReward\": 5, \"bossFaceBonus\": 2 }, " +
+                "\"battleSetup\": { \"startingDeck\": [\"10000\", \"10000\", \"10000\", \"10100\", \"10100\", \"10100\"], \"openingHandCount\": 4 }, " +
+                "\"bossRewards\": { \"rerollStacks\": 1, \"innovationChoices\": 1 }, \"generalBattleOrder\": [\"Easy\"], \"enemies\": [ " +
+                "{ \"pack\": 1, \"order\": 1, \"tier\": \"Easy\", \"manpower\": 5, " + attack + ", " + deck + " }, " +
+                "{ \"id\": \"legacy-medium\", \"chapter\": 1, \"pack\": 1, \"tier\": \"Medium\", \"manpower\": 6, " + attack + " }, " +
+                "{ \"id\": \"explicit-hard\", \"nameId\": \"explicit-name\", \"chapter\": 1, \"pack\": 1, \"tier\": \"Hard\", \"manpower\": 7, " + attack + " }, " +
+                "{ \"pack\": 1, \"order\": 1, \"tier\": \"Elite\", \"manpower\": 8, " + attack + " }, " +
+                "{ \"pack\": 1, \"order\": 1, \"tier\": \"Boss\", \"manpower\": 9, " + attack + " } ] }";
+            var asset = new UnityEngine.TextAsset(json);
             asset.name = "deck-row-test";
-            var enemies = CombatDataLoader.Load(asset).Enemies;
+            var cards = new[] { Game.Rules.Tests.TestCards.C10000(), Game.Rules.Tests.TestCards.C10100() };
+            var enemies = CombatDataLoader.Load(asset, cards).Enemies;
 
-            var row = enemies.Get(1, EnemyTier.Easy).Deck;
+            var easy = enemies.Get(1, 1, EnemyTier.Easy);
+            Assert.That((easy.Id, easy.NameId, easy.Pack, easy.Chapter), Is.EqualTo(("pack-1-order-1-easy", "chapter-1-easy", 1, 1)),
+                "id and name key derived from pack, order and tier (ENEMY_DECK_1 4-1)");
+            var row = easy.Deck;
             Assert.That(row, Is.Not.Null);
             Assert.That(row.DiceFaces.All(die => die.SequenceEqual(new[] { 0, 1, 3, 3, 4, 4 })), Is.True);
-            Assert.That(row.CardIds, Is.EqualTo(new[] { "a", "a", "b" }));
+            Assert.That(row.CardIds, Is.EqualTo(new[] { "10000", "10100" }));
             Assert.That(row.Order, Is.EqualTo(EnemyCardOrder.Shuffle));
-            Assert.That(row.Chains.Single().From, Is.EqualTo("a"));
+            Assert.That(row.Chains.Single().From, Is.EqualTo("10000"));
             Assert.That(row.RefillShape, Is.EqualTo(EnemyRefillShape.Cycle));
             Assert.That(row.RefillValues, Is.EqualTo(new[] { 3, 4, 2 }));
             Assert.That(row.PlaysPerTurn, Is.EqualTo(new[] { 1, 2 }));
-            Assert.That(enemies.Get(1, EnemyTier.Medium).Deck, Is.Null, "rows without enemyDeck keep attack dice");
+
+            var legacy = enemies.Get(1, 1, EnemyTier.Medium);
+            Assert.That((legacy.Id, legacy.NameId), Is.EqualTo(("legacy-medium", "chapter-1-medium")), "a written id stays, the empty name key is derived");
+            Assert.That(legacy.Deck, Is.Null, "rows without enemyDeck keep attack dice");
+            var hard = enemies.Get(1, 1, EnemyTier.Hard);
+            Assert.That((hard.Id, hard.NameId), Is.EqualTo(("explicit-hard", "explicit-name")), "written ids win over derived ones");
+            Assert.That(enemies.Get(1, 1, EnemyTier.Elite).Id, Is.EqualTo("pack-1-order-1-elite"));
+            var boss = enemies.GetBoss(1, 1);
+            Assert.That((boss.Id, boss.NameId, boss.BossOf, boss.Pack), Is.EqualTo(("boss-1-order-1", "chapter-1-boss", 1, 1)));
         }
 
         [Test]
@@ -111,7 +131,7 @@ namespace Game.Project.Tests
         {
             var enemies = CombatDataLoader.LoadDefault().Enemies;
             var tiers = Enumerable.Range(0, enemies.GeneralBattlesPerChapter)
-                .Select(completed => enemies.GetForGeneralBattle(2, completed).Tier);
+                .Select(completed => enemies.GetForGeneralBattle(1, 2, completed).Tier);
 
             Assert.That(tiers, Is.EqualTo(new[]
             {

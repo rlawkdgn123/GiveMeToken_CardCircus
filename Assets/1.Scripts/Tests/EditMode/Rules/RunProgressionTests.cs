@@ -101,8 +101,9 @@ namespace Game.Rules.Tests
                     EnemyTier expected = kind == NodeKind.Elite ? EnemyTier.Elite : generalOrder[completedGenerals];
                     Assert.That(run.PendingEnemy.Tier, Is.EqualTo(expected));
                     Assert.That(run.PendingEnemy, Is.SameAs(kind == NodeKind.Elite
-                        ? combat.Enemies.Get(order, EnemyTier.Elite)
-                        : combat.Enemies.GetForGeneralBattle(order, completedGenerals)), "entry-order row (T85)");
+                        ? combat.Enemies.GetElite(chapter, order)
+                        : combat.Enemies.GetForGeneralBattle(chapter, order, completedGenerals)), "pack × entry-order row (N40-LIVE)");
+                    Assert.That(run.PendingEnemy.Pack == 0 || run.PendingEnemy.Pack == chapter, Is.True, "a pack row belongs to the chosen pack");
                     Assert.That(run.IsBossNext, Is.False);
                     Assert.That(run.IsElitePreviewPending, Is.False);
                     WinBattle(run, "10000");
@@ -241,7 +242,7 @@ namespace Game.Rules.Tests
             BigInteger eventStartHealth = run.Health;
             int shopVisits = run.ShopVisits;
             Assert.That(run.TryChooseEventOption(0), Is.True);
-            Assert.That(run.Battle.Enemy, Is.SameAs(combat.Enemies.Get(1, EnemyTier.Medium)));
+            Assert.That(run.Battle.Enemy, Is.SameAs(combat.Enemies.GetEventBattle(run.Chapter, run.ChapterOrder)), "event battle = the pack and entry order medium row");
             Assert.That(run.Battle.LeverageTenths, Is.EqualTo(10));
             Assert.That(run.PlayCard(0).Status, Is.EqualTo(BattleStatus.Won));
             run.CompleteBattle();
@@ -260,16 +261,39 @@ namespace Game.Rules.Tests
                 run.FlipNode(run.AvailableNodes.First(node => !node.IsFaceUp).Id);
         }
 
+        private static int HandIndex(System.Collections.Generic.IReadOnlyList<BattleCard> hand, Func<BattleCard, bool> match)
+        {
+            for (int index = 0; index < hand.Count; index++)
+            {
+                if (match(hand[index]))
+                    return index;
+            }
+
+            return -1;
+        }
+
         private static BattleActionResult WinBattle(RunProgression run, string baseCardId)
         {
             BigInteger health = run.Health;
             run.StartBattle(10);
             Assert.That(run.Battle.PlayerHealth, Is.EqualTo(health));
-            int baseCardIndex = Enumerable.Range(0, run.Battle.Hand.Count)
-                .First(index => run.Battle.Hand[index].Definition.Id == baseCardId);
-            var result = run.PlayCard(baseCardIndex);
-            Assert.That(result.Status, Is.EqualTo(BattleStatus.Won));
-            return result;
+            // 상점에서 카드를 사서 덱이 6장을 넘으면 시작 손패 4장에 기본 카드가 없을 수 있다(7장 덱에서 약 2.8 %, 합법). 전투 난수는 런 전체가 하나라
+            // 적 덱을 섞는 것만으로도 이후 전투의 손패가 바뀐다. 그래서 기본 카드가 있으면 그것을, 없으면 공격 주사위가 있는 아무 카드를 내고,
+            // 방어 카드뿐이면 한 장 내서 손패가 통째로 바뀐 뒤 다시 찾는다. 이긴 마지막 행동을 돌려준다.
+            for (int attempt = 0; attempt < 8; attempt++)
+            {
+                var hand = run.Battle.Hand;
+                int index = HandIndex(hand, card => card.Definition.Id == baseCardId);
+                if (index < 0)
+                    index = HandIndex(hand, card => card.Definition.Dice.Any(die => die.Kind == CardDieKind.Attack));
+                var result = run.PlayCard(Math.Max(index, 0));
+                if (result.Status == BattleStatus.Won)
+                    return result;
+                Assert.That(result.Status, Is.EqualTo(BattleStatus.Ongoing), "the hand is only a weak card or guards: keep going, do not lose");
+            }
+
+            Assert.Fail("no attack card showed up in eight hands");
+            return null;
         }
 
         private static SixSidedDie[] StrongDice() => Enumerable.Range(0, 4)

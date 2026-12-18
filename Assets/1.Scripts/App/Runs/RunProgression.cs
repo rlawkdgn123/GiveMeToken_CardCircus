@@ -60,7 +60,7 @@ namespace Game.App.Runs
         public int Chapter { get; private set; }
 
         /// <summary>
-        /// 지금 챕터가 몇 번째로 들어간 챕터인가(T85 진입 순서 1~3). 일반·엘리트·이벤트 적과 이벤트 상수는 이 행,
+        /// 지금 챕터가 몇 번째로 들어간 챕터인가(T85 진입 순서 1~3). 일반·엘리트·이벤트 적은 「<see cref="Chapter"/> 팩 × 이 순서 × 등급」 행(N40-LIVE), 이벤트 상수는 이 순서의 행,
         /// 보스는 「<see cref="Chapter"/> 보스 × 이 순서」 행(T86). 첫 진입 전 0.
         /// </summary>
         public int ChapterOrder { get; private set; }
@@ -221,11 +221,11 @@ namespace Game.App.Runs
             switch (kind)
             {
                 case NodeKind.GeneralBattle:
-                    pendingEnemy = combat.Enemies.GetForGeneralBattle(ChapterOrder, nodes.CompletedGeneralBattles);
+                    pendingEnemy = combat.Enemies.GetForGeneralBattle(Chapter, ChapterOrder, nodes.CompletedGeneralBattles);
                     Phase = RunPhase.BattleReady;
                     break;
                 case NodeKind.Elite:
-                    pendingEnemy = combat.Enemies.Get(ChapterOrder, EnemyTier.Elite);
+                    pendingEnemy = combat.Enemies.GetElite(Chapter, ChapterOrder);
                     Phase = RunPhase.BattleReady;
                     break;
                 case NodeKind.Event:
