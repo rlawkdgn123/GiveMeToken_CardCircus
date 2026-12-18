@@ -30,6 +30,7 @@ namespace Game.Presentation.Battle
         private float currentRoll;
 
         private GameObject outline;
+        private CardDieStripView diceStrip;
         private TextMeshPro costText;
         private GameObject warning;
         private GameObject dim;
@@ -37,6 +38,8 @@ namespace Game.Presentation.Battle
         public CardDefinition Definition { get; private set; }
         /// <summary>실제 전투 카드(없으면 샘플·미리보기용).</summary>
         public BattleCard Card { get; private set; }
+        /// <summary>주사위 칸 줄(공·수 도형, 굴림 방식, 재사용 표식). 카드 재생 때 칸을 빛내고 표식을 켠다.</summary>
+        public CardDieStripView DiceStrip => diceStrip;
         public bool IsHovered { get; private set; }
         public bool IsSelected { get; private set; }
 
@@ -97,7 +100,7 @@ namespace Game.Presentation.Battle
                     }
                 }
             }
-            AddDiceLabels(definition);
+            diceStrip = CardDieStripView.Build(transform, definition);
             var costPos = new Vector3(-Width * 0.5f + Width * 0.15f, Height * 0.5f - Height * 0.08f, -0.01f);
             var cost = ArtResolver.CreateSlot(transform, ArtSlotKeys.CardCost, catalog, costPos);
             cost.transform.localScale = Vector3.one * (Width * 0.22f);
@@ -181,23 +184,7 @@ namespace Game.Presentation.Battle
             if (needed > width) label.fontSize *= width / needed;
         }
 
-        private void AddDiceLabels(CardDefinition definition)
-        {
-            // 옛 Damage.Dice: 타격(공, Attack) 주사위 번호. 표시용 번호를 왼쪽부터 오름차순으로 둔다(Dice는 이미 1번부터).
-            var dice = new List<int>(definition.Dice.Where(die => die.Kind == CardDieKind.Attack).Select(die => die.Number));
-            if (dice.Count == 0) return;
-            dice.Sort();
-            for (var i = 0; i < dice.Count; i++)
-            {
-                var pos = new Vector3(0.55f - (dice.Count - 1 - i) * 0.21f, -0.015f, -0.02f);
-                var badge = ModelMesh.Part(transform, "TargetDie", MaterialLibrary.Unlit(ArtPalette.Bone),
-                    m => m.Panel(0.16f, 0f));
-                badge.transform.localPosition = pos;
-                badge.transform.localScale = new Vector3(0.18f, 0.18f, 1f);
-                PrimitiveFactory.Text(transform, "TargetNumber", BigNumberFormat.ToText(dice[i]), 1.45f,
-                    ArtPalette.Ink, pos + Vector3.back * 0.004f, true);
-            }
-        }
+        // 주사위 칸 줄(공·수 도형, 굴림 방식)은 CardDieStripView가 만든다.
 
         /// <summary>손패 루트 기준 로컬 목표를 정한다(다음 프레임부터 부드럽게 이동).</summary>
         public void SetTarget(Vector3 localPosition, float rollDegrees, float scale)

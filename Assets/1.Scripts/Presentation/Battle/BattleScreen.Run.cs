@@ -38,6 +38,7 @@ namespace Game.Presentation.Battle
         private TextMeshPro attackResultText;
         private Transform attackResultBoard;
         private float attackResultRightX;
+        private bool fastForward; // 빠르게 넘기기(스페이스 누름 중)
 
         public RunProgression Run => run;
         public bool IsSequenceBusy => sequenceBusy;
@@ -141,6 +142,8 @@ namespace Game.Presentation.Battle
             discardPile.SetCount(battle.DiscardPile.Count);
             healthMeter.Show(battle.PlayerHealth);
             healthMeter.HidePreview();
+            healthMeter.Block.Show(battle.PlayerBlock);
+            enemyInfo.Block.Show(battle.EnemyBlock);
             eventGoals.Show(run.CurrentEventBattleGoals); // 이벤트 전투가 아니면 null → 숨김
             enemyInfo.SetManpower(battle.EnemyManpower);
             ShowEnemyCount(battle.RemainingEnemyCount);
@@ -205,6 +208,7 @@ namespace Game.Presentation.Battle
         private void UpdateRunHover()
         {
             if (run == null || healthMeter == null) return;
+            UpdateFastForward();
             UpdatePendingCancel();
             var battle = run.Battle;
             var index = hand.HoveredIndex;
@@ -287,18 +291,9 @@ namespace Game.Presentation.Battle
                 yield break;
             }
 
-            // 2) 주사위별(N33): 굴림(+최솟값 재굴림) → 카드 효과로 바뀐 값 → 그 주사위의 타격 피해를 그 자리에서 적에게.
-            //    굴린 주사위 수 = PlayerRolls 길이(적이 죽으면 그 타격에서 멈춘다). 피해 숫자는 코어 CardHits 그대로.
-            //    T105: 주사위 자리는 각 주사위의 첫 사용(Pass 0)이고, 피해 숫자는 Evaluation.Entries의 공 결과(CardDieUse)와 피해 사건(CardEvent).
-            var shownHits = new HashSet<int>();
-            var firstUses = result.Evaluation.Uses.Where(use => use.Pass == 0).ToList();
-            var firstRolls = firstUses.Select(use => use.RawValue).ToList();
-            var firstAdjusted = firstUses.Select(use => use.FinalValue).ToList();
-            var hits = CardHitsOf(result.Evaluation);
-            yield return playerDice.PlayCardRolls(firstRolls, firstAdjusted, result.Rerolls,
-                (stacksBefore, stacksAfter) => playerDice.ShowRerollStack(stacksAfter), // 재굴림마다 코어가 준 남은 스택
-                afterDie: dieIndex => ShowCardHits(hits, hit => hit.DieNumber == dieIndex + 1, shownHits));
-            yield return ShowCardHits(hits, hit => true, shownHits); // 굴림 자리와 안 맞는 타격이 있으면 끝에 표시
+            // 2) T105: 카드 결과 재생. 코어 Evaluation.Entries를 일어난 순서대로(주사위 사용 = 굴림 → 결과, 사건 = 추가 피해·방어도 변화 등)
+            //    재생하고, 지금 처리하는 칸을 카드 주사위 칸 줄에서 빛낸다. 피해·방어도 숫자는 모두 코어 값이다(PlayCardEntries).
+            yield return PlayCardEntries(result, played);
 
             // 3) 적 인력: 중간 차감 계산 없이 코어 최종값으로 한 번에 갱신
             enemyInfo.SetManpower(battle.EnemyManpower);
@@ -335,6 +330,7 @@ namespace Game.Presentation.Battle
 
             if (result.Status == BattleStatus.Won)
             {
+                if (enemyInfo != null) enemyInfo.Block.Show(BigInteger.Zero); // 쓰러진 적의 방패는 치운다
                 if (enemyStandee != null) yield return enemyStandee.PlayKnockOut();
                 if (result.DidOverkill)
                 {
@@ -360,7 +356,7 @@ namespace Game.Presentation.Battle
             {
                 ShowEnemyCount(0, result.EnemyTurn);
                 yield return enemyInfo.PunchCount();
-                yield return EnemyAttackSequence(result.EnemyAttackRolls, result.EnemyDamage, result.EnemyTurn);
+                yield return EnemyAttackSequence(result);
             }
             else
             {
@@ -389,7 +385,7 @@ namespace Game.Presentation.Battle
 
             var result = run.Pass();
             yield return passBell.PlayRing();
-            yield return EnemyAttackSequence(result.EnemyAttackRolls, result.EnemyDamage, result.EnemyTurn);
+            yield return EnemyAttackSequence(result);
 
             if (run.Battle.Status != BattleStatus.Ongoing)
             {
@@ -402,121 +398,278 @@ namespace Game.Presentation.Battle
         }
 
         /// <summary>
-        /// 적 공격(T67 후속): 상대 주사위가 코어가 실제로 굴린 눈(EnemyAttackRolls, 굴린 순서)으로 굴러 멈춘 뒤
-        /// 스탠디가 앞으로 튀고, 최종 피해(EnemyDamage = 눈의 합 × 레버리지, 올림 — 코어 계산)만큼 체력이 줄어든다.
-        /// 화면은 합이나 배율을 따로 계산하지 않는다. 눈은 다음 공격까지 그대로 남는다.
-        /// 적 덱 행(turn != null, N40)은 낸 카드마다 그 카드의 눈을 상대 주사위 1~k번에 순서대로 굴리고(카드별 비행·타격 숫자 연출은 후속 단계),
-        /// 끝나면 행동 뒤 예고 줄도 새 값으로 바꾼다.
+        /// 카드 한 장의 결과 재생(T105, ART_BIBLE §6.13): 코어가 준 Evaluation.Entries를 **일어난 순서대로** 재생한다(<see cref="PlayEntries"/>).
+        /// 주사위 사용(CardDieUse)은 그 번호 주사위를 굴려(재굴림·원래 눈과 지금 눈의 차이 포함) 결과를 보이고, 사건(CardEvent)은 종류별로 보인다.
+        /// 지금 처리하는 칸은 카드의 주사위 칸 줄에서 빛나고, 재사용·중단(StoppedEarly)도 칸 줄에 표시한다.
+        /// 숫자는 전부 코어 값이고 막힌 양·안 막힌 양·방어도 전후 값은 화면이 계산하지 않는다.
         /// </summary>
-        private IEnumerator EnemyAttackSequence(IReadOnlyList<BigInteger> rolls, BigInteger damage, EnemyTurnResult turn = null)
+        private IEnumerator PlayCardEntries(BattleActionResult result, CardView played)
         {
+            var evaluation = result.Evaluation;
+            var strip = played != null ? played.DiceStrip : null;
+            var side = new ReplaySide(playerDice, healthMeter.Block, enemyInfo.Block, strip, true,
+                (stacksBefore, stacksAfter) => playerDice.ShowRerollStack(stacksAfter)); // 재굴림마다 코어가 준 남은 스택
+            yield return PlayEntries(side, evaluation.Entries, new PerkRerollQueue(result.Rerolls));
+
+            if (strip != null)
+            {
+                strip.SetActive(0);
+                if (evaluation.StoppedEarly && side.LastDieNumber > 0) strip.SinkAfter(side.LastDieNumber);
+            }
+
+            // 카드가 끝난 뒤의 방어도는 코어 값으로 한 번 더 맞춘다(중간 표시와 어긋나지 않게).
+            healthMeter.Block.Show(result.PlayerBlockAfterCard);
+            enemyInfo.Block.Show(result.EnemyBlockAfterCard);
+        }
+
+        /// <summary>
+        /// 기록 목록을 순서대로 재생한다(내 카드·적 카드 공용). 평가기는 before 단계 사건(예: 30602 방어도 차감)을 그 주사위의 사용 항목보다
+        /// **먼저** 기록한다(사용 항목은 before 효과가 끝난 뒤에 쓰이므로). 규칙 순서는 굴림 → before → 결과라서, 사건 항목을 만나면
+        /// 같은 주사위·같은 사용 순번(DieNumber·Pass)의 사용 항목이 뒤에 있는지 찾고 있으면 **그 굴림부터 먼저** 보인 뒤 사건을 재생한다.
+        /// 그 사용 항목 차례에는 굴림을 건너뛰고 눈 보정과 결과만 보인다. 값은 계산하지 않고 번호만 맞춘다
+        /// (after 단계 사건은 사용 항목 뒤에 기록되므로 뒤에서 같은 번호의 사용 항목을 못 찾고 그대로 재생된다).
+        /// </summary>
+        private IEnumerator PlayEntries(ReplaySide side, IReadOnlyList<CardRecord> entries, PerkRerollQueue perk)
+        {
+            var rolled = new HashSet<CardDieUse>();
+            for (var i = 0; i < entries.Count; i++)
+            {
+                var record = entries[i];
+                if (record is CardEvent)
+                {
+                    for (var j = i + 1; j < entries.Count; j++)
+                    {
+                        if (!(entries[j] is CardDieUse later) || later.DieNumber != record.DieNumber || later.Pass != record.Pass) continue;
+                        if (rolled.Add(later))
+                        {
+                            if (side.Strip != null) side.Strip.SetActive(later.DieNumber);
+                            yield return PlayDieRolls(side, later, perk);
+                        }
+                        break;
+                    }
+                }
+
+                side.LastDieNumber = record.DieNumber;
+                if (side.Strip != null) side.Strip.SetActive(record.DieNumber);
+                if (record is CardDieUse use) yield return PlayDieUse(side, use, perk, rolled.Contains(use));
+                else if (record is CardEvent entry) yield return PlayCardEvent(side, entry);
+            }
+        }
+
+        /// <summary>
+        /// 주사위 사용 1회의 굴림: 재사용(Pass ≥ 1)이면 칸에 「재사용」 표식과 함께 그 주사위가 한 번 더 튀고, 이어 굴림(재굴림 포함).
+        /// </summary>
+        private IEnumerator PlayDieRolls(ReplaySide side, CardDieUse use, PerkRerollQueue perk)
+        {
+            if (use.Pass > 0)
+            {
+                if (side.Strip != null) side.Strip.MarkReuse(use.DieNumber);
+                yield return side.Dice.DieAt(use.DieNumber - 1).Pulse();
+            }
+
+            yield return side.Dice.PlayUseRolls(use, perk, side.OnRerollStack, Pace);
+        }
+
+        /// <summary>
+        /// 주사위 사용 1회: 굴림(앞선 before 사건 때문에 이미 보였으면 건너뜀) → 눈 보정 → 결과.
+        /// 공 결과는 적 위에 「-안 막힌 양」(Blood)과 막힌 양이 있으면 적 방패의 「막음 n」(BoneDim), 수 결과는 내 방패 「+n」(Teal).
+        /// 적 편은 막힘이 미정(BlockKnown false)이라 공 결과를 상대 주사위 위 Blood 숫자(타격)로만 보인다.
+        /// 효과가 결과 전에 적을 쓰러뜨려 결과가 없으면(HasResult false) 굴림과 보정만 보이고 끝낸다.
+        /// </summary>
+        private IEnumerator PlayDieUse(ReplaySide side, CardDieUse use, PerkRerollQueue perk, bool alreadyRolled)
+        {
+            if (!alreadyRolled) yield return PlayDieRolls(side, use, perk);
+            yield return side.Dice.PlayUseAdjust(use);
+            if (!use.HasResult) yield break;
+
+            if (use.Kind == CardDieKind.Attack)
+                yield return ShowDamage(side, use.DieNumber, use.Amount, use.Blocked, use.Unblocked, use.OpponentBlockAfter, null);
+            else
+                yield return side.OwnBadge.Bump(use.OwnBlockAfter, BigNumberFormat.Signed(use.BlockGained), ArtPalette.Teal, Pace);
+        }
+        /// <summary>
+        /// 카드 사건 항목: 추가 피해 = Blood 「+n 추가 피해」, 추가 방어도 = Teal 「+n 추가 방어도」, 방어도 절반·차감 = 방패 숫자가 전후 값으로
+        /// 바뀌고 「-n」(BoneDim), 무작위 피해 = 숫자가 잠깐 돌다 멈춤(도는 숫자는 장식, 멈춘 값이 코어 값).
+        /// </summary>
+        private IEnumerator PlayCardEvent(ReplaySide side, CardEvent entry)
+        {
+            switch (entry.Kind)
+            {
+                case CardEventKind.ExtraDamage:
+                    yield return ShowDamage(side, entry.DieNumber, entry.Amount, entry.Blocked, entry.Unblocked, entry.OpponentBlockAfter,
+                        UiText.Format("battle.hit.extra", "+{0} 추가 피해", BigNumberFormat.ToText(entry.Amount)));
+                    break;
+                case CardEventKind.RandomDamage:
+                    yield return SpinNumber(side, entry.DieNumber);
+                    yield return ShowDamage(side, entry.DieNumber, entry.Amount, entry.Blocked, entry.Unblocked, entry.OpponentBlockAfter, null);
+                    break;
+                case CardEventKind.ExtraBlock:
+                    yield return side.OwnBadge.Bump(entry.BlockAfter,
+                        UiText.Format("battle.block.extra", "+{0} 추가 방어도", BigNumberFormat.ToText(entry.Amount)),
+                        ArtPalette.Teal, Pace);
+                    break;
+                case CardEventKind.HalveBlock:
+                case CardEventKind.SpendBlock:
+                    yield return side.OwnBadge.Bump(entry.BlockAfter, "-" + BigNumberFormat.ToText(entry.Amount),
+                        ArtPalette.BoneDim, Pace);
+                    break;
+            }
+        }
+
+        /// <summary>
+        /// 피해 한 번 표시. 플레이어 편: 적 스탠디가 맞고(안 막힌 양이 있을 때) 「-안 막힌 양」(label이 있으면 그 문구)이 뜨며,
+        /// 막힌 양이 있으면 적 방패가 새 값(opponentBlockAfter, 코어)이 되고 「막음 n」이 뜬다. 0 피해는 흐린 「0」만.
+        /// 적 편: 막힘 미정이라 상대 주사위 위에 Blood로 타격 숫자(label 또는 양)만 띄운다. 합은 결과 명판이 보인다.
+        /// </summary>
+        private IEnumerator ShowDamage(ReplaySide side, int dieNumber, BigInteger amount, BigInteger blocked,
+            BigInteger unblocked, BigInteger opponentBlockAfter, string label)
+        {
+            side.HitCount++;
+            if (!side.IsPlayer)
+            {
+                FloatingText.Spawn(this, transform, label ?? BigNumberFormat.ToText(amount), ArtPalette.Blood,
+                    HitAnchor(side, dieNumber), CameraPose.BattlePitch, 4.5f);
+                yield return Pause(0.2f);
+                yield break;
+            }
+
+            if (enemyStandee == null) yield break;
+            var anchor = HitAnchor(side, dieNumber);
+            if (amount.Sign == 0)
+            {
+                FloatingText.Spawn(this, transform, BigNumberFormat.ToText(amount), ArtPalette.BoneDim, anchor, CameraPose.BattlePitch, 4f);
+            }
+            else
+            {
+                if (unblocked.Sign > 0) StartCoroutine(enemyStandee.PlayHit());
+                if (label != null)
+                    FloatingText.Spawn(this, transform, label, ArtPalette.Blood, anchor, CameraPose.BattlePitch, 4.5f);
+                else if (unblocked.Sign > 0)
+                    FloatingText.Spawn(this, transform, "-" + BigNumberFormat.ToText(unblocked), ArtPalette.Blood, anchor, CameraPose.BattlePitch, 6f);
+            }
+
+            if (blocked.Sign > 0 && side.OpponentBadge != null)
+                yield return side.OpponentBadge.Bump(opponentBlockAfter,
+                    UiText.Format("battle.hit.blocked", "막음 {0}", BigNumberFormat.ToText(blocked)), ArtPalette.BoneDim, Pace);
+            yield return Pause(0.25f);
+        }
+
+        // 타격 숫자가 뜨는 자리: 플레이어 편은 적 스탠디 위(여러 번이면 옆으로 조금씩), 적 편은 그 상대 주사위 위.
+        private Vector3 HitAnchor(ReplaySide side, int dieNumber)
+        {
+            if (!side.IsPlayer || enemyStandee == null) return side.Dice.DieTop(dieNumber);
+            return enemyStandee.transform.position
+                   + new Vector3(-0.5f + 0.35f * (side.HitCount % 4), enemyStandee.Height * 0.6f, -0.6f);
+        }
+
+        // 무작위 피해: 숫자가 잠깐 돌다 멈춘다. 도는 숫자는 장식이고 멈춘 뒤 ShowDamage가 코어 값을 보인다.
+        private IEnumerator SpinNumber(ReplaySide side, int dieNumber)
+        {
+            var spin = PrimitiveFactory.Text(transform, "Spin", "0", 6f, ArtPalette.Blood, Vector3.zero, true);
+            spin.transform.position = HitAnchor(side, dieNumber);
+            spin.transform.rotation = Quaternion.Euler(CameraPose.BattlePitch, 0f, 0f);
+            for (var i = 0; i < 6; i++)
+            {
+                spin.text = BigNumberFormat.ToText(UnityEngine.Random.Range(0, 31));
+                yield return Pause(0.05f);
+            }
+
+            Destroy(spin.gameObject);
+        }
+
+        // 빠르게 넘기기(ART_BIBLE §6.4.2·§6.13 공용): 연출 중 스페이스를 누르고 있으면 대기·굴림 시간이 짧아진다.
+        private void UpdateFastForward()
+        {
+            var keyboard = UnityEngine.InputSystem.Keyboard.current;
+            fastForward = sequenceBusy && keyboard != null && keyboard.spaceKey.isPressed;
+        }
+
+        private float Pace => fastForward ? 0.25f : 1f;
+
+        private WaitForSecondsRealtime Pause(float seconds) => new WaitForSecondsRealtime(seconds * Pace);
+
+        /// <summary>
+        /// 적 공격(T67 후속, T105): 적 덱 행이면 적 방어도가 사라진(코어: 턴 시작 0) 뒤 카드별(Plays 순서) 기록을 재생한다 — 상대 주사위가 굴러
+        /// 타격 숫자가 뜨고 적이 방어도를 얻으면 적 방패가 선다. 공격 주사위 적은 코어가 굴린 눈(EnemyAttackRolls)으로 굴러 멈춘다.
+        /// 그 뒤 결과 명판(타격 합 → 피해, 내 방어도가 막았으면 한 줄 더), 스탠디가 앞으로 튀고, 체력이 줄어든 양(EnemyHealthLost)만큼 줄며,
+        /// 내 방어도가 막았으면 「막음 n」 뒤 방패가 사라진다(코어: 적 턴 뒤 PlayerBlock 0). 화면은 합·배율·막힌 양을 따로 계산하지 않는다.
+        /// </summary>
+        private IEnumerator EnemyAttackSequence(BattleActionResult result)
+        {
+            var battle = run.Battle;
+            var turn = result.EnemyTurn;
+            var rolls = result.EnemyAttackRolls;
             if (rolls != null && rolls.Count > 0)
             {
                 if (turn != null)
-                    yield return opponentDice.PlayEnemyCardRolls(turn.Plays.Select(play => play.Rolls).ToList());
+                {
+                    yield return enemyInfo.Block.Vanish(Pace);
+                    var side = new ReplaySide(opponentDice, enemyInfo.Block, null, null, false, null);
+                    for (var play = 0; play < turn.Plays.Count; play++)
+                    {
+                        if (play > 0) yield return Pause(0.15f);
+                        yield return PlayEntries(side, turn.Plays[play].Evaluation.Entries, null);
+                    }
+
+                    enemyInfo.Block.Show(turn.EnemyBlockAfter);
+                }
                 else
+                {
                     yield return opponentDice.PlayPlainRolls(rolls);
-                ShowAttackResult(rolls, damage, run.Battle.LeverageTenths, turn);
+                }
+
+                ShowAttackResult(result);
             }
+
             if (enemyStandee != null) yield return enemyStandee.PlayAttack();
-            FloatingText.Spawn(this, transform, "-" + BigNumberFormat.ToText(damage), ArtPalette.Blood,
-                healthMeter.FloatAnchor, CameraPose.BattlePitch);
-            healthMeter.Show(run.Battle.PlayerHealth);
-            yield return Tween.Shake(healthMeter.transform, 0.08f, 0.25f);
-            ShowEnemyCount(run.Battle.RemainingEnemyCount);
+            var healthLost = result.EnemyHealthLost;
+            if (healthLost.Sign > 0)
+                FloatingText.Spawn(this, transform, "-" + BigNumberFormat.ToText(healthLost), ArtPalette.Blood,
+                    healthMeter.FloatAnchor, CameraPose.BattlePitch);
+            healthMeter.Show(battle.PlayerHealth);
+            if (healthMeter.Block.IsShown)
+            {
+                if (result.EnemyBlockedByPlayer.Sign > 0)
+                    FloatingText.Spawn(this, transform,
+                        UiText.Format("battle.hit.blocked", "막음 {0}", BigNumberFormat.ToText(result.EnemyBlockedByPlayer)),
+                        ArtPalette.BoneDim, healthMeter.Block.FloatAnchor, CameraPose.BattlePitch, 2.8f, 0.8f);
+                yield return healthMeter.Block.Vanish(Pace);
+            }
+
+            if (healthLost.Sign > 0) yield return Tween.Shake(healthMeter.transform, 0.08f, 0.25f);
+            ShowEnemyCount(battle.RemainingEnemyCount);
             ShowEnemyForecast();
         }
 
         /// <summary>
-        /// 「타격 합 N → 피해 D」(UI_TEXT_1, T91 문안). 지금 N은 화면에 굴린 적 공격 주사위 눈을 더한 값(레버리지 적용 전, 코어 정의와 같음),
-        /// 적 덱 행(turn != null)이면 N은 코어 EnemyTurn.HitTotal 그대로(눈의 합이 아니라 타격 합).
-        /// D는 코어 최종 피해 EnemyDamage(합 × 레버리지, 올림). 레버리지가 1이 아니면 배율과 「올림」을 함께 적어
-        /// 두 숫자가 왜 다른지 보이게 한다. 배율 곱셈·올림은 화면이 하지 않는다.
+        /// 「타격 합 S → 피해 D」(UI_TEXT_1, T91 문안). S는 코어 EnemyHitTotal(레버리지 전 타격 합), D는 코어 EnemyDamage(S × 레버리지, 올림,
+        /// 내 방어도가 막기 전). 레버리지가 1이 아니면 배율과 「올림」을 함께 적는다. 내 방어도가 막았으면(EnemyBlockedByPlayer &gt; 0)
+        /// 다음 줄에 「방어도로 막음 b · 체력 −h」(코어 EnemyBlockedByPlayer·EnemyHealthLost 그대로). 곱셈·올림·뺄셈은 화면이 하지 않는다.
         /// </summary>
-        private void ShowAttackResult(IReadOnlyList<BigInteger> rolls, BigInteger damage, int leverageTenths,
-            EnemyTurnResult turn = null)
+        private void ShowAttackResult(BattleActionResult result)
         {
-            var sum = BigInteger.Zero;
-            if (turn != null) sum = turn.HitTotal;
-            else foreach (var roll in rolls) sum += roll;
+            var leverageTenths = run.Battle.LeverageTenths;
+            var sum = result.EnemyHitTotal;
+            var damage = result.EnemyDamage;
 
-            attackResultText.text = leverageTenths == 10
+            var text = leverageTenths == 10
                 ? UiText.Format("battle.enemy.attackResult", "타격 합 {0} → 피해 {1}",
                     BigNumberFormat.ToText(sum), BigNumberFormat.ToText(damage))
                 : UiText.Format("battle.enemy.attackResultLeverage", "타격 합 {0} × {1} (올림) → 피해 {2}",
                     BigNumberFormat.ToText(sum), BigNumberFormat.Factor(leverageTenths, 10), BigNumberFormat.ToText(damage));
+            var blocked = result.EnemyBlockedByPlayer.Sign > 0;
+            if (blocked)
+                text += "\n" + UiText.Format("battle.enemy.attackBlocked", "방어도로 막음 {0} · 체력 −{1}",
+                    BigNumberFormat.ToText(result.EnemyBlockedByPlayer), BigNumberFormat.ToText(result.EnemyHealthLost));
+            attackResultText.text = text;
             attackResultText.gameObject.SetActive(true);
-            // 명판 폭 = 문구 폭 + 여백, 오른쪽 끝은 고정(상대 주사위 구역을 침범하지 않음).
+            // 명판 폭 = 가장 긴 줄 폭 + 여백, 줄이 둘이면 높이도 늘린다. 오른쪽 끝은 고정(상대 주사위 구역을 침범하지 않음).
             attackResultText.ForceMeshUpdate();
             var width = Mathf.Max(2.4f, attackResultText.preferredWidth + 0.5f);
-            attackResultBoard.localScale = new Vector3(width, attackResultBoard.localScale.y, attackResultBoard.localScale.z);
+            var height = blocked ? 0.9f : 0.5f;
+            attackResultBoard.localScale = new Vector3(width, height, attackResultBoard.localScale.z);
             var position = attackResultText.transform.position;
             attackResultText.transform.position = new Vector3(attackResultRightX - width * 0.5f, position.y, position.z);
-        }
-
-        /// <summary>
-        /// 카드 타격 표시(N33): match에 맞고 아직 안 보인 타격마다 적 스탠디가 맞고 피해 숫자(코어 CardEvaluation 항목의 Amount)가 뜬다.
-        /// 0 피해는 흐린 「0」만. 여러 타격이 겹치지 않게 순서마다 조금씩 옆으로 띄운다.
-        /// </summary>
-        private IEnumerator ShowCardHits(IReadOnlyList<CardHit> hits, Func<CardHit, bool> match, HashSet<int> shown)
-        {
-            if (hits == null || enemyStandee == null) yield break;
-            for (var i = 0; i < hits.Count; i++)
-            {
-                if (shown.Contains(i) || !match(hits[i])) continue;
-                shown.Add(i);
-                var damage = hits[i].Damage;
-                var anchor = enemyStandee.transform.position
-                             + new Vector3(-0.5f + 0.35f * (shown.Count % 4), enemyStandee.Height * 0.6f, -0.6f);
-                if (damage.Sign == 0)
-                {
-                    FloatingText.Spawn(this, transform, BigNumberFormat.ToText(damage), ArtPalette.BoneDim, anchor, CameraPose.BattlePitch, 4f);
-                }
-                else
-                {
-                    StartCoroutine(enemyStandee.PlayHit());
-                    FloatingText.Spawn(this, transform, "-" + BigNumberFormat.ToText(damage), ArtPalette.Candle, anchor, CameraPose.BattlePitch, 6f);
-                }
-
-                yield return new WaitForSecondsRealtime(0.25f);
-            }
-        }
-
-        /// <summary>화면에 띄울 타격 한 번: 주사위 번호와 준 피해(0도 한 번).</summary>
-        private readonly struct CardHit
-        {
-            public int DieNumber { get; }
-            public BigInteger Damage { get; }
-
-            public CardHit(int dieNumber, BigInteger damage)
-            {
-                DieNumber = dieNumber;
-                Damage = damage;
-            }
-        }
-
-        /// <summary>
-        /// 카드 기록(Entries) 중 피해를 준 항목을 일어난 순서대로 뽑는다: 처리된 공 결과(CardDieUse Attack Amount)와
-        /// 추가 피해·무작위 피해 사건(CardEvent). 수 결과·방어도 사건은 이번 전환에서 표시하지 않는다.
-        /// </summary>
-        private static List<CardHit> CardHitsOf(CardEvaluation evaluation)
-        {
-            var hits = new List<CardHit>();
-            if (evaluation == null) return hits;
-            foreach (var record in evaluation.Entries)
-            {
-                if (record is CardDieUse use)
-                {
-                    if (use.Kind == CardDieKind.Attack && use.HasResult) hits.Add(new CardHit(use.DieNumber, use.Amount));
-                }
-                else if (record is CardEvent entry &&
-                         (entry.Kind == CardEventKind.ExtraDamage || entry.Kind == CardEventKind.RandomDamage))
-                {
-                    hits.Add(new CardHit(entry.DieNumber, entry.Amount));
-                }
-            }
-
-            return hits;
         }
 
         /// <summary>더미 목록 간판이 열려 있으면 전투 입력(카드·벨·Esc 취소)을 막는다.</summary>

@@ -17,6 +17,10 @@ namespace Game.Presentation.Battle
 
         private BigNumberText valueText;
         private TextMeshPro previewText;
+        private BlockBadgeView block;
+
+        /// <summary>내 방어도 방패(ART_BIBLE §6.13). 0이면 숨는다. 값은 코어 PlayerBlock 계열을 호출 쪽이 넘긴다.</summary>
+        public BlockBadgeView Block => block;
 
         public static HealthMeterView Create(Transform parent, ArtSlotCatalog catalog, Vector3 worldPosition, float cameraPitchDegrees)
         {
@@ -44,6 +48,8 @@ namespace Game.Presentation.Battle
             previewText = PrimitiveFactory.Text(transform, "Preview", string.Empty, 2.2f, ArtPalette.Bone,
                 new Vector3(0f, Height * 0.5f + 0.3f, -0.02f), true);
             previewText.gameObject.SetActive(false);
+            // 방어도 방패: 간판 오른쪽 위 모서리(결제 미리보기 글자 오른쪽).
+            block = BlockBadgeView.Create(transform, "PlayerBlock", new Vector3(Width * 0.5f - 0.05f, Height * 0.5f + 0.2f, -0.03f), 0.55f);
             Show(0);
         }
 

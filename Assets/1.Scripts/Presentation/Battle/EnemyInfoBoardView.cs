@@ -42,6 +42,10 @@ namespace Game.Presentation.Battle
         private TextMeshPro[] diceFacesTexts;
         private TextMeshPro nextText;
         private bool isDeckEnemy;
+        private BlockBadgeView block;
+
+        /// <summary>적 방어도 방패(ART_BIBLE §6.13): 인력 숫자 오른쪽. 0이면 숨는다. 값은 코어 EnemyBlock 계열을 호출 쪽이 넘긴다.</summary>
+        public BlockBadgeView Block => block;
         private Transform manpowerFill;
         private Vector3 manpowerFillInitialScale;
         private int shownAttackCount = -1;
@@ -82,6 +86,7 @@ namespace Game.Presentation.Battle
                 2.2f, ArtPalette.Candle, new Vector3(0.86f, Height * 0.07f, -0.02f), true);
             FitLine(overkillText, 2.2f, 1.05f);
             overkillText.gameObject.SetActive(false);
+            block = BlockBadgeView.Create(transform, "EnemyBlock", new Vector3(Width * 0.5f - 0.3f, Height * 0.07f, -0.03f), 0.55f);
 
             isDeckEnemy = enemy.Deck != null;
             countText = PrimitiveFactory.Text(transform, "Count", string.Empty, 1.7f, ArtPalette.Bone,
