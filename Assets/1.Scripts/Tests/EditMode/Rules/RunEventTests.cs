@@ -8,6 +8,7 @@ using Game.Core.Events;
 using Game.Core.Progression;
 using Game.Core.Shop;
 using NUnit.Framework;
+using static Game.Rules.Tests.TestCards;
 
 namespace Game.Project.Tests
 {
@@ -17,7 +18,7 @@ namespace Game.Project.Tests
         [TestCase(false)]
         public void WinningEventRestoresEntryHealthAndOnlyMetGoalsEarnAFreeCard(bool meetGoal)
         {
-            var reward = new CardDefinition("reward", 3);
+            var reward = Reward();
             var option = new EventOption(EventOptionKind.Battle,
                 new[] { meetGoal ? EventGoalKind.CardsLoose : EventGoalKind.CardsTight }, EventRewardKind.Card);
             var run = EnterEvent(option, reward);
@@ -67,7 +68,7 @@ namespace Game.Project.Tests
             // T83 / BOSS_EVENT_1 5-1: 일반 승리 보상은 남지 않고 진입 체력으로 복원, 목표 달성 때만 선택지 체력 보상(작은 보상 10)을 더한다.
             var option = new EventOption(EventOptionKind.Battle,
                 new[] { meetGoal ? EventGoalKind.CardsLoose : EventGoalKind.CardsTight }, EventRewardKind.HealthSmall);
-            var run = EnterEvent(option, new CardDefinition("reward", 3));
+            var run = EnterEvent(option, Reward());
             var before = run.Health;
 
             Assert.That(run.TryChooseEventOption(0), Is.True);
@@ -98,7 +99,7 @@ namespace Game.Project.Tests
             // 고정 적: 인력 3, 카운트 1, 공격 면 1. 주사위 2. 챕터 한도: 카드 빡빡 1, 피해 느슨 6.
             var option = new EventOption(EventOptionKind.Battle,
                 new[] { EventGoalKind.CardsTight, EventGoalKind.DamageLoose, EventGoalKind.Overkill }, EventRewardKind.Card);
-            var run = EnterEvent(option, new CardDefinition("reward", 3));
+            var run = EnterEvent(option, Reward());
             Assert.That(run.CurrentEventBattleGoals, Is.Null, "not in the event battle yet");
             Assert.That(run.TryChooseEventOption(0), Is.True);
 
@@ -129,7 +130,7 @@ namespace Game.Project.Tests
         public void TradeChargesOnlyTheChapterCostAndTheChosenModificationDoesNotOpenShop()
         {
             var trade = new EventOption(EventOptionKind.Trade, Array.Empty<string>(), EventRewardKind.Modification);
-            var run = EnterEvent(trade, new CardDefinition("reward", 3));
+            var run = EnterEvent(trade, Reward());
             var before = run.Health;
             var startingTotal = run.Dice[1].Total;
             var preview = run.PreviewEventPayment(0).Value;
@@ -159,7 +160,7 @@ namespace Game.Project.Tests
         public void FatalTradeChargesHealthWithoutOpeningReward(int startingHealth, int remainingHealth)
         {
             var trade = new EventOption(EventOptionKind.Trade, Array.Empty<string>(), EventRewardKind.Card);
-            var run = EnterEvent(trade, new CardDefinition("reward", 3), startingHealth);
+            var run = EnterEvent(trade, Reward(), startingHealth);
             var preview = run.PreviewEventPayment(0).Value;
             Assert.That(preview.HealthAfterPayment, Is.EqualTo(new BigInteger(remainingHealth)));
             Assert.That(preview.WouldBeFatal, Is.True);
@@ -183,7 +184,7 @@ namespace Game.Project.Tests
         public void DebugWinInAnEventBattleRestoresEntryHealthAndAddsOnlyAMetGoalReward(string goal, int healthReward)
         {
             var option = new EventOption(EventOptionKind.Battle, new[] { goal }, EventRewardKind.HealthSmall);
-            var run = EnterEvent(option, new CardDefinition("reward", 3));
+            var run = EnterEvent(option, Reward());
             var entryHealth = run.Health;
             Assert.That(run.TryChooseEventOption(0), Is.True);
             Assert.That(run.DebugWinBattle(), Is.True);
@@ -203,7 +204,7 @@ namespace Game.Project.Tests
         public void DebugWinInAnEventBattleGivesNoRewardAndRestoresTheEntryHealth()
         {
             var option = new EventOption(EventOptionKind.Battle, new[] { EventGoalKind.CardsLoose }, EventRewardKind.Card);
-            var run = EnterEvent(option, new CardDefinition("reward", 3));
+            var run = EnterEvent(option, Reward());
             var before = run.Health;
             Assert.That(run.TryChooseEventOption(0), Is.True);
             run.PlayCard(0); // 카드 값을 한 번 치러 전투 안 체력을 바꿔 둔다(복원 확인용)
@@ -228,7 +229,7 @@ namespace Game.Project.Tests
         {
             var option = new EventOption(EventOptionKind.Battle, new[] { EventGoalKind.CardsLoose }, EventRewardKind.Card);
             // 챕터(팩) 3을 처음 들어가면 진입 순서는 1 — 행은 Chapter(3)가 아니라 진입 순서(1)로 고른다(T85).
-            var run = EnterEvent(option, new CardDefinition("reward", 3), chapter: 3, beforeSelect: before =>
+            var run = EnterEvent(option, Reward(), chapter: 3, beforeSelect: before =>
             {
                 Assert.That(before.CurrentEventBalance, Is.Null, "before the event");
                 Assert.That(before.EventRewardChoiceCount, Is.EqualTo(3));
@@ -267,7 +268,7 @@ namespace Game.Project.Tests
             var combat = new CombatData(new CombatRules(30, 10, 50, 1, 5, 2),
                 new EnemyCatalog(Enum.GetValues(typeof(EnemyTier)).Cast<EnemyTier>().Select(tier => new EnemyDefinition(
                     $"enemy-{tier}", 1, tier, 3, 1, 1, new[] { 1, 1, 1, 1, 1, 1 })), new[] { EnemyTier.Easy }),
-                new CardDefinition("basic", 3, new[] { new CardStep(1, hit: CardHit.Full) }), new BattleSetup(4, 4));
+                Catalog(), new BattleSetup(new[] { "10000", "10000", "10000", "10000" }, 4));
             var shop = new ShopSettings(6, 5, 1, 3, 1, 1, new[] { new ShopProduct(52, ShopTier.Medium) },
                 new[] { 2, 4, 6, 8, 6 }, new[] { 92, 3, 5 }, new[] { new[] { 60, 30, 10 } });
             var dice = Enumerable.Repeat(new SixSidedDie(2, 2, 2, 2, 2, 2), CardEvaluator.DiceCount).ToArray();
@@ -276,13 +277,19 @@ namespace Game.Project.Tests
             Assert.That(run.EventRewardChoiceCount, Is.Zero);
         }
 
+        // 상점 등급 가격(6)과 같은 가격의 일반 카드(이벤트 보상 후보).
+        private static CardDefinition Reward() => Normal("20000", A(1), A(2));
+
+        // 시작 덱은 공격 기본 카드 4장(옛 테스트의 기본 카드 4장과 같은 조건).
+        private static CardDefinition[] Catalog() => new[] { C10000(), C10100() };
+
         // 불변식: 챕터마다 이벤트 노드 3개가 있으니 한 챕터에 뽑는 이벤트가 3개 미만이면 런을 시작할 때 데이터 오류로 막는다.
         [Test]
         public void FewerEventsPerChapterThanEventNodesIsRejectedWhenTheRunIsCreated()
         {
             var trade = new EventOption(EventOptionKind.Trade, Array.Empty<string>(), EventRewardKind.HealthSmall);
             var error = Assert.Throws<ArgumentException>(
-                () => EnterEvent(trade, new CardDefinition("reward", 3), eventsPerChapter: 2));
+                () => EnterEvent(trade, Reward(), eventsPerChapter: 2));
             Assert.That(error.Message, Does.Contain("Events per chapter"));
         }
 
@@ -291,7 +298,7 @@ namespace Game.Project.Tests
         public void EveryEventNodeOfAChapterGetsAnEventWhenThreePerChapterAreConfigured()
         {
             var trade = new EventOption(EventOptionKind.Trade, Array.Empty<string>(), EventRewardKind.HealthSmall);
-            var run = EnterEvent(trade, new CardDefinition("reward", 3), startingHealth: 1000);
+            var run = EnterEvent(trade, Reward(), startingHealth: 1000);
             int visited = 0;
             var ids = new System.Collections.Generic.HashSet<string>();
             for (int step = 0; step < 300 && visited < ChapterNodes.EventCount; step++)
@@ -340,7 +347,7 @@ namespace Game.Project.Tests
                 $"enemy-{tier}", 1, tier, 3, 1, 1, new[] { 1, 1, 1, 1, 1, 1 }));
             var combat = new CombatData(new CombatRules(startingHealth, 10, 50, 1, 5, 2),
                 new EnemyCatalog(rows, Enumerable.Repeat(EnemyTier.Easy, 5)), // 챕터의 일반 전투 5번
-                new CardDefinition("basic", 3, new[] { new CardStep(1, hit: CardHit.Full) }), new BattleSetup(4, 4));
+                Catalog(), new BattleSetup(new[] { "10000", "10000", "10000", "10000" }, 4));
             var rewardCards = new ShopCardSettings(3, 6, 10, new[] { new ShopCardProduct(reward, ShopCardTier.Normal) });
             var shop = new ShopSettings(6, 5, 1, 3, 1, 1, new[] { new ShopProduct(52, ShopTier.Medium) },
                 new[] { 2, 4, 6, 8, 6 }, new[] { 92, 3, 5 }, new[] { new[] { 60, 30, 10 } }, rewardCards);

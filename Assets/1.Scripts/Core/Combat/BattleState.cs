@@ -16,18 +16,35 @@ namespace Game.Core.Combat
         private readonly List<BattleCard> hand = new List<BattleCard>();
         private readonly List<BattleCard> discardPile = new List<BattleCard>();
         private readonly EnemyDeckState enemyDeck;
-        private EnemyTurnResult lastEnemyTurn;
 
         public EnemyDefinition Enemy { get; }
         public int LeverageTenths { get; }
         public BigInteger PlayerHealth { get; private set; }
         public BigInteger EnemyManpower { get; private set; }
+
+        /// <summary>
+        /// 플레이어 방어도(T99). 전투 시작 0, 수 결과·추가 방어도로 쌓이고, 다음 적 행동의 피해(ceil(타격 합 × L))를 먼저 막는다.
+        /// 그 적 행동이 끝나면 0이 된다. 화면 숫자는 이 값 그대로다.
+        /// </summary>
+        public BigInteger PlayerBlock { get; private set; }
+
+        /// <summary>
+        /// 적 방어도(T99). 전투 시작 0, 적 행동 시작 때 0이 된 뒤 그 행동의 수 결과·추가 방어도로 쌓이며,
+        /// 다음 적 행동 시작까지 플레이어의 피해를 인력보다 먼저 막는다. 공격 주사위 적은 늘 0이다.
+        /// </summary>
+        public BigInteger EnemyBlock { get; private set; }
+
         public int RemainingEnemyCount { get; private set; }
         public int CurrentCardsPerAction => IsBossPhaseActive ? Enemy.BossPhase.CardsPerAction : Enemy.CardsPerAction;
         public int CurrentAttackDiceCount => IsBossPhaseActive ? Enemy.BossPhase.AttackDiceCount : Enemy.AttackDiceCount;
         public int RemainingRerollStacks { get; private set; }
         public int CardsSubmitted { get; private set; }
+
+        /// <summary>
+        /// 이 전투에서 받은 피해의 합 = 적 턴으로 실제로 줄어든 체력(PlayerBlock이 막은 양은 뺀다). 이벤트 피해 목표·벤치마크가 읽는다.
+        /// </summary>
         public BigInteger IncomingDamage { get; private set; }
+
         public BigInteger VictoryReward { get; private set; }
 
         /// <summary>
@@ -35,7 +52,10 @@ namespace Game.Core.Combat
         /// VictoryReward가 0이고 전투 안 체력에도 더하지 않는다(끝나면 진입 체력으로 복원).
         /// </summary>
         public bool GrantsVictoryReward { get; }
+
+        /// <summary>마지막으로 이긴 카드가 오버킬(막히지 않은 피해 합 &gt; 카드 시작 때 인력)이었는가.</summary>
         public bool DidOverkill { get; private set; }
+
         public bool IsBossPhaseActive { get; private set; }
         public BattleStatus Status { get; private set; }
         public IReadOnlyList<BattleCard> Hand { get; }
@@ -103,8 +123,7 @@ namespace Game.Core.Combat
             {
                 if (definition == null)
                     throw new ArgumentException("The deck contains an undefined card.", nameof(deck));
-                var card = definition.Id == balance.BaseCard.Id ? balance.BaseCard : definition;
-                drawPile.Enqueue(new BattleCard(drawPile.Count, card));
+                drawPile.Enqueue(new BattleCard(drawPile.Count, definition));
             }
             if (drawPile.Count < setup.OpeningHandCount)
                 throw new ArgumentException("The deck does not contain enough cards for the opening hand.", nameof(deck));
@@ -115,7 +134,7 @@ namespace Game.Core.Combat
             // N40 적 덱: 플레이어 덱을 다 차린 뒤에 만든다(공격 주사위 적의 난수 흐름은 그대로).
             if (Enemy.Deck != null)
             {
-                Func<string, CardDefinition> lookup = id => id == balance.BaseCard.Id ? balance.BaseCard : enemyCards?.Invoke(id);
+                Func<string, CardDefinition> lookup = id => balance.FindCard(id) ?? enemyCards?.Invoke(id);
                 enemyDeck = new EnemyDeckState(Enemy.Deck.Build(lookup), this.random);
                 RemainingEnemyCount = enemyDeck.RemainingCount;
             }
@@ -127,39 +146,29 @@ namespace Game.Core.Combat
             if (handIndex < 0 || handIndex >= hand.Count)
                 throw new ArgumentOutOfRangeException(nameof(handIndex));
 
-            var card = hand[handIndex];
-            return new CardPlayPreview(card, PlayerHealth, card.Definition.HasEffect);
+            return new CardPlayPreview(hand[handIndex], PlayerHealth);
         }
 
         public BattleActionResult PlayCard(int handIndex)
         {
             var preview = PreviewCard(handIndex);
-            if (!preview.HasSupportedEffect)
-                throw new NotSupportedException($"Card '{preview.Card.Definition.Id}' has no implemented effect.");
 
             CardsSubmitted++;
             PlayerHealth = preview.HealthAfterPayment;
             if (PlayerHealth <= 0)
             {
                 Status = BattleStatus.Dead;
-                return new BattleActionResult(preview.Card, Array.Empty<BigInteger>(), 0, Array.Empty<BigInteger>(), 0, 0, Status);
+                var dead = NewResult(preview.Card, EmptyEvaluation(preview.Card.Definition));
+                Finish(dead);
+                return dead;
             }
 
-            // N33 누적 방식: 1~k번 주사위를 하나씩 굴려 타격마다 바로 적용하고, 적이 죽으면 남은 주사위는 굴리지 않는다.
-            // 보스 단계 전환은 타격마다 확인하고(T71), 적 카운트는 카드가 끝날 때 한 번 줄인다.
-            bool isBaseCard = ReferenceEquals(preview.Card.Definition, balance.BaseCard);
-            var rerolls = RemainingRerollStacks > 0 ? new List<DieReroll>() : null;
+            // 카드 평가(CARD_SET_1 6-1)는 CardEvaluator가 하고, 플레이어 편(PlayerSide)이 굴림·방어도·피해를 대 준다.
+            // 피해는 즉시 EnemyBlock → 인력으로 들어가고 보스 단계 전환은 인력이 줄 때마다 확인한다(T71).
+            // 적 카운트는 카드가 끝날 때 한 번 줄인다.
+            var side = new PlayerSide(this, RemainingRerollStacks > 0 ? new List<DieReroll>() : null);
             BigInteger previousManpower = EnemyManpower;
-            BossPhaseTransition phaseTransition = null;
-            var evaluation = CardEvaluator.Resolve(preview.Card.Definition, index => RollPlayerDie(index, rerolls),
-                isBaseCard ? baseCardFaceBonus : BigInteger.Zero,
-                hitDamage =>
-                {
-                    EnemyManpower -= hitDamage;
-                    phaseTransition ??= CheckBossPhase();
-                    return EnemyManpower > 0;
-                });
-            BigInteger damage = evaluation.Damage;
+            var evaluation = CardEvaluator.Resolve(preview.Card.Definition, side);
             hand.RemoveAt(handIndex);
             discardPile.Add(preview.Card);
             DrawOne();
@@ -173,33 +182,43 @@ namespace Game.Core.Combat
                 RemainingEnemyCount--;
             }
 
-            IReadOnlyList<BigInteger> enemyRolls = Array.Empty<BigInteger>();
-            BigInteger enemyDamage = BigInteger.Zero;
-            lastEnemyTurn = null;
+            var result = NewResult(preview.Card, evaluation);
+            result.Rerolls = side.Rerolls?.AsReadOnly() ?? (IReadOnlyList<DieReroll>)Array.Empty<DieReroll>();
+            result.PhaseTransition = side.PhaseTransition;
             if (EnemyManpower <= 0)
             {
-                DidOverkill = damage > previousManpower;
+                // 오버킬 = 카드의 막히지 않은 피해 합 > 카드 시작 때 인력(막힌 피해는 세지 않는다). 승리 보상식은 그대로다.
+                DidOverkill = evaluation.Unblocked > previousManpower;
                 VictoryReward = GrantsVictoryReward
-                    ? balance.Rules.VictoryReward(Enemy.Manpower, previousManpower, damage, LeverageTenths)
+                    ? balance.Rules.VictoryReward(Enemy.Manpower, previousManpower, evaluation.Unblocked, LeverageTenths)
                     : BigInteger.Zero;
                 PlayerHealth += VictoryReward;
                 Status = BattleStatus.Won;
             }
             else if (RemainingEnemyCount == 0)
             {
-                enemyDamage = DoEnemyAttack(out enemyRolls);
+                DoEnemyAttack(result);
             }
 
-            return new BattleActionResult(preview.Card, evaluation.RawRolls, damage, enemyRolls,
-                enemyDamage, VictoryReward, Status, evaluation.AdjustedRolls, rerolls?.AsReadOnly(), phaseTransition, DidOverkill,
-                evaluation.Hits, evaluation.StoppedEarly, lastEnemyTurn);
+            Finish(result);
+            return result;
+        }
+
+        public BattleActionResult Pass()
+        {
+            EnsureOngoing();
+            enemyDeck?.Pass();
+            var result = NewResult(null, EmptyEvaluation(null));
+            DoEnemyAttack(result);
+            Finish(result);
+            return result;
         }
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         /// <summary>
         /// DEBUG(임시, 사용자 지시 2026-12-16): 지금 전투를 즉시 승리로 끝낸다. 진행 중일 때만, 남은 인력만큼 한 번 맞은 것처럼
-        /// 정상 승리 계산을 그대로 탄다(오버킬 없음, 승리 보상은 GrantsVictoryReward·레버리지 규칙 그대로, 보상을 체력에 더함).
-        /// 카드 제출 수·받은 피해는 바뀌지 않는다. 승리했으면 true.
+        /// 정상 승리 계산을 그대로 탄다(오버킬 없음, EnemyBlock은 무시하고 인력을 0으로, 승리 보상은 GrantsVictoryReward·레버리지 규칙 그대로,
+        /// 보상을 체력에 더함). 카드 제출 수·받은 피해는 바뀌지 않는다. 승리했으면 true.
         /// </summary>
         public bool DebugWin()
         {
@@ -227,39 +246,66 @@ namespace Game.Core.Combat
         }
 #endif
 
-        public BattleActionResult Pass()
+        private BattleActionResult NewResult(BattleCard card, CardEvaluation evaluation) =>
+            new BattleActionResult { Card = card, Evaluation = evaluation };
+
+        private void Finish(BattleActionResult result)
         {
-            EnsureOngoing();
-            enemyDeck?.Pass();
-            BigInteger enemyDamage = DoEnemyAttack(out var enemyRolls);
-            return new BattleActionResult(null, Array.Empty<BigInteger>(), 0, enemyRolls, enemyDamage, 0, Status,
-                enemyTurn: lastEnemyTurn);
+            result.VictoryReward = VictoryReward;
+            result.DidOverkill = DidOverkill;
+            result.Status = Status;
+            result.PlayerBlockAfter = PlayerBlock;
+            result.EnemyBlockAfter = EnemyBlock;
         }
 
-        private BigInteger DoEnemyAttack(out IReadOnlyList<BigInteger> rolls)
+        private CardEvaluation EmptyEvaluation(CardDefinition card) =>
+            new CardEvaluation(card, new List<CardRecord>(), BigInteger.Zero, BigInteger.Zero, BigInteger.Zero, true,
+                BigInteger.Zero, BigInteger.Zero, PlayerBlock, EnemyBlock, false);
+
+        /// <summary>
+        /// 적 행동(T91·T99, 6-2): 적 방어도를 0으로 둔 뒤 타격 합 S를 정하고, 피해 = ceil(S × L)을 PlayerBlock이 먼저 막고
+        /// 나머지가 체력을 깎는다. 그 뒤 PlayerBlock = 0. 적 덱이면 적 카드들이 S와 적 방어도를 만들고, 공격 주사위 적은 S만 만든다.
+        /// </summary>
+        private void DoEnemyAttack(BattleActionResult result)
         {
-            BigInteger total;
+            EnemyBlock = BigInteger.Zero;
+            BigInteger playerBlock = PlayerBlock;
+            BigInteger hitTotal;
+            BigInteger damage;
+            BigInteger blocked;
             if (enemyDeck != null)
             {
                 // N40·T91: 예고된 카드를 차례로 내고, 턴 타격 합 S에 레버리지를 한 번 곱해 올림한다(카드마다 올림하지 않음).
-                lastEnemyTurn = enemyDeck.TakeTurn();
-                rolls = Array.AsReadOnly(lastEnemyTurn.Plays.SelectMany(play => play.Rolls).ToArray());
-                total = lastEnemyTurn.HitTotal;
+                var turn = enemyDeck.TakeTurn(playerBlock, hits => balance.Rules.ScaleEnemyAttack(hits, LeverageTenths));
+                EnemyBlock = turn.EnemyBlockAfter;
+                result.EnemyTurn = turn;
+                result.EnemyAttackRolls = Array.AsReadOnly(turn.Plays.SelectMany(play => play.Rolls).ToArray());
+                result.EnemyBlockGained = turn.BlockGained;
+                hitTotal = turn.HitTotal;
+                damage = turn.Damage;
+                blocked = turn.BlockedByPlayer;
             }
             else
             {
-                lastEnemyTurn = null;
-                total = Enemy.RollAttack(random, CurrentAttackDiceCount, out rolls);
+                hitTotal = Enemy.RollAttack(random, CurrentAttackDiceCount, out var rolls);
+                result.EnemyAttackRolls = rolls;
+                damage = balance.Rules.ScaleEnemyAttack(hitTotal, LeverageTenths);
+                blocked = BigInteger.Min(playerBlock, damage);
             }
 
-            BigInteger damage = balance.Rules.ScaleEnemyAttack(total, LeverageTenths);
-            PlayerHealth -= damage;
-            IncomingDamage += damage;
+            BigInteger healthLost = damage - blocked;
+            PlayerHealth -= healthLost;
+            IncomingDamage += healthLost;
+            PlayerBlock = BigInteger.Zero;
             RemainingEnemyCount = enemyDeck?.RemainingCount ?? CurrentCardsPerAction;
             if (PlayerHealth <= 0)
                 Status = BattleStatus.Dead;
 
-            return damage;
+            result.EnemyAttacked = true;
+            result.EnemyHitTotal = hitTotal;
+            result.EnemyDamage = damage;
+            result.EnemyBlockedByPlayer = blocked;
+            result.EnemyHealthLost = healthLost;
         }
 
         private BigInteger RollPlayerDie(int zeroBasedIndex, List<DieReroll> rerolls)
@@ -321,6 +367,58 @@ namespace Game.Core.Combat
         {
             if (Status != BattleStatus.Ongoing)
                 throw new InvalidOperationException("The battle has already ended.");
+        }
+
+        /// <summary>
+        /// 플레이어 편(<see cref="ICardSide"/>, t105-boundary 1절). 굴림은 플레이어 주사위 + 전투 난수(재굴림 스택 보상 포함, 평가기와 무관),
+        /// 면은 그 주사위의 현재 6면, 자기 방어도는 PlayerBlock, 상대 방어도는 EnemyBlock. 피해는 EnemyBlock → 인력 순으로 즉시 들어가고
+        /// 인력이 줄 때마다 보스 전환을 확인하며, 인력이 0 이하면 카드는 계속하지 않는다. 보스 강화(T7)는 기본 카드의 공·수 결과에 같은 값을 더한다.
+        /// </summary>
+        private sealed class PlayerSide : ICardSide
+        {
+            private readonly BattleState battle;
+
+            public List<DieReroll> Rerolls { get; }
+            public BossPhaseTransition PhaseTransition { get; private set; }
+
+            public PlayerSide(BattleState battle, List<DieReroll> rerolls)
+            {
+                this.battle = battle;
+                Rerolls = rerolls;
+            }
+
+            public BigInteger OwnBlock
+            {
+                get => battle.PlayerBlock;
+                set => battle.PlayerBlock = value;
+            }
+
+            public BigInteger OpponentBlock => battle.EnemyBlock;
+
+            public BigInteger Roll(int die) => battle.RollPlayerDie(die - 1, Rerolls);
+
+            public IReadOnlyList<BigInteger> Faces(int die) => battle.dice[die - 1].Faces;
+
+            public int RandomInclusive(int min, int max) => min + battle.random.Next(max - min + 1);
+
+            public CardDamageOutcome Damage(BigInteger amount)
+            {
+                if (battle.EnemyManpower <= 0)
+                    return new CardDamageOutcome(BigInteger.Zero, BigInteger.Zero, false);
+
+                BigInteger blocked = BigInteger.Min(battle.EnemyBlock, amount);
+                battle.EnemyBlock -= blocked;
+                BigInteger unblocked = amount - blocked;
+                if (unblocked.Sign > 0)
+                {
+                    battle.EnemyManpower -= unblocked;
+                    PhaseTransition ??= battle.CheckBossPhase();
+                }
+
+                return new CardDamageOutcome(blocked, unblocked, battle.EnemyManpower > 0);
+            }
+
+            public BigInteger BasicBonus(CardDieKind kind) => battle.baseCardFaceBonus;
         }
     }
 }

@@ -3,6 +3,7 @@ using System.Linq;
 using System.Numerics;
 using Game.App.Runs;
 using Game.Core.Combat;
+using Game.Rules.Tests;
 using Game.Core.Dice;
 using Game.Core.Progression;
 using Game.Core.Shop;
@@ -84,7 +85,8 @@ namespace Game.Project.Tests
                 $"enemy-{tier}", 1, tier, manpower, 1, 1, new[] { 1, 1, 1, 1, 1, 1 }));
             var combat = new CombatData(CombatRulesOf(),
                 new EnemyCatalog(rows, Enumerable.Repeat(EnemyTier.Easy, 5)),
-                new CardDefinition("basic", 3, new[] { new CardStep(1, hit: CardHit.Full) }), new BattleSetup(4, 4));
+                new[] { TestCards.C10000(), TestCards.C10100() },
+                new BattleSetup(new[] { "10000", "10000", "10000", "10100" }, 4));
             var shop = new ShopSettings(6, 5, 1, 3, 1, 1, new[] { new ShopProduct(52, ShopTier.Medium) },
                 new[] { 2, 4, 6, 8, 6 }, new[] { 92, 3, 5 }, new[] { new[] { 60, 30, 10 } });
             var dice = Enumerable.Repeat(new SixSidedDie(2, 2, 2, 2, 2, 2), CardEvaluator.DiceCount).ToArray();

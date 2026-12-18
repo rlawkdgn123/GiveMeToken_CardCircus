@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
-using Game.App.Simulation;
 using Game.Core.Combat;
 using NUnit.Framework;
 
@@ -101,7 +100,11 @@ namespace Game.Rules.Tests
             Assert.That(result.Plays[0].HitTotal, Is.EqualTo(new BigInteger(5)));
             Assert.That(result.Plays[1].HitTotal, Is.EqualTo(new BigInteger(10)));
             Assert.That(result.HitTotal, Is.EqualTo(new BigInteger(15)), "S is summed once per turn (damage = ceil(S x L) by the caller)");
-            Assert.That(result.Plays[1].Hits.Select(hit => hit.DieNumber), Is.EqualTo(new[] { 1, 2, 3 }));
+            Assert.That(result.Plays[1].Evaluation.Uses.Select(use => use.DieNumber), Is.EqualTo(new[] { 1, 2, 3 }));
+            Assert.That(result.Plays[1].Evaluation.BlockKnown, Is.False, "the enemy's block is not known until the turn ends");
+            Assert.That(result.Damage, Is.EqualTo(new BigInteger(15)), "no scaling function = S itself");
+            Assert.That(result.BlockedByPlayer, Is.EqualTo(BigInteger.Zero));
+            Assert.That(result.HealthLost, Is.EqualTo(new BigInteger(15)));
         }
 
         [Test]
@@ -211,8 +214,53 @@ namespace Game.Rules.Tests
                 EnemyRefillPattern.Fixed(2), new EnemyPlayPattern(1), faces, new[] { new EnemyChain("hit-1", "missing") }));
             Assert.Throws<ArgumentException>(() => new EnemyDeckDefinition(new[] { HitOne, HitTwo }, EnemyCardOrder.Shuffle,
                 EnemyRefillPattern.Fixed(2), new EnemyPlayPattern(1), faces.Take(3)));
-            Assert.Throws<ArgumentException>(() => new EnemyDeckDefinition(new[] { new CardDefinition("empty", 1) },
+        }
+
+        // 6-2: 막힌·막히지 않은 피해를 읽는 카드(30005·30105)는 적 행동에서 피해가 나중에 정해지므로 적 덱에 넣을 수 없다(빌드 때 예외).
+        // 30602·10006은 평가기가 지원하므로 적 덱에 들어갈 수 있다.
+        [Test]
+        public void CardsThatReadTheDamageOutcomeCannotBeBuiltIntoAnEnemyDeck()
+        {
+            var faces = Flat(1);
+            foreach (var forbidden in new[] { TestCards.C30005(), TestCards.C30105() })
+            {
+                Assert.That(forbidden.ReadsDamageOutcome, Is.True);
+                var direct = Assert.Throws<ArgumentException>(() => new EnemyDeckDefinition(new[] { HitOne, forbidden },
+                    EnemyCardOrder.Shuffle, EnemyRefillPattern.Fixed(2), new EnemyPlayPattern(1), faces));
+                Assert.That(direct.Message, Does.Contain(forbidden.Id));
+
+                var spec = new EnemyDeckSpec(faces, new[] { "hit-1", forbidden.Id }, EnemyCardOrder.Shuffle,
+                    EnemyRefillShape.Fixed, new[] { 2 }, new[] { 1 });
+                var catalog = new[] { HitOne, forbidden }.ToDictionary(card => card.Id);
+                Assert.Throws<ArgumentException>(() => spec.Build(id => catalog[id]), "the build step checks the cards");
+            }
+
+            Assert.DoesNotThrow(() => new EnemyDeckDefinition(new[] { HitOne, TestCards.C30602(), TestCards.C10009() },
                 EnemyCardOrder.Shuffle, EnemyRefillPattern.Fixed(2), new EnemyPlayPattern(1), faces));
+        }
+
+        [Test]
+        public void EnemyCardsGainBlockFromZeroEachTurnAndSeeThePlayerBlockAsTheOpponent()
+        {
+            var guard = TestCards.Normal("guard", TestCards.G(1));
+            var peek = TestCards.Normal("peek", TestCards.A(1, CardEffect.After(null, CardOp.ExtraDamage(CardValue.Block(CardBlockSide.Opponent)))));
+            var deck = Deck(new[] { guard, peek }, EnemyCardOrder.DeckOrder, EnemyRefillPattern.Fixed(1), new EnemyPlayPattern(2));
+            var state = new EnemyDeckState(deck, new Random(1));
+
+            var turn = state.TakeTurn(playerBlock: 7, damageFromHits: hits => hits * 2);
+
+            Assert.That(turn.Plays[0].BlockGained, Is.EqualTo(BigInteger.One), "the die face 1 becomes enemy block");
+            Assert.That(turn.Plays[0].HitTotal, Is.EqualTo(BigInteger.Zero));
+            Assert.That(turn.Plays[1].HitTotal, Is.EqualTo(new BigInteger(8)), "1 + the player block 7, unreduced");
+            Assert.That(turn.BlockGained, Is.EqualTo(BigInteger.One));
+            Assert.That(turn.EnemyBlockAfter, Is.EqualTo(BigInteger.One));
+            Assert.That(turn.HitTotal, Is.EqualTo(new BigInteger(8)));
+            Assert.That(turn.Damage, Is.EqualTo(new BigInteger(16)), "scaled once by the caller");
+            Assert.That(turn.BlockedByPlayer, Is.EqualTo(new BigInteger(7)));
+            Assert.That(turn.HealthLost, Is.EqualTo(new BigInteger(9)));
+
+            var again = state.TakeTurn();
+            Assert.That(again.EnemyBlockAfter, Is.EqualTo(BigInteger.One), "the block starts from 0 again, it is not carried");
         }
 
         [Test]
@@ -241,30 +289,6 @@ namespace Game.Rules.Tests
                 EnemyRefillShape.Decrease, new[] { 1, 3 }, new[] { 1 }), "decrease needs minimum <= start");
         }
 
-        [Test]
-        public void AxisSummaryWritesEachAxisForDeckRowsAndLegacyDiceRows()
-        {
-            var faces = new[] { new[] { 1, 1, 1, 2, 2, 2 }, new[] { 0, 2, 4, 4, 4, 4 }, new[] { 1, 1, 1, 2, 2, 2 }, new[] { 0, 2, 4, 4, 4, 4 } };
-            var spec = new EnemyDeckSpec(faces, new[] { "hit-1", "hit-2", "hit-4" }, EnemyCardOrder.Shuffle,
-                EnemyRefillShape.Decrease, new[] { 3, 1 }, new[] { 2 }, new[] { new EnemyChain("hit-1", "hit-4") },
-                phaseRefill: EnemyRefillPattern.Fixed(1));
-            var deckEnemy = new EnemyDefinition("deck-row", 2, EnemyTier.Boss, 60, 2, 2, new[] { 1, 1, 1, 1, 1, 1 },
-                bossOf: 3, deck: spec);
-            var deckAxes = EnemyAxisSummary.Describe(deckEnemy);
-            Assert.That(deckAxes.Dice, Is.EqualTo("1·3번 [1,1,1,2,2,2] · 2·4번 [0,2,4,4,4,4]"));
-            Assert.That(deckAxes.Cards, Is.EqualTo("hit-1 hit-2 hit-4"));
-            Assert.That(deckAxes.Pattern, Is.EqualTo("리필 감소 · 섞음 · 연쇄 hit-1 → hit-4 · 장수 고정"));
-            Assert.That(deckAxes.Count, Is.EqualTo("감소 3 → 1 (전환 뒤 고정 1)"));
-            Assert.That(deckAxes.Plays, Is.EqualTo("2"));
-
-            var legacy = new EnemyDefinition("dice-row", 2, EnemyTier.Boss, 72, 2, 2, new[] { 3, 4, 5, 5, 6, 6 },
-                bossPhase: new BossPhase(50, 2, 3));
-            var legacyAxes = EnemyAxisSummary.Describe(legacy);
-            Assert.That(legacyAxes.Dice, Is.EqualTo("공격 2개 [3,4,5,5,6,6] (전환 뒤 3개)"));
-            Assert.That(legacyAxes.Cards, Is.EqualTo("— (공격 주사위)"));
-            Assert.That(legacyAxes.Count, Is.EqualTo("고정 2"));
-            Assert.That(legacyAxes.Plays, Is.EqualTo("—"));
-        }
 
         // N40 전투 연결: 덱 행 적은 예고된 카드로 행동하고, 받는 피해 = ceil(턴 타격 합 S × L)(카드마다 올림 없음).
         [TestCase(10)]
@@ -328,7 +352,8 @@ namespace Game.Rules.Tests
                 $"enemy-{tier}", 1, tier, 1000, 3, 1, new[] { 1, 1, 1, 1, 1, 1 },
                 deck: tier == EnemyTier.Easy ? easyDeck : null));
             return new CombatData(new CombatRules(30, 10, 50, 1, 5, 2), new EnemyCatalog(rows, new[] { EnemyTier.Easy }),
-                new CardDefinition("basic", 3, new[] { new CardStep(1, hit: CardHit.Full) }), new BattleSetup(4, 4));
+                new[] { TestCards.C10000(), TestCards.C10100() },
+                new BattleSetup(new[] { "10000", "10000", "10000", "10100" }, 4));
         }
 
         private static Game.Core.Dice.SixSidedDie[] PlayerDice() =>
@@ -340,9 +365,9 @@ namespace Game.Rules.Tests
 
         private static int[][] Flat(int face) => Enumerable.Range(0, 4).Select(_ => Enumerable.Repeat(face, 6).ToArray()).ToArray();
 
-        // 주사위 1~dice번을 차례로 그대로 치는 카드(조건 없음).
+        // 주사위 1~dice번이 모두 공인 카드(효과 없음): 눈만큼 피해.
         private static CardDefinition Card(string id, int dice) =>
-            new CardDefinition(id, 3, Enumerable.Range(1, dice).Select(die => new CardStep(die, hit: CardHit.Full)));
+            TestCards.Normal(id, Enumerable.Range(1, dice).Select(die => TestCards.A(die)).ToArray());
 
         private static string[] Ids(System.Collections.Generic.IEnumerable<CardDefinition> cards) => cards.Select(card => card.Id).ToArray();
     }

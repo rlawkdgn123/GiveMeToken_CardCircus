@@ -4,6 +4,7 @@ using System.Linq;
 using System.Numerics;
 using Game.App.Runs;
 using Game.Core.Combat;
+using Game.Rules.Tests;
 using Game.Core.Dice;
 using Game.Core.Events;
 using Game.Core.Progression;
@@ -165,7 +166,8 @@ namespace Game.Project.Tests
                 $"enemy-{tier}", 1, tier, 3, 1, 1, new[] { 1, 1, 1, 1, 1, 1 }));
             return new CombatData(new CombatRules((int)FixtureHealth, 10, 50, 1, 5, 2),
                 new EnemyCatalog(rows, Enumerable.Repeat(EnemyTier.Easy, 5)), // 챕터의 일반 전투 5번
-                new CardDefinition("basic", 3, new[] { new CardStep(1, hit: CardHit.Full) }), new BattleSetup(4, 4));
+                new[] { TestCards.C10000(), TestCards.C10100() },
+                new BattleSetup(new[] { "10000", "10000", "10000", "10100" }, 4));
         }
 
         // eventOption을 주면 모든 이벤트가 그 선택지 하나인 이벤트 데이터를 단다(챕터 행 1~3 같은 값, 작은 체력 보상 10).

@@ -16,7 +16,7 @@
     ]
   },
   "battleSetup": {
-    "startingDeckCount": 4,
+    "startingDeck": ["10000", "10000", "10000", "10100"],
     "openingHandCount": 4
   },
   "bossRewards": {

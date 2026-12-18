@@ -10,6 +10,7 @@ using Game.Core.Shop;
 using Game.Data.Combat;
 using Game.Data.Simulation;
 using NUnit.Framework;
+using static Game.Rules.Tests.TestCards;
 
 namespace Game.Rules.Tests
 {
@@ -26,12 +27,12 @@ namespace Game.Rules.Tests
             var normal = shop.Cards.Products.First(p => p.Tier == ShopCardTier.Normal).Card;
             Assert.That(run.GetCardGrade(strong.Id), Is.EqualTo(CardGrade.Strong));
             Assert.That(run.GetCardGrade(normal.Id), Is.EqualTo(CardGrade.Normal));
-            Assert.That(run.GetCardGrade(combat.BaseCard.Id), Is.EqualTo(CardGrade.Basic));
+            Assert.That(run.GetCardGrade("10000"), Is.EqualTo(CardGrade.Basic));
             Assert.That(run.GetCardGrade("unlisted"), Is.EqualTo(CardGrade.Basic));
-            Assert.That(run.CardGradeRank(new CardDefinition(strong.Id, strong.Cost)), Is.Zero);
+            Assert.That(run.CardGradeRank(Normal(strong.Id, A(1))), Is.Zero);
             Assert.That(run.CardGradeRank(normal), Is.EqualTo(1));
-            Assert.That(run.CardGradeRank(combat.BaseCard), Is.EqualTo(2));
-            Assert.That(run.CardGradeRank(new CardDefinition("unlisted", 1)), Is.EqualTo(2));
+            Assert.That(run.CardGradeRank(combat.GetCard("10000")), Is.EqualTo(2));
+            Assert.That(run.CardGradeRank(Normal("unlisted", A(1))), Is.EqualTo(2));
             Assert.That(run.MinimumDeckSize, Is.EqualTo(shop.CardRemoval.MinimumDeckSize));
         }
 
@@ -104,7 +105,7 @@ namespace Game.Rules.Tests
                         : combat.Enemies.GetForGeneralBattle(order, completedGenerals)), "entry-order row (T85)");
                     Assert.That(run.IsBossNext, Is.False);
                     Assert.That(run.IsElitePreviewPending, Is.False);
-                    WinBattle(run, combat.BaseCard.Id);
+                    WinBattle(run, "10000");
                     BigInteger victoryHealth = run.Health;
                     run.CompleteBattle();
 
@@ -143,7 +144,7 @@ namespace Game.Rules.Tests
                 Assert.That(run.PendingEnemy, Is.SameAs(combat.Enemies.GetBoss(chapter, order)), "boss row by entry order (T86)");
                 Assert.That(run.IsBossNext, Is.True);
                 Assert.That(run.IsElitePreviewPending, Is.False);
-                var winningHit = WinBattle(run, combat.BaseCard.Id);
+                var winningHit = WinBattle(run, "10000");
                 Assert.That(run.IsBossNext, Is.False, "the boss battle has started");
                 BigInteger bossEndHealth = run.Health;
                 int bossEndStacks = run.RerollStacks;
@@ -191,7 +192,7 @@ namespace Game.Rules.Tests
                 run.SelectNode(run.AvailableNodes.First(node => node.IsFaceUp).Id);
                 run.CompleteUnconfiguredEvent();
             }
-            WinBattle(run, combat.BaseCard.Id);
+            WinBattle(run, "10000");
             run.CompleteBattle();
 
             var health = run.Health;
@@ -229,7 +230,7 @@ namespace Game.Rules.Tests
                 if (run.SelectNode(card.Id) == NodeKind.Event)
                     break;
 
-                WinBattle(run, combat.BaseCard.Id);
+                WinBattle(run, "10000");
                 run.CompleteBattle();
                 if (run.Phase == RunPhase.ElitePreview)
                     run.ConfirmNodePreview();

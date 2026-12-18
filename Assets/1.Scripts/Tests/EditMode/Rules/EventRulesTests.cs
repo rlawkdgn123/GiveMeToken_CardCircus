@@ -5,6 +5,7 @@ using Game.Core.Combat;
 using Game.Core.Dice;
 using Game.Core.Events;
 using Game.Core.Shop;
+using Game.Rules.Tests;
 using Game.Data.Events;
 using NUnit.Framework;
 
@@ -70,50 +71,6 @@ namespace Game.Project.Tests
             var chapterThree = catalog.GetChapter(3);
             Assert.That(EventRules.MeetsGoals(looseDamage, chapterThree, 4, 9, false), Is.True);
             Assert.That(EventRules.MeetsGoals(looseDamage, chapterThree, 4, 10, false), Is.False);
-        }
-
-        [Test]
-        public void CardRewardUsesShopWeightsAndStrongRewardReplacesOneChoiceIfNeeded()
-        {
-            var normal = new ShopCardProduct(new CardDefinition("normal", 3), ShopCardTier.Normal);
-            var strong = new ShopCardProduct(new CardDefinition("strong", 4), ShopCardTier.Strong);
-            var basic = new ShopCardProduct(new CardDefinition("basic", 3), ShopCardTier.Normal, isBasic: true);
-            var cards = new ShopCardSettings(3, 6, 10, new[] { normal, strong, basic }, 80, 20);
-            var standardDraws = new ScriptedRandom((100, 79), (1, 0), (100, 80), (1, 0), (100, 99), (1, 0));
-            var guaranteedDraws = new ScriptedRandom((100, 0), (1, 0), (100, 0), (1, 0), (100, 0), (1, 0),
-                (1, 0), (3, 1));
-
-            Assert.That(EventRewards.DrawCards(cards, 3, false, standardDraws).Select(card => card.Id),
-                Is.EqualTo(new[] { "normal", "strong", "strong" }));
-            Assert.That(EventRewards.DrawCards(cards, 3, true, guaranteedDraws).Select(card => card.Id),
-                Is.EqualTo(new[] { "normal", "strong", "normal" }));
-            Assert.That(standardDraws.Remaining + guaranteedDraws.Remaining, Is.Zero);
-            Assert.That(EventRewards.DrawCards(null, 3, true, new ScriptedRandom()), Is.Empty);
-        }
-
-        [Test]
-        public void ModificationRewardsExcludeUnavailableAndOutOfTierProductsAndApplyToTheChosenFace()
-        {
-            var direct = new ShopProduct(52, ShopTier.Medium);
-            var settings = new ShopSettings(1, 1, 0, 3, 1, 1, new[] { new ShopProduct(1, ShopTier.Low),
-                new ShopProduct(9, ShopTier.Medium), direct, new ShopProduct(57, ShopTier.Rare),
-                new ShopProduct(60, ShopTier.Special) }, new[] { 2, 4, 6, 8, 6 }, new[] { 92, 3, 5 },
-                new[] { new[] { 60, 30, 10 } });
-            var dice = Enumerable.Repeat(new SixSidedDie(3, 3, 3, 4, 4, 4), 4).ToArray();
-
-            var choices = EventRewards.DrawModifications(settings, dice, 3, new Random(15));
-            Assert.That(choices.Select(product => product.Id), Is.EquivalentTo(new[] { 9, 52 }));
-            var targets = EventRewards.GetModificationTargets(direct, dice);
-            Assert.That(targets.Count, Is.EqualTo(24));
-            Assert.That(targets.Any(target => target.DieIndex == 2 && target.FaceIndex == 5), Is.True);
-            Assert.That(EventRewards.TryApplyModification(direct, dice, 2, null, new ScriptedRandom(), out var unchanged),
-                Is.False);
-            Assert.That(unchanged, Is.SameAs(dice));
-            Assert.That(EventRewards.TryApplyModification(direct, dice, 2, 5, new ScriptedRandom(), out var applied),
-                Is.True);
-            Assert.That(applied[2].Total - dice[2].Total == 3, Is.True);
-            Assert.That(applied[2][5] == 7, Is.True);
-            Assert.That(applied.Where((die, index) => index != 2).All(die => ReferenceEquals(die, dice[0])), Is.True);
         }
 
         private sealed class ScriptedRandom : Random

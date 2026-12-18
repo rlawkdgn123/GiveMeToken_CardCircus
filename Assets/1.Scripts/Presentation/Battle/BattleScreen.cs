@@ -403,9 +403,8 @@ namespace Game.Presentation.Battle
         /// </summary>
         private void ShowSampleHand()
         {
-            var cards = SimulationDataLoader.LoadDefault().Settings.Shop.Cards.Products
-                .ToDictionary(product => product.Card.Id, product => product.Card);
-            var entries = new[] { "N1", "N7", "S1", "N5" }.Select(id => new HandEntry(cards[id])).ToArray();
+            var entries = SimulationDataLoader.LoadDefault().Settings.Shop.Cards.Products
+                .Take(4).Select(product => new HandEntry(product.Card)).ToArray();
             hand.SetCards(entries);
             hand.SetFatalWarning(2, true);
             drawPile.SetCount(8);

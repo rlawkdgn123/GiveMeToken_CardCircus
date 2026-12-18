@@ -9,10 +9,9 @@ namespace Game.App.Simulation
 {
     internal sealed class CombatBenchmarkPolicy
     {
-        private const int OtherDiceOutcomes = SixSidedDie.FaceCount * SixSidedDie.FaceCount * SixSidedDie.FaceCount;
-        private const int Outcomes = SixSidedDie.FaceCount * OtherDiceOutcomes;
-        private readonly Dictionary<CardDefinition, BigInteger> scores = new Dictionary<CardDefinition, BigInteger>();
+        private readonly Dictionary<string, BigInteger> scores = new Dictionary<string, BigInteger>(StringComparer.Ordinal);
 
+        /// <summary>덱에 피해를 줄 수 있는 카드(기대 피해 > 0)가 하나라도 있는가. 없으면 전투는 교착으로 처리한다.</summary>
         public bool CanDamage { get; }
 
         public CombatBenchmarkPolicy(CombatData balance, CombatBuildSnapshot snapshot, BigInteger baseBonus)
@@ -20,23 +19,18 @@ namespace Game.App.Simulation
             if (balance.BattleSetup == null || snapshot.Deck.Count < balance.BattleSetup.OpeningHandCount)
                 throw new ArgumentException("The benchmark snapshot must fill the opening hand.", nameof(snapshot));
 
-            var outcomes = snapshot.Dice.Select(die => die.Faces.GroupBy(value => value)
-                .Select(group => (Value: group.Key, Count: group.Count())).ToArray()).ToArray();
-            foreach (var definition in snapshot.Deck)
+            // 카드 id로 점수를 찾는다(전투가 같은 카드의 다른 인스턴스를 쓸 수 있다).
+            // 기획 T116 결정(임의 결정, 결정 로그 참조): 카드 점수는 (피해 + 방어도) 기대값 1:1 합산이다.
+            // 카드 점수 = 평가기로 정확히 계산한 기대 (피해 + 방어도)(1:1, CARD_SET_1 3절 V). 카드 전 방어도·상대 방어도 0, 적 인력 무한.
+            // 적의 남은 인력에 따른 조기 종료는 고려하지 않는다(카드 한 장의 기대값 순위용). 기본 카드는 보스 강화(baseBonus)가 붙는다.
+            foreach (var card in snapshot.Deck)
             {
-                bool isBase = definition.Id == balance.BaseCard.Id;
-                var card = isBase ? balance.BaseCard : definition;
-                if (scores.ContainsKey(card))
+                if (scores.ContainsKey(card.Id))
                     continue;
 
-                if (!card.HasEffect)
-                    throw new ArgumentException($"Benchmark card '{card.Id}' has no implemented damage.", nameof(snapshot));
-
-                BigInteger score = SumDamage(card, snapshot.Dice, outcomes);
-                if (isBase)
-                    score += baseBonus * Outcomes;
-                scores.Add(card, score);
-                CanDamage |= score.Sign > 0;
+                var expected = CardExpectation.Measure(card, snapshot.Dice, baseBonus);
+                scores.Add(card.Id, expected.Value);
+                CanDamage |= expected.Damage.Sign > 0;
             }
         }
 
@@ -59,8 +53,8 @@ namespace Game.App.Simulation
             if (candidateSafe != currentSafe)
                 return candidateSafe;
 
-            BigInteger candidateDamage = scores[candidate];
-            BigInteger currentDamage = scores[current];
+            BigInteger candidateDamage = scores[candidate.Id];
+            BigInteger currentDamage = scores[current.Id];
             bool candidateFreeDamage = candidate.Cost == 0 && candidateDamage.Sign > 0;
             bool currentFreeDamage = current.Cost == 0 && currentDamage.Sign > 0;
             if (candidateFreeDamage != currentFreeDamage)
@@ -76,47 +70,6 @@ namespace Game.App.Simulation
 
             int damage = candidateDamage.CompareTo(currentDamage);
             return damage != 0 ? damage > 0 : candidate.Cost < current.Cost;
-        }
-
-        private static BigInteger SumDamage(CardDefinition card, IReadOnlyList<SixSidedDie> dice,
-            (BigInteger Value, int Count)[][] outcomes)
-        {
-            // 점수는 네 주사위의 모든 경우(6^4) 위 피해 합이다. 카드는 1~k번만 굴리므로 나머지 주사위의 경우 수를 곱한다.
-            // 적의 남은 인력에 따른 조기 종료는 고려하지 않는다(카드 한 장의 기대 피해 순위용).
-            bool plain = card.DiceRules.Count == 0 &&
-                         card.Steps.All(step => step.Hit == null || step.Hit.Numerator == step.Hit.Denominator);
-            if (plain)
-            {
-                BigInteger sum = BigInteger.Zero;
-                foreach (var step in card.Steps)
-                {
-                    if (step.Hit != null)
-                        sum += dice[step.Die - 1].Total * OtherDiceOutcomes;
-                }
-
-                return sum;
-            }
-
-            int diceCount = card.DiceCount;
-            BigInteger unusedOutcomes = BigInteger.Pow(SixSidedDie.FaceCount, CardEvaluator.DiceCount - diceCount);
-            var rolls = new BigInteger[diceCount];
-            return SumOutcomes(card, outcomes, rolls, 0, BigInteger.One) * unusedOutcomes;
-        }
-
-        private static BigInteger SumOutcomes(CardDefinition card, (BigInteger Value, int Count)[][] outcomes,
-            BigInteger[] rolls, int index, BigInteger weight)
-        {
-            if (index == rolls.Length)
-                return CardEvaluator.Evaluate(card, rolls).Damage * weight;
-
-            BigInteger total = BigInteger.Zero;
-            foreach (var outcome in outcomes[index])
-            {
-                rolls[index] = outcome.Value;
-                total += SumOutcomes(card, outcomes, rolls, index + 1, weight * outcome.Count);
-            }
-
-            return total;
         }
     }
 }

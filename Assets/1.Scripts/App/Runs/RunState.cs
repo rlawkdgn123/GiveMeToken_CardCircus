@@ -90,23 +90,33 @@ namespace Game.App.Runs
         /// <summary>이번 판에 완료한 카드 제거 횟수(T76 가격 누적 기준).</summary>
         public int CardRemovals { get; private set; }
 
-        /// <summary>열린 상점의 카드 제거 칸 가격·사용 가능 여부. 상점이 없으면 null.</summary>
-        public CardRemovalQuote? CardRemovalQuote => shop?.QuoteCardRemoval(CardRemovals, deck.Count);
+        /// <summary>
+        /// 열린 상점의 카드 제거 칸 가격·사용 가능 여부. 상점이 없으면 null. 덱에 제거할 수 있는 카드(<see cref="CardDefinition.Removable"/>)가
+        /// 하나도 없으면 NoRemovableCard로 막힌다(T104).
+        /// </summary>
+        public CardRemovalQuote? CardRemovalQuote =>
+            shop == null ? (CardRemovalQuote?)null : CardRemoval.WithDeck(shop.QuoteCardRemoval(CardRemovals, deck.Count), deck);
 
-        public HealthPaymentPreview? PreviewCardRemoval() =>
-            health > 0 ? shop?.PreviewCardRemoval(CardRemovals, deck.Count, health) : null;
+        public HealthPaymentPreview? PreviewCardRemoval()
+        {
+            var quote = CardRemovalQuote;
+            return health > 0 && quote.HasValue && quote.Value.IsAvailable
+                ? shop.PreviewCardRemoval(CardRemovals, deck.Count, health)
+                : null;
+        }
 
         /// <summary>
-        /// 덱의 deckIndex 위치 카드를 제거한다(T76, 기본 카드 포함 아무 카드). 결제로 사망하면 체력만 빠지고 카드는 남는다(T56).
+        /// 덱의 deckIndex 위치 카드를 제거한다(T76). 제거 불가 카드(기본 카드 등 Removable false)는 고를 수 없다(T104). 결제로 사망하면
+        /// 체력만 빠지고 카드는 남는다(T56).
         /// </summary>
         public bool TryRemoveCard(int deckIndex, out CardRemovalResult result)
         {
             result = null;
-            if (shop == null || health <= 0 || deckIndex < 0 || deckIndex >= deck.Count)
+            if (shop == null || health <= 0 || deckIndex < 0 || deckIndex >= deck.Count || !CardRemoval.IsRemovable(deck[deckIndex]))
                 return false;
 
-            var quote = shop.QuoteCardRemoval(CardRemovals, deck.Count);
-            if (!shop.TryPayCardRemoval(CardRemovals, deck.Count, health, out var payment))
+            var quote = CardRemoval.WithDeck(shop.QuoteCardRemoval(CardRemovals, deck.Count), deck);
+            if (!quote.IsAvailable || !shop.TryPayCardRemoval(CardRemovals, deck.Count, health, out var payment))
                 return false;
 
             health = payment.HealthAfterPayment;

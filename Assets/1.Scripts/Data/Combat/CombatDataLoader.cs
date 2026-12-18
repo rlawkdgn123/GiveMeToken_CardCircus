@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Game.Core.Combat;
 using UnityEngine;
@@ -9,6 +10,9 @@ namespace Game.Data.Combat
     {
         private const string DefaultResource = "CardCircus/CombatBalance";
 
+        /// <summary>카드 카탈로그(기본 카드 포함 103장) 리소스. 상점 카드 표(ShopSimulation.json의 catalogResource)와 같은 파일이다.</summary>
+        public const string CardCatalogResource = "CardCircus/CardSet1";
+
         public static CombatData LoadDefault()
         {
             var asset = Resources.Load<TextAsset>(DefaultResource);
@@ -18,16 +22,20 @@ namespace Game.Data.Combat
             return Load(asset);
         }
 
-        public static CombatData Load(TextAsset asset)
+        /// <summary>전투 수치 asset과 카드 카탈로그 리소스(<see cref="CardCatalogResource"/>)로 전투 데이터를 만든다.</summary>
+        public static CombatData Load(TextAsset asset) => Load(asset, CardCatalogLoader.LoadCards(CardCatalogResource));
+
+        /// <summary>전투 수치 asset과 이미 읽은 카드 카탈로그로 전투 데이터를 만든다(시작 덱 id는 카탈로그에 있어야 한다).</summary>
+        public static CombatData Load(TextAsset asset, IReadOnlyList<CardDefinition> cards)
         {
             if (asset == null)
                 throw new ArgumentNullException(nameof(asset));
+            if (cards == null)
+                throw new ArgumentNullException(nameof(cards));
 
             var data = JsonUtility.FromJson<BalanceData>(asset.text);
             if (data?.combatRules == null || data.enemies == null || data.generalBattleOrder == null)
                 throw new ArgumentException($"Combat balance asset '{asset.name}' is incomplete.", nameof(asset));
-
-            var baseCard = ReadBaseCard(asset);
 
             var rules = data.combatRules;
             var setup = data.battleSetup;
@@ -36,8 +44,8 @@ namespace Game.Data.Combat
                 new CombatRules(rules.startingHealth, rules.minimumLeverageTenths, rules.maximumLeverageTenths,
                     rules.leverageStepTenths, rules.overkillReward, rules.bossFaceBonus),
                 new EnemyCatalog(data.enemies.Select(ToEnemy), data.generalBattleOrder.Select(ParseTier)),
-                baseCard,
-                setup == null ? null : new BattleSetup(setup.startingDeckCount, setup.openingHandCount),
+                cards,
+                setup == null ? null : new BattleSetup(setup.startingDeck ?? Array.Empty<string>(), setup.openingHandCount),
                 rewards == null ? null : new BossRewardSettings(rewards.rerollStacks, rewards.innovationChoices));
         }
 
@@ -94,17 +102,6 @@ namespace Game.Data.Combat
             return parsed;
         }
 
-        /// <summary>기본 카드도 상점 카드와 같은 형식(CARD_SET_1 3절: dice 1, 1번 단계 hit factor 1)으로 읽는다.</summary>
-        private static CardDefinition ReadBaseCard(TextAsset asset)
-        {
-            string context = $"Combat balance '{asset.name}' baseCard";
-            var root = CardJsonReader.ParseObject(asset.text, context);
-            var card = CardJsonReader.ReadDefinition(CardJsonReader.GetObject(root, "baseCard", context), context);
-            if (!card.HasEffect)
-                throw new ArgumentException($"{context}: the base card needs at least one step.", nameof(asset));
-            return card;
-        }
-
         // JsonUtility populates these fields from the balance asset.
 #pragma warning disable CS0649
         [Serializable]
@@ -120,7 +117,7 @@ namespace Game.Data.Combat
         [Serializable]
         private sealed class SetupData
         {
-            public int startingDeckCount;
+            public string[] startingDeck;
             public int openingHandCount;
         }
 

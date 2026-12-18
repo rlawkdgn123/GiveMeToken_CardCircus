@@ -27,9 +27,11 @@ namespace Game.Presentation.Battle
             if (card == null) return string.Empty;
 
             var key = EffectTextKey(card.Id);
-            if (card.Id == "basic" && baseCardFaceBonus > 0)
+            if (card.IsBasic && baseCardFaceBonus > 0)
             {
-                var text = UiText.Get(key + ".bonus", "1번 주사위의 눈 + {bonus}만큼 피해.");
+                var text = UiText.Get(key + ".bonus", card.Dice[0].Kind == CardDieKind.Guard
+                    ? "1번 주사위의 눈 + {bonus}만큼 방어도."
+                    : "1번 주사위의 눈 + {bonus}만큼 피해.");
                 return text.Replace("{bonus}", BigNumberFormat.ToText(baseCardFaceBonus));
             }
 
@@ -39,25 +41,32 @@ namespace Game.Presentation.Battle
 
         private static string DescribeDamage(CardDefinition card)
         {
-            if (card.Damage == null) return string.Empty;
+            // 문구 키가 없는 카드의 대체 문구: 공 주사위 번호는 피해, 수 주사위 번호는 방어도(T105: 모든 주사위가 하나를 낸다).
+            var damage = DiceNumbers(card, CardDieKind.Attack);
+            var block = DiceNumbers(card, CardDieKind.Guard);
+            var text = new StringBuilder();
+            if (damage.Length > 0)
+                text.Append(UiText.Format("battle.card.damage", "피해: {0}번 주사위 눈", damage));
+            if (block.Length > 0)
+            {
+                if (text.Length > 0) text.Append(' ');
+                text.Append(UiText.Format("battle.card.block", "방어도: {0}번 주사위 눈", block));
+            }
 
+            return text.ToString();
+        }
+
+        private static string DiceNumbers(CardDefinition card, CardDieKind kind)
+        {
             var dice = new StringBuilder();
-            for (var i = 0; i < card.Damage.Dice.Count; i++)
+            foreach (var die in card.Dice)
             {
-                if (i > 0) dice.Append('+');
-                dice.Append(card.Damage.Dice[i]);
+                if (die.Kind != kind) continue;
+                if (dice.Length > 0) dice.Append('+');
+                dice.Append(die.Number);
             }
 
-            var diceText = dice.ToString();
-            var isOne = card.Damage.Numerator == BigInteger.One && card.Damage.Denominator == BigInteger.One;
-            if (isOne)
-            {
-                return UiText.Format("battle.card.damage", "피해: {0}번 주사위 눈", diceText);
-            }
-
-            var factor = BigNumberFormat.Factor(card.Damage.Numerator, card.Damage.Denominator);
-            // 소수 결과는 내림한다(규칙 T29). 표기에도 그대로 밝힌다.
-            return UiText.Format("battle.card.damageFactor", "피해: {0}번 주사위 눈의 합 ×{1} (내림)", diceText, factor);
+            return dice.ToString();
         }
     }
 }

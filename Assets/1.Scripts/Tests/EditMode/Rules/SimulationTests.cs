@@ -1,6 +1,7 @@
 using System.Linq;
 using System.Numerics;
 using Game.App.Simulation;
+using Game.Core.Shop;
 using Game.Data.Combat;
 using Game.Data.Simulation;
 using NUnit.Framework;
@@ -67,6 +68,8 @@ namespace Game.Rules.Tests
             var displays = run.Visits.SelectMany(visit => visit.Actions)
                 .Where(action => action.Kind != SimulationActionKind.Purchase).ToArray();
 
+            var tiers = data.Settings.Shop.Cards.Products.ToDictionary(product => product.Card.Id, product => product.Tier);
+
             Assert.That(data.Settings.Shop.TotalSlotCount, Is.EqualTo(9));
             Assert.That(data.Settings.Shop.Cards.NormalPrice, Is.EqualTo(6));
             Assert.That(data.Settings.Shop.Cards.StrongPrice, Is.EqualTo(10));
@@ -76,7 +79,7 @@ namespace Game.Rules.Tests
                 Assert.That(display.Offers.Count, Is.EqualTo(6));
                 Assert.That(display.Cards.Count, Is.EqualTo(3));
                 Assert.That(display.Cards.All(card => card.CardId != null &&
-                    card.Cost == (card.CardId.StartsWith("N", System.StringComparison.Ordinal) ? 6 : 10)), Is.True);
+                    card.Cost == (tiers[card.CardId] == ShopCardTier.Normal ? 6 : 10)), Is.True);
             }
         }
 

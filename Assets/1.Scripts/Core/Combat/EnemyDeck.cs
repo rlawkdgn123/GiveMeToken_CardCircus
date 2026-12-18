@@ -144,8 +144,13 @@ namespace Game.Core.Combat
             int phasePlayBonus = 0, EnemyRefillPattern phaseRefill = null)
         {
             var list = (cards ?? throw new ArgumentNullException(nameof(cards))).ToArray();
-            if (list.Length == 0 || list.Any(card => card == null || !card.HasEffect))
-                throw new ArgumentException("An enemy deck needs at least one card with an effect.", nameof(cards));
+            if (list.Length == 0 || list.Any(card => card == null))
+                throw new ArgumentException("An enemy deck needs at least one card.", nameof(cards));
+            // 6-2: 막힌·막히지 않은 피해를 읽는 카드(30005·30105)는 적 행동에서 피해가 나중에 정해지므로 적 덱에 넣을 수 없다.
+            var unsupported = list.FirstOrDefault(card => card.ReadsDamageOutcome);
+            if (unsupported != null)
+                throw new ArgumentException(
+                    $"Card '{unsupported.Id}' reads the blocked or unblocked damage and cannot be in an enemy deck.", nameof(cards));
             if (list.Any(card => card.DiceCount > DiceCount))
                 throw new ArgumentException("Enemy cards use at most four dice.", nameof(cards));
             var faces = (diceFaces ?? throw new ArgumentNullException(nameof(diceFaces)))
@@ -242,33 +247,39 @@ namespace Game.Core.Combat
         }
     }
 
-    /// <summary>적이 낸 카드 한 장의 처리 결과(N33 누적 방식, 코어 값 그대로 화면에 보인다).</summary>
+    /// <summary>적이 낸 카드 한 장의 처리 결과(N33 누적 방식 + T105 카드 평가 기록, 코어 값 그대로 화면에 보인다).</summary>
     public sealed class EnemyCardPlay
     {
         public CardDefinition Card { get; }
 
-        /// <summary>굴린 적 주사위 눈(1~k번 순서).</summary>
-        public IReadOnlyList<BigInteger> Rolls { get; }
+        /// <summary>카드 평가 기록(주사위 결과·after 사건이 일어난 순서대로. 적 편이라 막힌·막히지 않은 양은 정해지지 않는다).</summary>
+        public CardEvaluation Evaluation { get; }
 
-        /// <summary>예약 보정·규칙 뒤의 눈.</summary>
-        public IReadOnlyList<BigInteger> AdjustedRolls { get; }
-
-        public IReadOnlyList<CardHitResult> Hits { get; }
-
-        /// <summary>이 카드의 타격 합.</summary>
+        /// <summary>이 카드의 타격 합(공 결과 + 추가 피해 + 무작위 피해, 레버리지 전).</summary>
         public BigInteger HitTotal { get; }
+
+        /// <summary>이 카드가 얻은 적 방어도(수 결과 + 추가 방어도, 줄어든 양은 빼지 않음).</summary>
+        public BigInteger BlockGained { get; }
+
+        /// <summary>호환용: 사용 기록마다 처음 굴린 적 주사위 눈(재굴림 반영).</summary>
+        public IReadOnlyList<BigInteger> Rolls => Evaluation.RawRolls;
+
+        /// <summary>호환용: 사용 기록마다 예약 보정·효과를 거친 눈.</summary>
+        public IReadOnlyList<BigInteger> AdjustedRolls => Evaluation.AdjustedRolls;
 
         internal EnemyCardPlay(CardDefinition card, CardEvaluation evaluation)
         {
             Card = card;
-            Rolls = evaluation.RawRolls;
-            AdjustedRolls = evaluation.AdjustedRolls;
-            Hits = evaluation.Hits;
-            HitTotal = evaluation.Damage;
+            Evaluation = evaluation;
+            HitTotal = evaluation.DamageDealt;
+            BlockGained = evaluation.BlockGained;
         }
     }
 
-    /// <summary>적 한 턴의 결과. 받는 피해는 HitTotal에 레버리지를 곱해 한 번 올림한다(T91, 호출하는 쪽).</summary>
+    /// <summary>
+    /// 적 한 턴의 결과(CARD_SET_1 6-2). 타격 합 S → 피해 = ceil(S × 레버리지) → PlayerBlock이 먼저 막고 나머지가 체력을 깎는다.
+    /// 적 방어도는 이 턴 시작 때 0에서 쌓은 값이며 다음 적 턴 시작까지 플레이어의 피해를 먼저 막는다.
+    /// </summary>
     public sealed class EnemyTurnResult
     {
         public int TurnIndex { get; }
@@ -277,18 +288,38 @@ namespace Game.Core.Combat
         /// <summary>한 턴에 낸 모든 카드의 타격 합 S(레버리지 전).</summary>
         public BigInteger HitTotal { get; }
 
+        /// <summary>최종 피해 = ceil(HitTotal × 레버리지). PlayerBlock이 막기 전 값.</summary>
+        public BigInteger Damage { get; }
+
+        /// <summary>PlayerBlock이 막은 양(적 턴 시작 때 PlayerBlock과 Damage 중 작은 값).</summary>
+        public BigInteger BlockedByPlayer { get; }
+
+        /// <summary>실제로 줄어든 체력(Damage − BlockedByPlayer).</summary>
+        public BigInteger HealthLost { get; }
+
+        /// <summary>적이 이번 턴에 얻은 방어도의 합(카드별 BlockGained 합, 방어도 절반·차감으로 줄어든 양은 빼지 않음).</summary>
+        public BigInteger BlockGained { get; }
+
+        /// <summary>턴이 끝난 뒤 적 방어도(시작 0 + 얻은 양 − 줄어든 양). BattleState.EnemyBlock이 이 값이 된다.</summary>
+        public BigInteger EnemyBlockAfter { get; }
+
         /// <summary>턴이 끝난 뒤 채운 남은 카운트.</summary>
         public int RefilledCount { get; }
 
         /// <summary>다음 턴에 낼 카드(예고 = 실제).</summary>
         public IReadOnlyList<CardDefinition> NextForecast { get; }
 
-        internal EnemyTurnResult(int turnIndex, IReadOnlyList<EnemyCardPlay> plays, int refilledCount,
-            IReadOnlyList<CardDefinition> nextForecast)
+        internal EnemyTurnResult(int turnIndex, IReadOnlyList<EnemyCardPlay> plays, BigInteger damage,
+            BigInteger blockedByPlayer, BigInteger enemyBlockAfter, int refilledCount, IReadOnlyList<CardDefinition> nextForecast)
         {
             TurnIndex = turnIndex;
             Plays = plays;
             HitTotal = plays.Aggregate(BigInteger.Zero, (sum, play) => sum + play.HitTotal);
+            BlockGained = plays.Aggregate(BigInteger.Zero, (sum, play) => sum + play.BlockGained);
+            Damage = damage;
+            BlockedByPlayer = blockedByPlayer;
+            HealthLost = damage - blockedByPlayer;
+            EnemyBlockAfter = enemyBlockAfter;
             RefilledCount = refilledCount;
             NextForecast = nextForecast;
         }
@@ -359,22 +390,32 @@ namespace Game.Core.Combat
         /// <summary>
         /// 예고된 카드를 차례로 내 한 턴을 처리하고, 남은 카운트를 리필 패턴의 다음 값으로 채운 뒤 다음 턴 카드를 예고한다.
         /// </summary>
-        public EnemyTurnResult TakeTurn()
+        /// <param name="playerBlock">적 턴 시작 때의 PlayerBlock(적 카드의 「상대 방어도」, 먼저 피해를 막는다).</param>
+        /// <param name="damageFromHits">타격 합 S에서 최종 피해(ceil(S × 레버리지))를 만드는 함수. null이면 S 그대로.</param>
+        public EnemyTurnResult TakeTurn(BigInteger playerBlock = default, Func<BigInteger, BigInteger> damageFromHits = null)
         {
+            if (playerBlock.Sign < 0)
+                throw new ArgumentOutOfRangeException(nameof(playerBlock));
+
+            // 6-2: 적 방어도는 행동 시작 때 0이고, 적 카드의 「상대 방어도」는 아직 깎이지 않은 PlayerBlock이다.
+            var side = new EnemySide(definition.DiceFaces, random, playerBlock);
             var plays = new List<EnemyCardPlay>(forecast.Count);
             foreach (int index in forecast)
             {
                 var card = definition.Cards[index];
-                var evaluation = CardEvaluator.Resolve(card, RollDie, BigInteger.Zero, _ => true);
-                plays.Add(new EnemyCardPlay(card, evaluation));
+                plays.Add(new EnemyCardPlay(card, CardEvaluator.Resolve(card, side)));
                 discard.Add(index);
             }
+
+            BigInteger hitTotal = plays.Aggregate(BigInteger.Zero, (sum, play) => sum + play.HitTotal);
+            BigInteger damage = damageFromHits == null ? hitTotal : damageFromHits(hitTotal);
+            BigInteger blocked = BigInteger.Min(playerBlock, damage);
 
             forecast.Clear();
             int turn = TurnsTaken++;
             RemainingCount = CurrentRefill.ValueAt(TurnsTaken - refillOffset);
             PlanForecast();
-            return new EnemyTurnResult(turn, plays.AsReadOnly(), RemainingCount, Forecast);
+            return new EnemyTurnResult(turn, plays.AsReadOnly(), damage, blocked, side.OwnBlock, RemainingCount, Forecast);
         }
 
         /// <summary>
@@ -397,12 +438,6 @@ namespace Game.Core.Combat
 
         private EnemyRefillPattern CurrentRefill =>
             phaseApplied && definition.PhaseRefill != null ? definition.PhaseRefill : definition.Refill;
-
-        private BigInteger RollDie(int zeroBasedIndex)
-        {
-            var faces = definition.DiceFaces[zeroBasedIndex];
-            return faces[random.Next(faces.Count)];
-        }
 
         private void PlanForecast()
         {
@@ -467,5 +502,41 @@ namespace Game.Core.Combat
                 (pile[index], pile[other]) = (pile[other], pile[index]);
             }
         }
+    }
+
+    /// <summary>
+    /// 적 편(<see cref="ICardSide"/>): 굴림은 행의 면 + 전투 난수, 자기 방어도는 적 방어도(턴 시작 0), 상대 방어도는 PlayerBlock(읽기만),
+    /// 피해는 턴 타격 합에 모으므로 막힘 미정(<see cref="CardDamageOutcome.Pending"/>)이고 카드는 도중에 끝나지 않는다. 보스 강화는 0.
+    /// 한 적 턴의 카드들이 한 편 객체를 공유해 방어도가 카드 사이로 이어진다.
+    /// </summary>
+    internal sealed class EnemySide : ICardSide
+    {
+        private readonly IReadOnlyList<IReadOnlyList<int>> diceFaces;
+        private readonly Random random;
+
+        public BigInteger OwnBlock { get; set; }
+        public BigInteger OpponentBlock { get; }
+
+        public EnemySide(IReadOnlyList<IReadOnlyList<int>> diceFaces, Random random, BigInteger playerBlock)
+        {
+            this.diceFaces = diceFaces;
+            this.random = random;
+            OpponentBlock = playerBlock;
+        }
+
+        public BigInteger Roll(int die)
+        {
+            var faces = diceFaces[die - 1];
+            return faces[random.Next(faces.Count)];
+        }
+
+        public IReadOnlyList<BigInteger> Faces(int die) =>
+            Array.AsReadOnly(diceFaces[die - 1].Select(face => (BigInteger)face).ToArray());
+
+        public int RandomInclusive(int min, int max) => min + random.Next(max - min + 1);
+
+        public CardDamageOutcome Damage(BigInteger amount) => CardDamageOutcome.Pending;
+
+        public BigInteger BasicBonus(CardDieKind kind) => BigInteger.Zero;
     }
 }

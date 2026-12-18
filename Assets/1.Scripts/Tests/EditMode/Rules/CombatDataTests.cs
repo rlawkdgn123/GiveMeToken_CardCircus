@@ -9,7 +9,7 @@ namespace Game.Project.Tests
     public sealed class CombatDataTests
     {
         [Test]
-        public void DefaultResourcesLoadBalanceRowsAndBaseCard()
+        public void DefaultResourcesLoadBalanceRowsCardCatalogAndStartingDeck()
         {
             var balance = CombatDataLoader.LoadDefault();
             Assert.That(balance.Rules.StartingHealth, Is.EqualTo(30));
@@ -17,11 +17,19 @@ namespace Game.Project.Tests
             Assert.That(balance.Rules.MaximumLeverageTenths, Is.EqualTo(50));
             Assert.That(balance.Rules.LeverageStepTenths, Is.EqualTo(1));
             Assert.That(balance.Rules.BossFaceBonus, Is.EqualTo(2));
-            Assert.That(balance.BaseCard.Cost, Is.EqualTo(3));
-            Assert.That(balance.BaseCard.DiceCount, Is.EqualTo(1));
-            Assert.That(balance.BaseCard.Steps[0].Rules, Is.Empty);
-            Assert.That(balance.BaseCard.Steps[0].Hit.Numerator, Is.EqualTo(System.Numerics.BigInteger.One));
-            Assert.That(balance.BaseCard.Steps[0].Hit.Denominator, Is.EqualTo(System.Numerics.BigInteger.One));
+
+            // 카드 카탈로그 103장(상점 101 + 기본 2), 시작 덱 = 10000 ×3 + 10100 ×1(T104), 시작 손패 4장.
+            Assert.That(balance.Cards.Count, Is.EqualTo(103));
+            Assert.That(balance.BattleSetup.StartingDeck, Is.EqualTo(new[] { "10000", "10000", "10000", "10100" }));
+            Assert.That(balance.BattleSetup.StartingDeckCount, Is.EqualTo(4));
+            Assert.That(balance.BattleSetup.OpeningHandCount, Is.EqualTo(4));
+            var basics = balance.Cards.Where(card => card.IsBasic).Select(card => card.Id).ToArray();
+            Assert.That(basics, Is.EquivalentTo(new[] { "10000", "10100" }));
+            Assert.That(balance.CreateStartingDeck().Select(card => card.Id), Is.EqualTo(balance.BattleSetup.StartingDeck));
+            Assert.That(balance.GetCard("10000").Dice.Single().Kind, Is.EqualTo(CardDieKind.Attack));
+            Assert.That(balance.GetCard("10100").Dice.Single().Kind, Is.EqualTo(CardDieKind.Guard));
+            Assert.That(balance.GetCard("10000").Cost, Is.EqualTo(3));
+            Assert.That(balance.GetCard("10000").Removable, Is.False);
             Assert.That(balance.Enemies.All.Count, Is.EqualTo(21), "12 general/elite rows + 9 boss rows (T86)");
 
             var elite = balance.Enemies.Get(3, EnemyTier.Elite);

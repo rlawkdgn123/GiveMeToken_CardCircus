@@ -129,9 +129,9 @@ namespace Game.App.Runs
 
         public int CardGradeRank(CardDefinition card) => (int)GetCardGrade(card?.Id);
 
-        /// <summary>적 덱(N40)의 카드 id를 런의 카드 카탈로그(상점 카드 목록)에서 찾는다. 기본 카드는 전투가 직접 찾는다.</summary>
+        /// <summary>적 덱(N40)의 카드 id를 전투 데이터의 카드 카탈로그(기본 카드 포함)에서 찾고, 없으면 상점 카드 목록에서 찾는다.</summary>
         private CardDefinition FindCatalogCard(string cardId) =>
-            shopSettings.Cards?.Products.FirstOrDefault(product => product.Card.Id == cardId)?.Card;
+            combat.FindCard(cardId) ?? shopSettings.Cards?.Products.FirstOrDefault(product => product.Card.Id == cardId)?.Card;
 
         public IReadOnlyList<SixSidedDie> Dice => run.Dice;
         public IReadOnlyList<ShopOffer> ModificationOffers => Phase == RunPhase.Shop ? run.ModificationOffers : Array.Empty<ShopOffer>();

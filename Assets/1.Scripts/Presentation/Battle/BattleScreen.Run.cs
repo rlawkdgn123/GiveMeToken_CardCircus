@@ -289,11 +289,16 @@ namespace Game.Presentation.Battle
 
             // 2) 주사위별(N33): 굴림(+최솟값 재굴림) → 카드 효과로 바뀐 값 → 그 주사위의 타격 피해를 그 자리에서 적에게.
             //    굴린 주사위 수 = PlayerRolls 길이(적이 죽으면 그 타격에서 멈춘다). 피해 숫자는 코어 CardHits 그대로.
+            //    T105: 주사위 자리는 각 주사위의 첫 사용(Pass 0)이고, 피해 숫자는 Evaluation.Entries의 공 결과(CardDieUse)와 피해 사건(CardEvent).
             var shownHits = new HashSet<int>();
-            yield return playerDice.PlayCardRolls(result.PlayerRolls, result.AdjustedPlayerRolls, result.Rerolls,
+            var firstUses = result.Evaluation.Uses.Where(use => use.Pass == 0).ToList();
+            var firstRolls = firstUses.Select(use => use.RawValue).ToList();
+            var firstAdjusted = firstUses.Select(use => use.FinalValue).ToList();
+            var hits = CardHitsOf(result.Evaluation);
+            yield return playerDice.PlayCardRolls(firstRolls, firstAdjusted, result.Rerolls,
                 (stacksBefore, stacksAfter) => playerDice.ShowRerollStack(stacksAfter), // 재굴림마다 코어가 준 남은 스택
-                afterDie: dieIndex => ShowCardHits(result.CardHits, hit => hit.DieNumber == dieIndex + 1, shownHits));
-            yield return ShowCardHits(result.CardHits, hit => true, shownHits); // 굴림 자리와 안 맞는 타격이 있으면 끝에 표시
+                afterDie: dieIndex => ShowCardHits(hits, hit => hit.DieNumber == dieIndex + 1, shownHits));
+            yield return ShowCardHits(hits, hit => true, shownHits); // 굴림 자리와 안 맞는 타격이 있으면 끝에 표시
 
             // 3) 적 인력: 중간 차감 계산 없이 코어 최종값으로 한 번에 갱신
             enemyInfo.SetManpower(battle.EnemyManpower);
@@ -450,10 +455,10 @@ namespace Game.Presentation.Battle
         }
 
         /// <summary>
-        /// 카드 타격 표시(N33): match에 맞고 아직 안 보인 타격마다 적 스탠디가 맞고 피해 숫자(코어 CardHitResult.Damage)가 뜬다.
+        /// 카드 타격 표시(N33): match에 맞고 아직 안 보인 타격마다 적 스탠디가 맞고 피해 숫자(코어 CardEvaluation 항목의 Amount)가 뜬다.
         /// 0 피해는 흐린 「0」만. 여러 타격이 겹치지 않게 순서마다 조금씩 옆으로 띄운다.
         /// </summary>
-        private IEnumerator ShowCardHits(IReadOnlyList<CardHitResult> hits, Func<CardHitResult, bool> match, HashSet<int> shown)
+        private IEnumerator ShowCardHits(IReadOnlyList<CardHit> hits, Func<CardHit, bool> match, HashSet<int> shown)
         {
             if (hits == null || enemyStandee == null) yield break;
             for (var i = 0; i < hits.Count; i++)
@@ -475,6 +480,43 @@ namespace Game.Presentation.Battle
 
                 yield return new WaitForSecondsRealtime(0.25f);
             }
+        }
+
+        /// <summary>화면에 띄울 타격 한 번: 주사위 번호와 준 피해(0도 한 번).</summary>
+        private readonly struct CardHit
+        {
+            public int DieNumber { get; }
+            public BigInteger Damage { get; }
+
+            public CardHit(int dieNumber, BigInteger damage)
+            {
+                DieNumber = dieNumber;
+                Damage = damage;
+            }
+        }
+
+        /// <summary>
+        /// 카드 기록(Entries) 중 피해를 준 항목을 일어난 순서대로 뽑는다: 처리된 공 결과(CardDieUse Attack Amount)와
+        /// 추가 피해·무작위 피해 사건(CardEvent). 수 결과·방어도 사건은 이번 전환에서 표시하지 않는다.
+        /// </summary>
+        private static List<CardHit> CardHitsOf(CardEvaluation evaluation)
+        {
+            var hits = new List<CardHit>();
+            if (evaluation == null) return hits;
+            foreach (var record in evaluation.Entries)
+            {
+                if (record is CardDieUse use)
+                {
+                    if (use.Kind == CardDieKind.Attack && use.HasResult) hits.Add(new CardHit(use.DieNumber, use.Amount));
+                }
+                else if (record is CardEvent entry &&
+                         (entry.Kind == CardEventKind.ExtraDamage || entry.Kind == CardEventKind.RandomDamage))
+                {
+                    hits.Add(new CardHit(entry.DieNumber, entry.Amount));
+                }
+            }
+
+            return hits;
         }
 
         /// <summary>더미 목록 간판이 열려 있으면 전투 입력(카드·벨·Esc 취소)을 막는다.</summary>

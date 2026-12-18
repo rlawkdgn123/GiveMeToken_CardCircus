@@ -249,15 +249,21 @@ namespace Game.Project.Tests
 
             return new CombatData(new CombatRules(health, 10, 50, 1, 5, 2),
                 new EnemyCatalog(rows, Enumerable.Repeat(EnemyTier.Easy, 5)), // 챕터의 일반 전투 5번
-                new CardDefinition("basic", 3, new[] { new CardStep(1, hit: CardHit.Full) }), new BattleSetup(4, 4));
+                Basic(), new BattleSetup(new[] { "10000", "10000", "10000", "10000" }, 4));
         }
+
+        private static CardDefinition[] Basic() => new[]
+        {
+            new CardDefinition("10000", CardTier.Basic, 3, null, false, new[] { new CardDie(1, CardDieKind.Attack) })
+        };
 
         private static EnemyDefinition Enemy(string id, int order, EnemyTier tier, int bossOf = 0) =>
             new EnemyDefinition(id, order, tier, 3, 1, 1, new[] { 1, 1, 1, 1, 1, 1 }, bossOf: bossOf);
 
         private static RunProgression NewRun(CombatData combat)
         {
-            var reward = new CardDefinition("reward", 3);
+            var reward = new CardDefinition("10001", CardTier.Normal, 3, 6, true,
+                new[] { new CardDie(1, CardDieKind.Attack) });
             var rewardCards = new ShopCardSettings(3, 6, 10, new[] { new ShopCardProduct(reward, ShopCardTier.Normal) });
             var shop = new ShopSettings(6, 5, 1, 3, 1, 1, new[] { new ShopProduct(52, ShopTier.Medium) },
                 new[] { 2, 4, 6, 8, 6 }, new[] { 92, 3, 5 }, new[] { new[] { 60, 30, 10 } }, rewardCards);

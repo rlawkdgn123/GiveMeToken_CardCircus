@@ -23,7 +23,7 @@ namespace Game.Editor
             AppendEnemyAxes(report, rows.Select(row => row.Enemy).Distinct());
             AppendEasyResults(report, rows);
             AppendCardResults(report, rows, builds, combat.Rules.BossFaceBonus);
-            AppendProfiles(report, builds.SelectMany(group => group), combat.BaseCard.Id);
+            AppendProfiles(report, builds.SelectMany(group => group));
             AppendDiversity(report, rows.Select(row => (row.Enemy, row.Result)));
             AppendFullResults(report, rows);
             return report.ToString();
@@ -37,9 +37,9 @@ namespace Game.Editor
             report.AppendLine(FormattableString.Invariant(
                 $"- 조합마다 상점 경로 {cohortCount}개에 전투를 각각 {trialsPerMember}회 실행했다. 상점 시드는 {cohortSeed}, 전투 시드는 {battleSeed}다. 같은 빌드·시점의 레버리지 비교에는 같은 시드를 썼다."));
             report.AppendLine($"- 모든 전투는 체력 {rules.StartingHealth}에서 독립 시작한다. 기본 카드는 상대 챕터 이전 보스 수에 따라 보스당 +{rules.BossFaceBonus}를 적용한다. 보스 행에도 공통 전투 공격·보상을 적용했다. 보스 전용 행동과 연전 체력 이월은 실험 범위 밖이다.");
-            report.AppendLine("- 상점 경로는 모드 A의 방문별 독립 예산으로 실제 상점 구매와 리롤을 실행했다. 기본 덱은 기본 카드만 쓰고 균등 개조를 구매한다. 균등 빌드는 총합이 낮은 주사위와 N7·S1에, 집중 빌드는 2번 주사위와 N1·N2·N6·S3에 투자한다. 실험 정책은 방문마다 카드 최대 한 장, ID마다 한 장만 산다.");
-            report.AppendLine("- 카드는 N33 누적 방식으로 처리한다: 카드가 쓰는 1~k번 주사위만 순서대로 굴리고, 타격마다 floor(보정된 눈 × 배율)를 바로 적용하며, 적이 죽으면 남은 주사위는 굴리지 않는다(CARD_SET_1 1절, T71~T73).");
-            report.AppendLine("- 시작 덱은 전투마다 시드로 섞었다. 손패에서 지불 후 살 수 있는 카드 중 굴림 전 기대 피해/비용이 가장 큰 카드를 쓴다. 동점은 기대 피해, 낮은 비용, 손패 순서다. 패스는 사용하지 않는다. 안전하게 낼 수 있는 카드가 없으면 결제 사망까지 실제 엔진으로 처리한다.");
+            report.AppendLine("- 상점 경로는 모드 A의 방문별 독립 예산으로 실제 상점 구매와 리롤을 실행했다. 기본 덱은 기본 카드만 쓰고 균등 개조를 구매한다. 균등 빌드는 총합이 낮은 주사위와 카드 30001·40003에, 집중 빌드는 2번 주사위와 카드 20204·20205·20203·20007에 투자한다(기획 T116 임시안, 구매 카드 공·수 비율은 아래 상점 시점별 표에 있다). 실험 정책은 방문마다 카드 최대 한 장, ID마다 한 장만 산다.");
+            report.AppendLine("- 카드는 CARD_SET_1 6-1 순서로 처리한다: 카드가 쓰는 1~k번 주사위만 순서대로 굴리고(굴림 → 예약 보정 → before → 결과 → after → 재사용), 공 주사위는 눈만큼 피해, 수 주사위는 눈만큼 방어도를 바로 낸다. 적의 인력이 0 이하가 되면 남은 주사위는 굴리지 않는다(CARD_SET_1 1·6절).");
+            report.AppendLine("- 시작 덱은 전투마다 시드로 섞었다. 손패에서 지불 후 살 수 있는 카드 중 굴림 전 기대 점수(피해 + 방어도 1:1, 기획 T116 임시안)/비용이 가장 큰 카드를 쓴다. 동점은 기대 점수, 낮은 비용, 손패 순서다. 패스는 사용하지 않는다. 안전하게 낼 수 있는 카드가 없으면 결제 사망까지 실제 엔진으로 처리한다.");
             report.AppendLine($"- 받은 피해는 적 공격 합계다. 카드 수는 결제 직후 사망한 제출도 센다. 카드당 피해는 효과가 처리된 카드의 타격 피해 합 평균이며 적을 쓰러뜨린 타격의 초과 피해도 포함한다. 순이익은 종료 체력 − 시작 체력으로, 패배와 0 아래 피해를 포함한다. {maxCardsPerTrial}장 안전 한도와 기대 피해가 0인 정체는 별도 집계한다.");
             report.AppendLine("- P50/P90/P99/최대는 받은 피해의 분위수와 최댓값이다. 피해 구간은 0 / 1–9 / 10–19 / 20–29 / 30+ 순으로 각 구간의 전투 횟수를 표시한다.");
             report.AppendLine();
@@ -172,23 +172,31 @@ namespace Game.Editor
             return (firstDieMean + (row.Enemy.Chapter - 1) * bonusPerBoss) * 1.5;
         }
 
-        private static void AppendProfiles(StringBuilder report, IEnumerable<CombatBuildSnapshot> snapshots, string basicCardId)
+        private static void AppendProfiles(StringBuilder report, IEnumerable<CombatBuildSnapshot> snapshots)
         {
             report.AppendLine("## 상점 시점별 덱·주사위 상태");
             report.AppendLine();
-            report.AppendLine("| 상점 | 덱 | 덱 장수 평균 | 주사위 1·2·3·4번 눈 평균 | 구매 카드 ID(경로 전체 장수) |");
-            report.AppendLine("| ---: | --- | ---: | --- | --- |");
+            report.AppendLine("구매 카드의 공·수는 구매한 카드(기본 카드 제외)의 주사위 종류 수다(공 = 피해 주사위, 수 = 방어도 주사위). 수 비율은 수 주사위 ÷ 전체 주사위, 수 포함 카드는 수 주사위가 하나라도 있는 구매 카드의 비율이다.");
+            report.AppendLine();
+            report.AppendLine("| 상점 | 덱 | 덱 장수 평균 | 주사위 1·2·3·4번 눈 평균 | 구매 카드 ID(경로 전체 장수) | 구매 카드 공·수 주사위 | 수 비율 | 수 포함 카드 |");
+            report.AppendLine("| ---: | --- | ---: | --- | --- | --- | ---: | ---: |");
             foreach (var group in snapshots.GroupBy(snapshot => (snapshot.Visits, snapshot.Archetype))
                          .OrderBy(group => group.Key.Visits).ThenBy(group => group.Key.Archetype))
             {
                 var diceMeans = string.Join(" / ", Enumerable.Range(0, 4).Select(index =>
                     FormattableString.Invariant($"{group.Average(snapshot => (double)snapshot.Dice[index].Total / snapshot.Dice[index].Faces.Count):F2}")));
-                var purchased = group.SelectMany(snapshot => snapshot.Deck).Where(card => card.Id != basicCardId)
-                    .GroupBy(card => card.Id).OrderBy(cards => cards.Key, StringComparer.Ordinal)
+                var bought = group.SelectMany(snapshot => snapshot.Deck).Where(card => !card.IsBasic).ToArray();
+                var purchased = bought.GroupBy(card => card.Id).OrderBy(cards => cards.Key, StringComparer.Ordinal)
                     .Select(cards => $"{cards.Key}×{cards.Count()}").ToArray();
                 string cardsInDecks = purchased.Length == 0 ? "—" : string.Join(", ", purchased);
+                int attackDice = bought.Sum(card => card.Dice.Count(die => die.Kind == CardDieKind.Attack));
+                int guardDice = bought.Sum(card => card.Dice.Count(die => die.Kind == CardDieKind.Guard));
+                string kinds = bought.Length == 0 ? "—" : $"공 {attackDice} : 수 {guardDice}";
+                string guardShare = bought.Length == 0 ? "—" : FormattableString.Invariant($"{(double)guardDice / (attackDice + guardDice):P1}");
+                string guardCards = bought.Length == 0 ? "—" : FormattableString.Invariant(
+                    $"{(double)bought.Count(card => card.Dice.Any(die => die.Kind == CardDieKind.Guard)) / bought.Length:P1}");
                 report.AppendLine(FormattableString.Invariant(
-                    $"| {group.Key.Visits} | {Name(group.Key.Archetype)} | {group.Average(snapshot => snapshot.Deck.Count):F2} | {diceMeans} | {cardsInDecks} |"));
+                    $"| {group.Key.Visits} | {Name(group.Key.Archetype)} | {group.Average(snapshot => snapshot.Deck.Count):F2} | {diceMeans} | {cardsInDecks} | {kinds} | {guardShare} | {guardCards} |"));
             }
             report.AppendLine();
         }

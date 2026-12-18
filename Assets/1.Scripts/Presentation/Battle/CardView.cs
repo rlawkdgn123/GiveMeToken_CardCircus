@@ -1,5 +1,6 @@
 using BigInteger = System.Numerics.BigInteger;
 using System.Collections.Generic;
+using System.Linq;
 using Game.Core.Combat;
 using Game.Presentation.Art;
 using Game.Presentation.Common;
@@ -78,11 +79,12 @@ namespace Game.Presentation.Battle
             if (art.FillKind == ArtFillKind.Placeholder)
             {
                 var symbol = PrimitiveFactory.Empty(transform, "Symbol", art.transform.localPosition + Vector3.back * 0.006f);
-                BattleCardArt.AddSymbol(symbol.transform, definition.Id == "basic");
-                if (definition.Id == "basic")
+                BattleCardArt.AddSymbol(symbol.transform, definition.IsBasic);
+                if (definition.IsBasic)
                 {
-                    var number = definition.Damage != null && definition.Damage.Dice.Count > 0
-                        ? definition.Damage.Dice[0] : 1;
+                    // 옛 Damage.Dice[0]: 공(Attack) 주사위 번호. 공 주사위가 없으면(10100 수) 1.
+                    var attackDie = definition.Dice.FirstOrDefault(die => die.Kind == CardDieKind.Attack);
+                    var number = attackDie != null ? attackDie.Number : 1;
                     PrimitiveFactory.Text(symbol.transform, "DieNumber", BigNumberFormat.ToText(number), 3.1f,
                         ArtPalette.Ink, Vector3.back * 0.01f, true);
                     if (baseCardFaceBonus > 0)
@@ -181,9 +183,9 @@ namespace Game.Presentation.Battle
 
         private void AddDiceLabels(CardDefinition definition)
         {
-            if (definition.Damage == null || definition.Damage.Dice.Count == 0) return;
-            // 계산 순서는 그대로 두고 표시용 번호만 왼쪽부터 오름차순으로 정렬한다.
-            var dice = new List<int>(definition.Damage.Dice);
+            // 옛 Damage.Dice: 타격(공, Attack) 주사위 번호. 표시용 번호를 왼쪽부터 오름차순으로 둔다(Dice는 이미 1번부터).
+            var dice = new List<int>(definition.Dice.Where(die => die.Kind == CardDieKind.Attack).Select(die => die.Number));
+            if (dice.Count == 0) return;
             dice.Sort();
             for (var i = 0; i < dice.Count; i++)
             {

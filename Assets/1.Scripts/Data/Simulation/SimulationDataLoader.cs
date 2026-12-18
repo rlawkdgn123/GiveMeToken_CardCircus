@@ -109,31 +109,17 @@ namespace Game.Data.Simulation
         {
             if (row == null)
                 return null;
-            if (!string.IsNullOrWhiteSpace(row.catalogResource))
-            {
-                if (row.products != null && row.products.Length != 0)
-                    throw new InvalidDataException("Use a card catalog resource or inline products in one card row.");
-                string baseCardId = CombatDataLoader.LoadDefault().BaseCard.Id;
-                var catalog = CardCatalogLoader.Load(row.catalogResource, baseCardId, row.normalPrice, row.strongPrice);
-                return new ShopCardSettings(row.slotCount, row.normalPrice, row.strongPrice, catalog,
-                    row.normalWeight, row.strongWeight);
-            }
+            // T105: 카드는 모델(주사위·효과)을 가진 카탈로그(CardSet1.json)에서만 읽는다. 인라인 상품 목록(id·비용만)은 더는 카드를 만들 수 없다.
+            if (row.products != null && row.products.Length != 0)
+                throw new InvalidDataException("Inline card products are no longer supported; use a card catalog resource.");
+            if (string.IsNullOrWhiteSpace(row.catalogResource))
+                throw new InvalidDataException("The card row requires a card catalog resource.");
 
-            if (row.products == null || row.products.Any(product => product == null))
-                throw new InvalidDataException("The card row requires an explicit product list or catalog resource.");
-
-            string inlineBaseCardId = row.products.Length == 0 ? null : CombatDataLoader.LoadDefault().BaseCard.Id;
-            var products = row.products.Select(product =>
-            {
-                if (!Enum.TryParse(product.tier, out ShopCardTier tier) || !Enum.IsDefined(typeof(ShopCardTier), tier))
-                    throw new InvalidDataException($"Invalid shop tier for card '{product.id}'.");
-                var card = new CardDefinition(product.id, product.playCost, product.artKey);
-                return new ShopCardProduct(card, tier, string.Equals(card.Id, inlineBaseCardId, StringComparison.Ordinal));
-            });
-            return row.normalWeight == 0 && row.strongWeight == 0
-                ? new ShopCardSettings(row.slotCount, row.normalPrice, row.strongPrice, products)
-                : new ShopCardSettings(row.slotCount, row.normalPrice, row.strongPrice, products,
-                    row.normalWeight, row.strongWeight);
+            var catalog = CardCatalogLoader.LoadCards(row.catalogResource);
+            // 가중치가 둘 다 0이면 옛 동작대로 가중치 없는 생성(등급 구분 없이 고르게 뽑음, normalWeight null)으로 넘긴다(P-002).
+            int? normalWeight = row.normalWeight == 0 && row.strongWeight == 0 ? (int?)null : row.normalWeight;
+            return ShopCardSettings.FromCatalog(row.slotCount, row.normalPrice, row.strongPrice, catalog,
+                normalWeight, row.strongWeight);
         }
 
         [Serializable]
