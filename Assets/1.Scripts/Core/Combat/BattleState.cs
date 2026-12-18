@@ -12,10 +12,12 @@ namespace Game.Core.Combat
         private readonly SixSidedDie[] dice;
         private readonly Random random;
         private readonly BigInteger baseCardFaceBonus;
+        private readonly int handSize;
         private readonly Queue<BattleCard> drawPile = new Queue<BattleCard>();
         private readonly List<BattleCard> hand = new List<BattleCard>();
         private readonly List<BattleCard> discardPile = new List<BattleCard>();
         private readonly EnemyDeckState enemyDeck;
+        private List<PileMove> recording; // PlayCard가 더미 이동을 기록하는 동안만 가리킨다(아닐 땐 null)
 
         public EnemyDefinition Enemy { get; }
         public int LeverageTenths { get; }
@@ -83,16 +85,16 @@ namespace Game.Core.Combat
         public static BattleState Start(CombatData balance, EnemyDefinition enemy, IEnumerable<SixSidedDie> dice,
             Random random, int leverageTenths, BigInteger? startingHealth = null,
             BigInteger baseCardFaceBonus = default, IEnumerable<CardDefinition> deck = null, int startingRerollStacks = 0,
-            bool grantsVictoryReward = true, Func<string, CardDefinition> enemyCards = null)
+            bool grantsVictoryReward = true, Func<string, CardDefinition> enemyCards = null, bool shuffleDeck = true)
         {
             return new BattleState(balance, enemy, dice, random, leverageTenths, startingHealth, baseCardFaceBonus, deck,
-                startingRerollStacks, grantsVictoryReward, enemyCards);
+                startingRerollStacks, grantsVictoryReward, enemyCards, shuffleDeck);
         }
 
         private BattleState(CombatData balance, EnemyDefinition enemy, IEnumerable<SixSidedDie> dice,
             Random random, int leverageTenths, BigInteger? startingHealth,
             BigInteger baseCardFaceBonus, IEnumerable<CardDefinition> deck, int startingRerollStacks,
-            bool grantsVictoryReward, Func<string, CardDefinition> enemyCards)
+            bool grantsVictoryReward, Func<string, CardDefinition> enemyCards, bool shuffleDeck)
         {
             this.balance = balance ?? throw new ArgumentNullException(nameof(balance));
             var setup = balance.BattleSetup ?? throw new InvalidOperationException("Battle setup data is missing.");
@@ -117,6 +119,7 @@ namespace Game.Core.Combat
             this.baseCardFaceBonus = baseCardFaceBonus;
             EnemyManpower = Enemy.Manpower;
             RemainingEnemyCount = Enemy.CardsPerAction;
+            handSize = setup.OpeningHandCount;
             Hand = hand.AsReadOnly();
             DiscardPile = discardPile.AsReadOnly();
             foreach (var definition in deck ?? balance.CreateStartingDeck())
@@ -127,6 +130,18 @@ namespace Game.Core.Combat
             }
             if (drawPile.Count < setup.OpeningHandCount)
                 throw new ArgumentException("The deck does not contain enough cards for the opening hand.", nameof(deck));
+
+            // T122·D-002: 전투 시작 때 받은 덱의 전투용 사본(위에서 만든 BattleCard 목록)을 전투 난수로 한 번 섞고 위에서 시작 손패를 뽑는다.
+            // 호출부가 넘긴 덱 리스트는 바꾸지 않는다. 섞기는 시작 손패 뽑기 전·적 덱 생성 전이라 전투 난수의 첫 소비다.
+            // shuffleDeck = false는 고정 순서가 필요한 테스트용이다(덱 순서 그대로 뽑는다).
+            if (shuffleDeck)
+            {
+                var cards = drawPile.ToList();
+                Shuffle(cards);
+                drawPile.Clear();
+                foreach (var card in cards)
+                    drawPile.Enqueue(card);
+            }
 
             for (int drawn = 0; drawn < setup.OpeningHandCount; drawn++)
                 DrawOne();
@@ -154,13 +169,38 @@ namespace Game.Core.Combat
             var preview = PreviewCard(handIndex);
 
             CardsSubmitted++;
+            // A-005 4: 비용을 치르다 죽으면 Hand·드로우 더미·버린 더미는 호출 전과 같다(아래 버리기·뽑기 전에 끝낸다).
             PlayerHealth = preview.HealthAfterPayment;
             if (PlayerHealth <= 0)
             {
                 Status = BattleStatus.Dead;
                 var dead = NewResult(preview.Card, EmptyEvaluation(preview.Card.Definition));
+                dead.DrawCountAtSubmit = drawPile.Count;
+                dead.DiscardCountAtSubmit = discardPile.Count;
                 Finish(dead);
                 return dead;
+            }
+
+            // 결과 스냅샷(PileMoves): 이 행동에서 일어난 더미 이동을 그때그때 값으로 기록하고(살아 있는 더미를 가리키지 않는다) 마지막에 읽기 전용 배열로 굳힌다.
+            // 낸 카드는 지금 어느 더미에도 없다(손패에서 뺀 상태).
+            var moves = new List<PileMove>();
+            int drawCountAtSubmit = drawPile.Count;
+            int discardCountAtSubmit = discardPile.Count;
+
+            // 새 드로우 규칙(DRAW_RULE_SOURCE 3절): 낸 카드를 따로 빼 두고 남은 손패를 전부 버린 더미로 보낸 뒤 손패 장수만큼 새로 뽑는다.
+            // 낸 카드는 뽑기가 끝날 때까지 버린 더미에 없으므로 다음 손패에 나올 수 없다.
+            // A-005 1·2: 남은 손패를 모두 비운 뒤 뽑은 순서대로 Add한다(옛 칸 자리 유지·정렬 없음 = Hand 순서가 뽑은 순서). 버린 손패는 뽑기 전에 버린 더미로 들어가므로 섞일 때 같이 섞인다.
+            var played = preview.Card;
+            hand.RemoveAt(handIndex);
+            int discardBeforeHand = discardPile.Count;
+            discardPile.AddRange(hand);
+            for (int slot = 0; slot < hand.Count; slot++) moves.Add(new PileMove(PileMoveKind.HandDiscarded, hand[slot], 1, drawPile.Count, discardBeforeHand + slot + 1));
+            hand.Clear();
+            recording = moves;
+            for (int drawn = 0; drawn < handSize; drawn++)
+            {
+                if (!DrawOne())
+                    break;
             }
 
             // 카드 평가(CARD_SET_1 6-1)는 CardEvaluator가 하고, 플레이어 편(PlayerSide)이 굴림·방어도·피해를 대 준다.
@@ -168,10 +208,11 @@ namespace Game.Core.Combat
             // 적 카운트는 카드가 끝날 때 한 번 줄인다.
             var side = new PlayerSide(this, RemainingRerollStacks > 0 ? new List<DieReroll>() : null);
             BigInteger previousManpower = EnemyManpower;
-            var evaluation = CardEvaluator.Resolve(preview.Card.Definition, side);
-            hand.RemoveAt(handIndex);
-            discardPile.Add(preview.Card);
-            DrawOne();
+            var evaluation = CardEvaluator.Resolve(played.Definition, side);
+            // A-005 3: 낸 카드는 뽑기가 끝난 뒤에 버린 더미로 간다(적을 죽여도 손패 교체는 이미 끝난 상태).
+            discardPile.Add(played);
+            moves.Add(new PileMove(PileMoveKind.PlayedDiscarded, played, 1, drawPile.Count, discardPile.Count));
+            recording = null;
             if (enemyDeck != null)
             {
                 enemyDeck.CountDown();
@@ -183,6 +224,9 @@ namespace Game.Core.Combat
             }
 
             var result = NewResult(preview.Card, evaluation);
+            result.DrawCountAtSubmit = drawCountAtSubmit;
+            result.DiscardCountAtSubmit = discardCountAtSubmit;
+            result.PileMoves = Array.AsReadOnly(moves.ToArray());
             result.Rerolls = side.Rerolls?.AsReadOnly() ?? (IReadOnlyList<DieReroll>)Array.Empty<DieReroll>();
             result.PhaseTransition = side.PhaseTransition;
             if (EnemyManpower <= 0)
@@ -207,8 +251,11 @@ namespace Game.Core.Combat
         public BattleActionResult Pass()
         {
             EnsureOngoing();
+            // A-005 6: 패스는 손패·더미를 바꾸지 않는다(적 행동만 한다).
             enemyDeck?.Pass();
             var result = NewResult(null, EmptyEvaluation(null));
+            result.DrawCountAtSubmit = drawPile.Count;
+            result.DiscardCountAtSubmit = discardPile.Count;
             DoEnemyAttack(result);
             Finish(result);
             return result;
@@ -266,6 +313,7 @@ namespace Game.Core.Combat
         /// 적 행동(T91·T99, 6-2): 적 방어도를 0으로 둔 뒤 타격 합 S를 정하고, 피해 = ceil(S × L)을 PlayerBlock이 먼저 막고
         /// 나머지가 체력을 깎는다. 그 뒤 PlayerBlock = 0. 적 덱이면 적 카드들이 S와 적 방어도를 만들고, 공격 주사위 적은 S만 만든다.
         /// </summary>
+        // A-005 5: 적 턴(적 덱 포함)은 플레이어 손패·더미를 건드리지 않는다. 호출 뒤 손패·더미 = 플레이어 쪽 최종 상태.
         private void DoEnemyAttack(BattleActionResult result)
         {
             EnemyBlock = BigInteger.Zero;
@@ -343,24 +391,41 @@ namespace Game.Core.Combat
             return new BossPhaseTransition(Enemy, phase, previousRemainingCount, RemainingEnemyCount);
         }
 
-        private void DrawOne()
+        /// <summary>
+        /// 한 장 뽑는다: 남은 드로우 더미를 먼저, 비면 그때 버린 더미를 섞어 이어서(DRAW_RULE_SOURCE 4절).
+        /// 두 더미가 모두 비면 예외 없이 false를 돌려주고 멈춘다(덱이 작아 손패가 모자랄 수 있다).
+        /// </summary>
+        private bool DrawOne()
         {
             if (drawPile.Count == 0)
             {
-                for (int index = discardPile.Count - 1; index > 0; index--)
-                {
-                    int swapIndex = random.Next(index + 1);
-                    var card = discardPile[index];
-                    discardPile[index] = discardPile[swapIndex];
-                    discardPile[swapIndex] = card;
-                }
+                if (discardPile.Count == 0)
+                    return false;
 
+                // 실제로 섞은 때만 Reshuffled를 기록한다(Count = 섞어 드로우 더미로 옮긴 장수). 두 더미가 다 비어 멈출 때는 기록이 없다.
+                int shuffled = discardPile.Count;
+                Shuffle(discardPile);
                 foreach (var card in discardPile)
                     drawPile.Enqueue(card);
                 discardPile.Clear();
+                recording?.Add(new PileMove(PileMoveKind.Reshuffled, null, shuffled, drawPile.Count, discardPile.Count));
             }
 
             hand.Add(drawPile.Dequeue());
+            recording?.Add(new PileMove(PileMoveKind.Drawn, hand[hand.Count - 1], 1, drawPile.Count, discardPile.Count));
+            return true;
+        }
+
+        /// <summary>전투 난수로 Fisher-Yates 섞기(뒤에서 앞으로, 매번 random.Next(index + 1)). 전투 시작 섞기와 버린 더미 재섞기가 같이 쓴다.</summary>
+        private void Shuffle(List<BattleCard> cards)
+        {
+            for (int index = cards.Count - 1; index > 0; index--)
+            {
+                int swapIndex = random.Next(index + 1);
+                var card = cards[index];
+                cards[index] = cards[swapIndex];
+                cards[swapIndex] = card;
+            }
         }
 
         private void EnsureOngoing()

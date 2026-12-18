@@ -41,7 +41,7 @@ namespace Game.Project.Tests
             var basic = generator.Generate(CombatBuildArchetype.BasicOnly, 314, StartingDice()).Last();
             var focused = generator.Generate(CombatBuildArchetype.Focused, 314, StartingDice()).Last();
 
-            Assert.That(basic.Deck.Select(card => card.Id), Is.EqualTo(new[] { "10000", "10000", "10000", "10100" }));
+            Assert.That(basic.Deck.Select(card => card.Id), Is.EqualTo(new[] { "10000", "10000", "10000", "10100", "10100" }));
             Assert.That(focused.Deck.Select(card => card.Id), Is.EqualTo(basic.Deck.Select(card => card.Id)));
             Assert.That(basic.Dice.All(die => die.Total > 21), Is.True);
             Assert.That(focused.Dice[1].Total > 21, Is.True);
@@ -62,9 +62,9 @@ namespace Game.Project.Tests
             var snapshots = generator.Generate(archetype, 513, StartingDice());
             var last = snapshots.Last();
 
-            Assert.That(snapshots[0].Deck.Count, Is.EqualTo(4));
-            Assert.That(last.Deck.Count, Is.EqualTo(5));
-            Assert.That(last.Deck[4], Is.SameAs(product.Card));
+            Assert.That(snapshots[0].Deck.Count, Is.EqualTo(5));
+            Assert.That(last.Deck.Count, Is.EqualTo(6));
+            Assert.That(last.Deck[5], Is.SameAs(product.Card));
             Assert.That(last.CardSpend == 6, Is.True);
             Assert.That(last.ModificationSpend > 0, Is.True);
             Assert.That(last.CardSpend + last.ModificationSpend + last.RerollSpend <= 12, Is.True);
@@ -99,7 +99,7 @@ namespace Game.Project.Tests
                 (EnemyTier)index, 12, 2, 1, new[] { 1, 1, 2, 2, 3, 3 }));
             var catalog = new EnemyCatalog(enemies, new[] { EnemyTier.Easy });
             return new CombatData(new CombatRules(30, 10, 50, 1, 5, 2), catalog, new[] { C10000(), C10100() },
-                new BattleSetup(new[] { "10000", "10000", "10000", "10100" }, 4));
+                new BattleSetup(new[] { "10000", "10000", "10000", "10100", "10100" }, 4));
         }
 
         private static SimulationSettings Settings(int[] budgets, params ShopCardProduct[] cards)

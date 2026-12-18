@@ -58,6 +58,28 @@ namespace Game.Rules.Tests
             Assert.That(result.Defeats, Is.Zero);
         }
 
+        // P-004(T122): 벤치마크는 자체 섞기가 없다. 덱은 BattleState가 전투 시작 때 전투 시드로 한 번 섞고, 스냅샷의 덱 순서는 그대로다.
+        // 값을 고정하지 않는다(옛 값과 비교하지 않음): 같은 시드(19) 두 번이 같다는 것만 본다.
+        [Test]
+        public void ASameSeedReplaysTheShuffledBattlesAndTheSnapshotDeckOrderIsUntouched()
+        {
+            var balance = Balance();
+            var deck = new[] { C10000(), C10100(), C10000(), C10100(), C10000(), C10100() };
+            var snapshot = Snapshot(balance, new[] { 3, 5, 2, 4 }.Select(face => new SixSidedDie(Enumerable.Repeat(face, SixSidedDie.FaceCount))).ToArray(), deck);
+            var before = snapshot.Deck.ToArray();
+            var benchmark = new CombatBenchmark();
+
+            var first = benchmark.Measure(balance, Enemy(40, attackFace: 2), 10, new[] { snapshot }, trials: 6, seed: 19);
+            var second = benchmark.Measure(balance, Enemy(40, attackFace: 2), 10, new[] { snapshot }, trials: 6, seed: 19);
+
+            Assert.That(snapshot.Deck, Is.EqualTo(before), "the snapshot deck order is the one passed in");
+            Assert.That(second.TotalCardsSubmitted, Is.EqualTo(first.TotalCardsSubmitted));
+            Assert.That(second.TotalCardDamage, Is.EqualTo(first.TotalCardDamage));
+            Assert.That(second.TotalIncomingDamage, Is.EqualTo(first.TotalIncomingDamage));
+            Assert.That(second.TotalNetHealthDelta, Is.EqualTo(first.TotalNetHealthDelta));
+            Assert.That(second.IncomingDamageBands, Is.EqualTo(first.IncomingDamageBands));
+        }
+
         [Test]
         public void CyclesCohortMembersAndUsesNearestRankForDamageQuantiles()
         {
@@ -113,7 +135,7 @@ namespace Game.Rules.Tests
             var enemies = Enumerable.Range(0, 5).Select(index => new EnemyDefinition($"enemy-{index}", 1,
                 (EnemyTier)index, 12, 2, 1, new[] { 1, 1, 2, 2, 3, 3 }));
             return new CombatData(new CombatRules(30, 10, 50, 1, 5, 2), new EnemyCatalog(enemies, new[] { EnemyTier.Easy }),
-                new[] { C10000(), C10100() }, new BattleSetup(new[] { "10000", "10000", "10000", "10000" }, 4));
+                new[] { C10000(), C10100() }, new BattleSetup(new[] { "10000", "10000", "10000", "10000", "10000" }, 4));
         }
 
         private static CombatBuildSnapshot Snapshot(CombatData balance, SixSidedDie[] dice, params CardDefinition[] deck)

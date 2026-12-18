@@ -93,15 +93,16 @@ namespace Game.Data.Simulation
             }
         }
 
-        /// <summary>카드 제거 칸(T76). 행이 없으면(JsonUtility는 0으로 채운다) 카드 제거 없음. 최소 덱은 시작 손패 이상이어야 한다.</summary>
+        /// <summary>카드 제거 칸(T76). 행이 없으면(JsonUtility는 0으로 채운다) 카드 제거 없음. 최소 덱은 시작 손패 + 1 이상이어야 한다(낸 카드 1장 몫).</summary>
         private static CardRemovalSettings LoadCardRemoval(CardRemovalRow row)
         {
             if (row == null || (row.basePrice == 0 && row.priceStep == 0 && row.minimumDeckSize == 0))
                 return null;
 
             var setup = CombatDataLoader.LoadDefault().BattleSetup;
-            if (setup != null && row.minimumDeckSize < setup.OpeningHandCount)
-                throw new InvalidDataException($"Card removal minimum deck size {row.minimumDeckSize} is below the opening hand {setup.OpeningHandCount}.");
+            // 하한 = 시작 손패 + 1: 손패 4장을 늘 채우려면 낸 카드 1장 몫이 더 필요하다(BattleSetup.MinimumDeckSize, 시작 덱 검사와 같은 함수).
+            if (setup != null && BattleSetup.IsDeckTooSmall(row.minimumDeckSize, setup.OpeningHandCount))
+                throw new InvalidDataException($"Card removal minimum deck size {row.minimumDeckSize} is below the opening hand + 1 ({BattleSetup.MinimumDeckSize(setup.OpeningHandCount)}): refilling the hand of {setup.OpeningHandCount} needs one more card for the card played.");
             return new CardRemovalSettings(row.basePrice, row.priceStep, row.minimumDeckSize);
         }
 

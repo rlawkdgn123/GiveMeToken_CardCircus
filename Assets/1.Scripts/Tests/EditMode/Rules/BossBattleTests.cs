@@ -23,7 +23,9 @@ namespace Game.Rules.Tests
             // 인력 72·카운트 2·공격 2개 → 전환 때 공격 3개(면 3). 1번째 카드로 18 → 54(전환 아님: 72 × 50 % = 36).
             var combat = BattleKit.Combat();
             var enemy = Boss(72, 2, 2, 50, 2, 3, face: 3);
-            var battle = BattleState.Start(combat, enemy, BattleKit.FlatDice(18, 0, 0, 0), new ConstantRandom(), 10);
+            // 새 드로우 규칙: 손패가 통째로 바뀌므로 0번이 늘 공격 카드이도록 공격 카드만 든 덱을 쓴다.
+            var battle = BattleKit.Start(combat, enemy, BattleKit.FlatDice(18, 0, 0, 0), new ConstantRandom(), 10,
+                deck: Enumerable.Repeat(combat.GetCard("10000"), 6));
 
             var beforeThreshold = battle.PlayCard(0);
             Assert.That(beforeThreshold.PhaseTransition, Is.Null);
@@ -53,8 +55,11 @@ namespace Game.Rules.Tests
             var enemy = Boss(128, 2, 2, 50, 1, 2, face: 5);
             var dice = BattleKit.FlatDice(0, 0, 0, 0);
             dice[0] = new SixSidedDie(0, 0, 0, 0, 0, 64); // 첫 카드만 64, 둘째 카드는 0
-            var random = new ScriptedRandom(5, 0, 0, 0, 0, 0);
-            var battle = BattleState.Start(combat, enemy, dice, random, 10);
+            // [C-005 난수 순서] 섞기가 굴림보다 먼저라 같은 시드(난수열)의 결과가 바뀐다. 이전 난수열 (5,0,0,0,0,0) → 지금 (0,0,5,0,0,0,0,0,0,0,0).
+            // 새 드로우 규칙: 뽑기(버린 더미 섞기)가 굴림보다 먼저다. 첫 카드: 섞기 0, 0 → 1번 굴림 5(면 64) → 적 공격 0, 0.
+            // 둘째 카드: 섞기(드로우 더미 1장 뒤 버린 더미 4장) 0, 0, 0 → 굴림 0 → 적 공격 0, 0.
+            var random = new ScriptedRandom(0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0);
+            var battle = BattleKit.Start(combat, enemy, dice, random, 10);
 
             var first = battle.PlayCard(0);
             Assert.That(battle.EnemyManpower, Is.EqualTo(new BigInteger(64)));
@@ -76,9 +81,10 @@ namespace Game.Rules.Tests
         public void DefeatingHitDoesNotTriggerPhaseOrSpendAnEnemyRoll()
         {
             var combat = BattleKit.Combat();
-            var random = new ScriptedRandom(0); // 플레이어 굴림 하나만
+            // [C-005 난수 순서] 섞기가 굴림보다 먼저라 같은 시드(난수열)의 결과가 바뀐다. 이전 난수열 (0) → 지금 (0,0,0).
+            var random = new ScriptedRandom(0, 0, 0); // 앞의 0, 0은 카드를 낼 때의 버린 더미 섞기, 마지막이 플레이어 굴림 하나
             var enemy = Boss(72, 2, 2, 50, 2, 3, face: 3);
-            var battle = BattleState.Start(combat, enemy, BattleKit.FlatDice(73, 0, 0, 0), random, 10);
+            var battle = BattleKit.Start(combat, enemy, BattleKit.FlatDice(73, 0, 0, 0), random, 10);
             var result = battle.PlayCard(0);
 
             Assert.That(result.PhaseTransition, Is.Null);
@@ -96,7 +102,9 @@ namespace Game.Rules.Tests
         {
             var combat = BattleKit.Combat();
             var enemy = new EnemyDefinition("counter-test", 1, EnemyTier.Easy, 10, 1, 1, Enumerable.Repeat(3, 6));
-            var battle = BattleState.Start(combat, enemy, BattleKit.FlatDice(6, 0, 0, 0), new ConstantRandom(), 10);
+            // 새 드로우 규칙: 손패가 통째로 바뀌므로 0번이 늘 공격 카드이도록 공격 카드만 든 덱을 쓴다.
+            var battle = BattleKit.Start(combat, enemy, BattleKit.FlatDice(6, 0, 0, 0), new ConstantRandom(), 10,
+                deck: Enumerable.Repeat(combat.GetCard("10000"), 6));
 
             battle.Pass();
             Assert.That(battle.CardsSubmitted, Is.EqualTo(0));

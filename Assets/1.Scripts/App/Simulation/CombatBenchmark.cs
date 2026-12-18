@@ -44,7 +44,9 @@ namespace Game.App.Simulation
             {
                 var snapshot = snapshots[trial % snapshots.Count];
                 var policy = PolicyFor(balance, snapshot, bonus);
-                int deckSeed = seeds.Next();
+                // T122(T105-D): 덱 섞기는 이제 BattleState가 전투 난수(battleSeed)로 한다. 예전의 별도 deckSeed·Shuffle은 없앤다.
+                // 시드 소비 순서가 바뀐다: 시행마다 seeds.Next()가 2번(deckSeed, battleSeed)에서 1번(battleSeed)으로 줄어,
+                // 같은 시드의 시행별 전투 시드가 모두 달라진다. 섞기도 전투 난수의 첫 소비가 되어 굴림 난수열이 밀린다.
                 int battleSeed = seeds.Next();
                 if (!policy.CanDamage)
                 {
@@ -52,10 +54,8 @@ namespace Game.App.Simulation
                     continue;
                 }
 
-                var deck = snapshot.Deck.ToArray();
-                Shuffle(deck, new Random(deckSeed));
                 var battle = BattleState.Start(balance, enemy, snapshot.Dice, new Random(battleSeed), leverageTenths,
-                    health, bonus, deck, enemyCards: enemyCards);
+                    health, bonus, snapshot.Deck, enemyCards: enemyCards);
                 results[trial] = PlayBattle(battle, policy, health, maxCardsPerTrial, victoryObjective);
             }
 
@@ -120,15 +120,6 @@ namespace Game.App.Simulation
             trial.TurnHitSum += hit;
             trial.TurnHitSumSquares += hit * hit;
             trial.TurnHitMax = Math.Max(trial.TurnHitMax, hit);
-        }
-
-        private static void Shuffle(CardDefinition[] deck, Random random)
-        {
-            for (int index = deck.Length - 1; index > 0; index--)
-            {
-                int swap = random.Next(index + 1);
-                (deck[index], deck[swap]) = (deck[swap], deck[index]);
-            }
         }
     }
 }

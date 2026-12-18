@@ -266,13 +266,13 @@ namespace Game.Rules.Tests
         }
 
         [Test]
-        public void StartingDeckInCombatBalanceIsThreeAttackAndOneGuardBasicCards()
+        public void StartingDeckInCombatBalanceIsThreeAttackAndThreeGuardBasicCards()
         {
             string balance = File.ReadAllText(Path.Combine(ResourceDir(), "CombatBalance.json"));
             var match = Regex.Match(balance, "\"startingDeck\"\\s*:\\s*\\[([^\\]]*)\\]");
             Assert.That(match.Success, Is.True, "battleSetup.startingDeck");
             var ids = Regex.Matches(match.Groups[1].Value, "\"(\\d+)\"").Cast<Match>().Select(m => m.Groups[1].Value).ToList();
-            Assert.That(ids, Is.EqualTo(new[] { "10000", "10000", "10000", "10100" }));
+            Assert.That(ids, Is.EqualTo(new[] { "10000", "10000", "10000", "10100", "10100", "10100" }), "T120: new draw rule, 3 + 3");
             foreach (string id in ids)
                 Assert.That(Card(id).IsBasic, Is.True, id);
             Assert.That(balance, Does.Not.Contain("startingDeckCount"), "장수는 배열 길이로 읽는다");

@@ -227,8 +227,10 @@ namespace Game.Rules.Tests
         {
             var twoHits = TestCards.Normal("20400", TestCards.A(1), TestCards.A(2, F.After(null, O.ExtraBlock(5))));
             var combat = BattleKit.Combat(twoHits);
-            var random = new ScriptedRandom(0); // 1번 주사위만 굴린다
-            var battle = BattleState.Start(combat, BattleKit.DiceEnemy(3, 2), BattleKit.FlatDice(5), random, 10,
+            // [C-005 난수 순서] 섞기가 굴림보다 먼저라 같은 시드(난수열)의 결과가 바뀐다. 이전 난수열 (0) → 지금 (0,0,0).
+            // 앞의 0, 0은 카드를 낼 때의 버린 더미 섞기(덱이 4장이라 드로우 더미가 비어 있다, 새 드로우 규칙), 마지막이 1번 주사위 굴림.
+            var random = new ScriptedRandom(0, 0, 0);
+            var battle = BattleKit.Start(combat, BattleKit.DiceEnemy(3, 2), BattleKit.FlatDice(5), random, 10,
                 deck: Enumerable.Repeat(twoHits, 4));
 
             var result = battle.PlayCard(0);
@@ -249,7 +251,7 @@ namespace Game.Rules.Tests
             var twoHits = TestCards.Normal("20400", TestCards.A(1), TestCards.A(2));
             var combat = BattleKit.Combat(TestCards.Normal("20000", TestCards.G(1)), twoHits);
             var spec = BattleKit.DeckSpec(8, new[] { "20000", "20000" }, refill: 3);
-            var battle = BattleState.Start(combat, BattleKit.DeckEnemy(10, spec), BattleKit.FlatDice(6), new ConstantRandom(), 10,
+            var battle = BattleKit.Start(combat, BattleKit.DeckEnemy(10, spec), BattleKit.FlatDice(6), new ConstantRandom(), 10,
                 deck: Enumerable.Repeat(twoHits, 4));
             battle.Pass(); // 적 방어도 8
 
@@ -300,12 +302,13 @@ namespace Game.Rules.Tests
             var battle = Start(combat, BattleKit.DiceEnemy(1000, 5), BattleKit.FlatDice(6), baseBonus: bonus,
                 deck: new[] { combat.GetCard("10000"), combat.GetCard("10100"), other, other });
 
-            var attackResult = battle.PlayCard(0);
+            // 새 드로우 규칙: 카드를 낼 때마다 손패가 통째로 바뀌므로 낼 카드를 손패 위치가 아닌 id로 찾는다.
+            var attackResult = battle.PlayCard(IndexOf(battle, "10000"));
             Assert.That(attackResult.CardDamage, Is.EqualTo(new BigInteger(attack)), "10000: the eye 6 + the bonus");
-            var guardResult = battle.PlayCard(0);
+            var guardResult = battle.PlayCard(IndexOf(battle, "10100"));
             Assert.That(guardResult.CardBlockGained, Is.EqualTo(new BigInteger(block)), "10100: the eye 6 + the same bonus");
             Assert.That(battle.PlayerBlock, Is.EqualTo(new BigInteger(block)));
-            var otherResult = battle.PlayCard(0);
+            var otherResult = battle.PlayCard(IndexOf(battle, "10002"));
             Assert.That(otherResult.CardDamage, Is.EqualTo(new BigInteger(6)), "a shop card is never boosted");
         }
 
@@ -330,8 +333,11 @@ namespace Game.Rules.Tests
 
         private static BattleState Start(CombatData combat, EnemyDefinition enemy, Game.Core.Dice.SixSidedDie[] dice,
             int leverage = 10, int baseBonus = 0, CardDefinition[] deck = null, int health = BattleKit.StartingHealth) =>
-            BattleState.Start(combat, enemy, dice, new ConstantRandom(), leverage, startingHealth: health,
+            BattleKit.Start(combat, enemy, dice, new ConstantRandom(), leverage, startingHealth: health,
                 baseCardFaceBonus: baseBonus, deck: deck);
+
+        private static int IndexOf(BattleState battle, string cardId) =>
+            battle.Hand.ToList().FindIndex(card => card.Definition.Id == cardId);
 
         private static CardDefinition[] Guards(CombatData combat, int count) =>
             Enumerable.Repeat(combat.GetCard("10100"), count).ToArray();

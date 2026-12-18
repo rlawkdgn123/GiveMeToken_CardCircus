@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
 using Game.Core.Combat;
 using Game.Core.Dice;
 using NUnit.Framework;
@@ -9,7 +10,7 @@ namespace Game.Rules.Tests
 {
     /// <summary>
     /// 전투 연결 테스트용 고정 데이터(T105 W3). Resources 없이 손으로 만든 전투 데이터라 헤드리스로 돈다.
-    /// 카탈로그에는 기본 카드 10000·10100과 테스트가 넣은 카드가 들어가고, 시작 덱은 10000 ×3 + 10100 ×1(T104), 시작 손패 4장이다.
+    /// 카탈로그에는 기본 카드 10000·10100과 테스트가 넣은 카드가 들어가고, 시작 덱은 10000 ×3 + 10100 ×3(T120, 새 드로우 규칙), 시작 손패 4장이다.
     /// </summary>
     internal static class BattleKit
     {
@@ -26,8 +27,19 @@ namespace Game.Rules.Tests
             var cards = new List<CardDefinition> { TestCards.C10000(), TestCards.C10100() };
             cards.AddRange(extraCards);
             return new CombatData(new CombatRules(StartingHealth, 10, 50, 1, 5, 2), new EnemyCatalog(rows, new[] { EnemyTier.Easy }),
-                cards, new BattleSetup(new[] { "10000", "10000", "10000", "10100" }, 4));
+                cards, new BattleSetup(new[] { "10000", "10000", "10000", "10100", "10100", "10100" }, 4));
         }
+
+        /// <summary>
+        /// 덱 순서 그대로 뽑는 전투 시작(shuffleDeck = false, T122). 전투 시작 섞기는 전투 난수를 쓰므로 고정 순서·고정 난수열이 필요한 테스트는
+        /// BattleState.Start 대신 이것을 쓴다. 섞기 자체의 테스트(DrawRuleTests)만 BattleState.Start를 직접 부른다.
+        /// </summary>
+        public static BattleState Start(CombatData balance, EnemyDefinition enemy, IEnumerable<SixSidedDie> dice, Random random,
+            int leverageTenths, BigInteger? startingHealth = null, BigInteger baseCardFaceBonus = default,
+            IEnumerable<CardDefinition> deck = null, int startingRerollStacks = 0, bool grantsVictoryReward = true,
+            Func<string, CardDefinition> enemyCards = null) =>
+            BattleState.Start(balance, enemy, dice, random, leverageTenths, startingHealth, baseCardFaceBonus, deck, startingRerollStacks,
+                grantsVictoryReward, enemyCards, shuffleDeck: false);
 
         /// <summary>주사위 4개 모두 한 값만 나오는 플레이어 주사위.</summary>
         public static SixSidedDie[] FlatDice(int value) => FlatDice(value, value, value, value);

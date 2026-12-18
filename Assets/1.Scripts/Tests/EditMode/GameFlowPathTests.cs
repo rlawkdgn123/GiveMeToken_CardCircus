@@ -249,7 +249,7 @@ namespace Game.Project.Tests
 
             return new CombatData(new CombatRules(health, 10, 50, 1, 5, 2),
                 new EnemyCatalog(rows, Enumerable.Repeat(EnemyTier.Easy, 5)), // 챕터의 일반 전투 5번
-                Basic(), new BattleSetup(new[] { "10000", "10000", "10000", "10000" }, 4));
+                Basic(), new BattleSetup(new[] { "10000", "10000", "10000", "10000", "10000" }, 4));
         }
 
         private static CardDefinition[] Basic() => new[]

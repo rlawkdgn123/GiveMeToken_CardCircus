@@ -53,6 +53,21 @@ namespace Game.Core.Combat
         public BattleCard Card { get; internal set; }
         public int PaidCost => Card?.Definition.Cost ?? 0;
 
+        private static readonly IReadOnlyList<PileMove> NoMoves = Array.AsReadOnly(Array.Empty<PileMove>());
+
+        /// <summary>비용 지불 직후의 드로우 더미 장수(낸 카드는 어느 더미에도 없다). 패스는 지금 장수. 결제 사망이면 호출 전 장수(아무것도 안 움직인다).</summary>
+        public int DrawCountAtSubmit { get; internal set; }
+
+        /// <summary>비용 지불 직후의 버린 더미 장수(낸 카드는 어느 더미에도 없다). 패스·결제 사망이면 호출 전 장수.</summary>
+        public int DiscardCountAtSubmit { get; internal set; }
+
+        /// <summary>
+        /// 이 행동에서 일어난 더미 이동의 불변 스냅샷(일어난 순서 그대로): HandDiscarded → [Reshuffled] → Drawn(0~4장, 중간에 섞기가 있으면 그 자리에) → PlayedDiscarded.
+        /// 패스·결제 사망이면 빈 목록. PlayCard 안에서 값으로 기록해 읽기 전용 목록으로 굳힌 것이라 살아 있는 더미를 가리키지 않는다.
+        /// 전투 시작 섞기와 시작 손패는 여기 없고 <see cref="BattleState.Hand"/>로 읽는다. 카드 효과가 굴림 도중 더미를 바꾸게 되면 이 계약을 아트와 다시 연다.
+        /// </summary>
+        public IReadOnlyList<PileMove> PileMoves { get; internal set; } = NoMoves;
+
         /// <summary>
         /// 카드 평가 기록(주사위 결과 항목과 after 사건 항목이 일어난 순서대로 섞인 목록 + 합계). 패스·결제 사망이면 항목 없는 빈 기록이다.
         /// </summary>

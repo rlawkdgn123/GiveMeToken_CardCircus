@@ -86,7 +86,7 @@ namespace Game.Project.Tests
             var combat = new CombatData(CombatRulesOf(),
                 new EnemyCatalog(rows, Enumerable.Repeat(EnemyTier.Easy, 5)),
                 new[] { TestCards.C10000(), TestCards.C10100() },
-                new BattleSetup(new[] { "10000", "10000", "10000", "10100" }, 4));
+                new BattleSetup(new[] { "10000", "10000", "10000", "10100", "10100" }, 4));
             var shop = new ShopSettings(6, 5, 1, 3, 1, 1, new[] { new ShopProduct(52, ShopTier.Medium) },
                 new[] { 2, 4, 6, 8, 6 }, new[] { 92, 3, 5 }, new[] { new[] { 60, 30, 10 } });
             var dice = Enumerable.Repeat(new SixSidedDie(2, 2, 2, 2, 2, 2), CardEvaluator.DiceCount).ToArray();

@@ -18,10 +18,10 @@ namespace Game.Project.Tests
             Assert.That(balance.Rules.LeverageStepTenths, Is.EqualTo(1));
             Assert.That(balance.Rules.BossFaceBonus, Is.EqualTo(2));
 
-            // 카드 카탈로그 103장(상점 101 + 기본 2), 시작 덱 = 10000 ×3 + 10100 ×1(T104), 시작 손패 4장.
+            // 카드 카탈로그 103장(상점 101 + 기본 2), 시작 덱 = 10000 ×3 + 10100 ×3(T120 새 드로우 규칙), 시작 손패 4장.
             Assert.That(balance.Cards.Count, Is.EqualTo(103));
-            Assert.That(balance.BattleSetup.StartingDeck, Is.EqualTo(new[] { "10000", "10000", "10000", "10100" }));
-            Assert.That(balance.BattleSetup.StartingDeckCount, Is.EqualTo(4));
+            Assert.That(balance.BattleSetup.StartingDeck, Is.EqualTo(new[] { "10000", "10000", "10000", "10100", "10100", "10100" }));
+            Assert.That(balance.BattleSetup.StartingDeckCount, Is.EqualTo(6));
             Assert.That(balance.BattleSetup.OpeningHandCount, Is.EqualTo(4));
             var basics = balance.Cards.Where(card => card.IsBasic).Select(card => card.Id).ToArray();
             Assert.That(basics, Is.EquivalentTo(new[] { "10000", "10100" }));
@@ -117,6 +117,20 @@ namespace Game.Project.Tests
             {
                 EnemyTier.Easy, EnemyTier.Easy, EnemyTier.Medium, EnemyTier.Medium, EnemyTier.Hard
             }));
+        }
+
+        // 토론 15-4: 시작 덱 하한(시작 손패 + 1)은 전투 데이터 로드(BattleSetup 생성자)에서 걸린다. 상점 데이터(cardRemoval)는 읽지 않는다. Unity 전용.
+        [Test]
+        public void TheLoaderRejectsAStartingDeckOfFourWithAHandOfFourWithoutAnyShopData()
+        {
+            var text = UnityEngine.Resources.Load<UnityEngine.TextAsset>("CardCircus/CombatBalance").text;
+            const string six = "\"startingDeck\": [\"10000\", \"10000\", \"10000\", \"10100\", \"10100\", \"10100\"]";
+            Assert.That(text, Does.Contain(six));
+            var four = new UnityEngine.TextAsset(text.Replace(six, "\"startingDeck\": [\"10000\", \"10000\", \"10000\", \"10100\"]"));
+            four.name = "start-deck-4";
+
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => CombatDataLoader.Load(four));
+            Assert.That(CombatDataLoader.LoadDefault().BattleSetup.StartingDeckCount, Is.EqualTo(6));
         }
 
         [Test]

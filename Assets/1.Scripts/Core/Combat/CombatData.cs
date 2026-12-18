@@ -98,13 +98,27 @@ namespace Game.Core.Combat
         public int StartingDeckCount => StartingDeck.Count;
         public int OpeningHandCount { get; }
 
+        /// <summary>
+        /// 덱(시작 덱·카드 제거 최소 덱)의 하한 = 시작 손패 + 1 (T120·D-002, 총괄 토론 15-4). 카드를 낼 때마다 낸 카드를 뺀 나머지에서
+        /// 손패를 새로 뽑으므로 시작 손패 장수를 늘 채우려면 낸 카드 1장 몫이 더 필요하다. 시작 덱 검사(이 생성자)와
+        /// 카드 제거 최소 덱 검사(SimulationDataLoader)가 이 함수 하나를 같이 쓴다. BattleState 생성자의 커스텀·테스트 덱 검사는 별개다.
+        /// </summary>
+        public static long MinimumDeckSize(int openingHandCount) => checked((long)openingHandCount + 1);
+
+        /// <summary>
+        /// 덱이 하한(시작 손패 + 1)에 못 미치는가: deckSize ≤ 시작 손패. 더하기 없이 비교하므로 openingHandCount가 int.MaxValue여도 넘치지 않는다(C-014).
+        /// 시작 덱 검사와 카드 제거 최소 덱 검사가 이 비교를 같이 쓴다. 표시 숫자(손패 + 1)는 <see cref="MinimumDeckSize"/>가 long으로 계산한다.
+        /// </summary>
+        public static bool IsDeckTooSmall(int deckSize, int openingHandCount) => deckSize <= openingHandCount;
+
         public BattleSetup(IEnumerable<string> startingDeck, int openingHandCount)
         {
             var ids = (startingDeck ?? throw new ArgumentNullException(nameof(startingDeck))).ToArray();
             if (ids.Length == 0 || ids.Any(string.IsNullOrWhiteSpace))
                 throw new ArgumentException("The starting deck lists at least one card ID.", nameof(startingDeck));
-            if (openingHandCount <= 0 || openingHandCount > ids.Length)
-                throw new ArgumentOutOfRangeException(nameof(openingHandCount));
+            if (openingHandCount <= 0 || IsDeckTooSmall(ids.Length, openingHandCount))
+                throw new ArgumentOutOfRangeException(nameof(openingHandCount),
+                    $"The starting deck ({ids.Length}) needs at least the opening hand + 1 ({MinimumDeckSize(openingHandCount)}) cards.");
 
             StartingDeck = Array.AsReadOnly(ids);
             OpeningHandCount = openingHandCount;

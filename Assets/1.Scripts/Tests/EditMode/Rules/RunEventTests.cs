@@ -47,13 +47,13 @@ namespace Game.Project.Tests
                 Assert.That(run.Phase, Is.EqualTo(RunPhase.EventReward));
                 Assert.That(run.EventCardChoices.Count, Is.EqualTo(3));
                 run.ChooseEventCard(0);
-                Assert.That(run.Deck.Count, Is.EqualTo(5));
-                Assert.That(run.Deck[4], Is.SameAs(reward));
+                Assert.That(run.Deck.Count, Is.EqualTo(6));
+                Assert.That(run.Deck[5], Is.SameAs(reward));
             }
             else
             {
                 Assert.That(run.EventCardChoices, Is.Empty);
-                Assert.That(run.Deck.Count, Is.EqualTo(4));
+                Assert.That(run.Deck.Count, Is.EqualTo(5));
             }
 
             Assert.That(run.Phase, Is.EqualTo(RunPhase.NodeSelect));
@@ -149,7 +149,7 @@ namespace Game.Project.Tests
             Assert.That(run.TryChooseEventModification(0, 1, 0), Is.True);
 
             Assert.That(run.Dice[1].Total == startingTotal + 3, Is.True);
-            Assert.That(run.Deck.Count, Is.EqualTo(4));
+            Assert.That(run.Deck.Count, Is.EqualTo(5));
             Assert.That(run.Health == before - 12, Is.True);
             Assert.That(run.Phase, Is.EqualTo(RunPhase.NodeSelect));
             Assert.That(run.ShopVisits, Is.Zero);
@@ -169,7 +169,7 @@ namespace Game.Project.Tests
             Assert.That(run.TryChooseEventOption(0), Is.True);
             Assert.That(run.Health, Is.EqualTo(preview.HealthAfterPayment));
             Assert.That(run.Phase, Is.EqualTo(RunPhase.Dead));
-            Assert.That(run.Deck.Count, Is.EqualTo(4));
+            Assert.That(run.Deck.Count, Is.EqualTo(5));
             Assert.That(run.EventCardChoices, Is.Empty);
             Assert.That(run.EventModificationChoices, Is.Empty);
             Assert.That(run.PreviewEventPayment(0), Is.Null);
@@ -268,7 +268,7 @@ namespace Game.Project.Tests
             var combat = new CombatData(new CombatRules(30, 10, 50, 1, 5, 2),
                 new EnemyCatalog(Enum.GetValues(typeof(EnemyTier)).Cast<EnemyTier>().Select(tier => new EnemyDefinition(
                     $"enemy-{tier}", 1, tier, 3, 1, 1, new[] { 1, 1, 1, 1, 1, 1 })), new[] { EnemyTier.Easy }),
-                Catalog(), new BattleSetup(new[] { "10000", "10000", "10000", "10000" }, 4));
+                Catalog(), new BattleSetup(new[] { "10000", "10000", "10000", "10000", "10000" }, 4));
             var shop = new ShopSettings(6, 5, 1, 3, 1, 1, new[] { new ShopProduct(52, ShopTier.Medium) },
                 new[] { 2, 4, 6, 8, 6 }, new[] { 92, 3, 5 }, new[] { new[] { 60, 30, 10 } });
             var dice = Enumerable.Repeat(new SixSidedDie(2, 2, 2, 2, 2, 2), CardEvaluator.DiceCount).ToArray();
@@ -347,7 +347,7 @@ namespace Game.Project.Tests
                 $"enemy-{tier}", 1, tier, 3, 1, 1, new[] { 1, 1, 1, 1, 1, 1 }));
             var combat = new CombatData(new CombatRules(startingHealth, 10, 50, 1, 5, 2),
                 new EnemyCatalog(rows, Enumerable.Repeat(EnemyTier.Easy, 5)), // 챕터의 일반 전투 5번
-                Catalog(), new BattleSetup(new[] { "10000", "10000", "10000", "10000" }, 4));
+                Catalog(), new BattleSetup(new[] { "10000", "10000", "10000", "10000", "10000" }, 4));
             var rewardCards = new ShopCardSettings(3, 6, 10, new[] { new ShopCardProduct(reward, ShopCardTier.Normal) });
             var shop = new ShopSettings(6, 5, 1, 3, 1, 1, new[] { new ShopProduct(52, ShopTier.Medium) },
                 new[] { 2, 4, 6, 8, 6 }, new[] { 92, 3, 5 }, new[] { new[] { 60, 30, 10 } }, rewardCards);

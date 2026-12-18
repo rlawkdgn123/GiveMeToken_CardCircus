@@ -17,13 +17,15 @@ namespace Game.Rules.Tests
         private static SixSidedDie[] StandardDice() =>
             Enumerable.Repeat(new SixSidedDie(1, 2, 3, 4, 5, 6), 4).ToArray();
 
-        // 눈 순서대로 ScriptedRandom 값을 만든다(눈 − 1).
-        private static ScriptedRandom Rolls(params int[] eyes) => new ScriptedRandom(eyes.Select(eye => eye - 1).ToArray());
+            // [C-005 난수 순서] 섞기가 굴림보다 먼저라 같은 시드(난수열)의 결과가 바뀐다. 이전 눈 난수열 앞에 0, 0이 붙는다(예: 10004 눈 1,1,3 → 값 0,0,0,0,2).
+        // 눈 순서대로 ScriptedRandom 값을 만든다(눈 − 1). 앞의 0, 0은 4장 덱의 첫 카드를 낼 때 하는 버린 더미 섞기(상한 3, 2)다:
+        // 새 드로우 규칙은 평가보다 먼저 손패를 다시 뽑으므로 드로우 더미가 빈 덱은 주사위 굴림 전에 난수 2개를 쓴다.
+        private static ScriptedRandom Rolls(params int[] eyes) => new ScriptedRandom(new[] { 0, 0 }.Concat(eyes.Select(eye => eye - 1)).ToArray());
 
         private static BattleState Battle(CardDefinition card, ScriptedRandom random, int manpower = 1000, int count = 9)
         {
             var combat = BattleKit.Combat(card);
-            return BattleState.Start(combat, BattleKit.DiceEnemy(manpower, count), StandardDice(), random, 10,
+            return BattleKit.Start(combat, BattleKit.DiceEnemy(manpower, count), StandardDice(), random, 10,
                 deck: Enumerable.Repeat(card, 4));
         }
 
@@ -87,12 +89,13 @@ namespace Game.Rules.Tests
         public void Card10009RandomDamageUsesTheBattleRandomAndIsBlockedByTheEnemyBlock()
         {
             // 난수: 플레이어 굴림 하나(0 → 눈 1, 결과 0으로 set), 무작위 피해 0~30에서 31 가지 중 17.
-            var random = new ScriptedRandom(0, 17);
+            // [C-005 난수 순서] 섞기가 굴림보다 먼저라 같은 시드(난수열)의 결과가 바뀐다. 이전 난수열 (0,17), 상한 (6,31) → 지금 (0,0,0,17), 상한 (3,2,6,31).
+            var random = new ScriptedRandom(0, 0, 0, 17);
             var battle = Battle(TestCards.C10009(), random);
 
             var result = battle.PlayCard(0);
 
-            Assert.That(random.Bounds, Is.EqualTo(new[] { 6, 31 }));
+            Assert.That(random.Bounds, Is.EqualTo(new[] { 3, 2, 6, 31 }));
             Assert.That(result.CardDamage, Is.EqualTo(new BigInteger(17)));
             Assert.That(result.CardUnblocked, Is.EqualTo(new BigInteger(17)));
             Assert.That(battle.EnemyManpower, Is.EqualTo(new BigInteger(983)));
@@ -105,8 +108,9 @@ namespace Game.Rules.Tests
             var guard = TestCards.Normal("20000", TestCards.G(1));
             var combat = BattleKit.Combat(guard, TestCards.C30005());
             var spec = BattleKit.DeckSpec(4, new[] { "20000", "20000" }, refill: 5);
-            var random = new ScriptedRandom(0, 2, 2, 4); // 적 행동의 굴림 하나(면 모두 4), 그 뒤 플레이어 눈 3, 3, 5
-            var battle = BattleState.Start(combat, BattleKit.DeckEnemy(1000, spec), StandardDice(), random, 10,
+            // [C-005 난수 순서] 섞기가 굴림보다 먼저라 같은 시드(난수열)의 결과가 바뀐다. 이전 난수열 (0,2,2,4) → 지금 (0,0,0,2,2,4).
+            var random = new ScriptedRandom(0, 0, 0, 2, 2, 4); // 적 행동의 굴림 하나(면 모두 4), 카드를 낼 때의 섞기 0, 0, 그 뒤 플레이어 눈 3, 3, 5
+            var battle = BattleKit.Start(combat, BattleKit.DeckEnemy(1000, spec), StandardDice(), random, 10,
                 deck: Enumerable.Repeat(combat.GetCard("30005"), 4));
             battle.Pass();
             Assert.That(battle.EnemyBlock, Is.EqualTo(new BigInteger(4)));

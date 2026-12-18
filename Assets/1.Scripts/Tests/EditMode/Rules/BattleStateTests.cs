@@ -15,17 +15,19 @@ namespace Game.Rules.Tests
     public sealed class BattleStateTests
     {
         [Test]
-        public void StartingDeckComesFromTheDataIdsAndTheOpeningHandIsTheWholeDeck()
+        public void StartingDeckComesFromTheDataIdsAndTheOpeningHandIsTheFirstFourCards()
         {
             var combat = BattleKit.Combat();
-            Assert.That(combat.BattleSetup.StartingDeck, Is.EqualTo(new[] { "10000", "10000", "10000", "10100" }));
-            Assert.That(combat.BattleSetup.StartingDeckCount, Is.EqualTo(4));
-            Assert.That(combat.CreateStartingDeck().Select(card => card.Id), Is.EqualTo(new[] { "10000", "10000", "10000", "10100" }));
+            var ids = new[] { "10000", "10000", "10000", "10100", "10100", "10100" };
+            Assert.That(combat.BattleSetup.StartingDeck, Is.EqualTo(ids));
+            Assert.That(combat.BattleSetup.StartingDeckCount, Is.EqualTo(6));
+            Assert.That(combat.CreateStartingDeck().Select(card => card.Id), Is.EqualTo(ids));
             Assert.That(combat.CreateStartingDeck().All(card => card.IsBasic && !card.Removable), Is.True);
 
-            var battle = BattleState.Start(combat, BattleKit.DiceEnemy(100, 3), BattleKit.FlatDice(1), new ConstantRandom(), 10);
+            var battle = BattleKit.Start(combat, BattleKit.DiceEnemy(100, 3), BattleKit.FlatDice(1), new ConstantRandom(), 10);
             Assert.That(battle.Hand.Select(card => card.Definition.Id), Is.EqualTo(new[] { "10000", "10000", "10000", "10100" }));
             Assert.That(battle.Hand.Select(card => card.InstanceId), Is.EqualTo(new[] { 0, 1, 2, 3 }));
+            Assert.That(battle.DrawPileCards.Select(card => card.InstanceId), Is.EqualTo(new[] { 4, 5 }));
             Assert.That(battle.PlayerBlock, Is.EqualTo(BigInteger.Zero));
             Assert.That(battle.EnemyBlock, Is.EqualTo(BigInteger.Zero));
         }
@@ -44,7 +46,7 @@ namespace Game.Rules.Tests
             Assert.Throws<ArgumentException>(() => new BattleSetup(Array.Empty<string>(), 1));
             Assert.Throws<ArgumentOutOfRangeException>(() => new BattleSetup(new[] { "10000" }, 2));
 
-            var data = new CombatData(rules, enemies, catalog, new BattleSetup(new[] { "10000", "10100" }, 2));
+            var data = new CombatData(rules, enemies, catalog, new BattleSetup(new[] { "10000", "10100", "10100" }, 2));
             Assert.That(data.FindCard("10100"), Is.SameAs(catalog[1]));
             Assert.That(data.FindCard("nope"), Is.Null);
             Assert.Throws<ArgumentException>(() => data.GetCard("nope"));
@@ -54,7 +56,9 @@ namespace Game.Rules.Tests
         public void BaseAttackCardPaysThenRollsOnlyDieOneAndAddsTheBossBonusToTheResultAndCountsOnce()
         {
             var combat = BattleKit.Combat();
-            var random = new ScriptedRandom(3);
+            // [C-005 난수 순서] 섞기가 굴림보다 먼저라 같은 시드(난수열)의 결과가 바뀐다. 이전 난수열 (3) → 지금 (0,0,3), 호출 수 1 → 3.
+            // 새 드로우 규칙: 뽑기가 평가보다 먼저라 드로우 더미 2장 뒤 버린 더미(3장) 섞기 난수 2개(상한 3, 2)가 먼저 나가고 주사위 굴림이 그다음이다.
+            var random = new ScriptedRandom(0, 0, 3);
             var dice = new[]
             {
                 new SixSidedDie(Enumerable.Range(10, SixSidedDie.FaceCount)),
@@ -62,7 +66,7 @@ namespace Game.Rules.Tests
                 new SixSidedDie(Enumerable.Range(30, SixSidedDie.FaceCount)),
                 new SixSidedDie(Enumerable.Range(40, SixSidedDie.FaceCount))
             };
-            var battle = BattleState.Start(combat, BattleKit.DiceEnemy(100, 3), dice, random, 50, baseCardFaceBonus: 2);
+            var battle = BattleKit.Start(combat, BattleKit.DiceEnemy(100, 3), dice, random, 50, baseCardFaceBonus: 2);
             random.OnNext = () =>
             {
                 Assert.That(battle.PlayerHealth, Is.EqualTo(new BigInteger(27)), "the cost is paid before the roll");
@@ -89,16 +93,17 @@ namespace Game.Rules.Tests
             Assert.That(result.EnemyAttackRolls, Is.Empty);
             Assert.That(battle.EnemyManpower, Is.EqualTo(new BigInteger(85)));
             Assert.That(battle.RemainingEnemyCount, Is.EqualTo(2));
-            Assert.That(battle.Hand.Select(card => card.InstanceId), Is.EqualTo(new[] { 1, 2, 3, 0 }),
-                "the played card is discarded and the empty draw pile reshuffles it back (one card, no draw)");
-            Assert.That(random.CallCount, Is.EqualTo(1));
+            Assert.That(battle.Hand.Select(card => card.InstanceId), Is.EqualTo(new[] { 4, 5, 2, 3 }),
+                "the whole hand is replaced: the two draw-pile cards first, then two from the reshuffled discard (1, 2, 3 → 2, 3, 1)");
+            Assert.That(battle.DiscardPile.Select(card => card.InstanceId), Is.EqualTo(new[] { 0 }), "the played card is discarded last");
+            Assert.That(random.Bounds, Is.EqualTo(new[] { 3, 2, 6 }));
         }
 
         [Test]
         public void BaseGuardCardAddsTheBossBonusToItsBlockAndDoesNotDamageTheEnemy()
         {
             var combat = BattleKit.Combat();
-            var battle = BattleState.Start(combat, BattleKit.DiceEnemy(100, 3), BattleKit.FlatDice(4), new ConstantRandom(), 10,
+            var battle = BattleKit.Start(combat, BattleKit.DiceEnemy(100, 3), BattleKit.FlatDice(4), new ConstantRandom(), 10,
                 baseCardFaceBonus: 2);
             int guardIndex = battle.Hand.ToList().FindIndex(card => card.Definition.Id == "10100");
 
@@ -117,14 +122,16 @@ namespace Game.Rules.Tests
             var combat = BattleKit.Combat();
             var random = new ScriptedRandom(Enumerable.Repeat(0, 13).ToArray());
             var deck = Enumerable.Repeat(combat.GetCard("10000"), 5);
-            var battle = BattleState.Start(combat, BattleKit.DiceEnemy(100, 10), BattleKit.FlatDice(1), random, 10, deck: deck);
+            var battle = BattleKit.Start(combat, BattleKit.DiceEnemy(100, 10), BattleKit.FlatDice(1), random, 10, deck: deck);
 
             Assert.That(battle.DrawCount, Is.EqualTo(1));
             Assert.That(random.CallCount, Is.Zero);
             battle.PlayCard(0);
-            Assert.That(battle.Hand.Select(card => card.InstanceId), Is.EqualTo(new[] { 1, 2, 3, 4 }));
+            // 남은 드로우 더미(4번)를 먼저 뽑고, 비면 버린 더미(1, 2, 3)를 섞어(0 난수 → 2, 3, 1) 이어서 뽑는다. 낸 0번은 섞기에 끼지 않는다.
+            Assert.That(battle.Hand.Select(card => card.InstanceId), Is.EqualTo(new[] { 4, 2, 3, 1 }));
             Assert.That(battle.DiscardPile.Select(card => card.InstanceId), Is.EqualTo(new[] { 0 }));
             Assert.That(battle.DrawCount, Is.Zero);
+            Assert.That(random.Bounds.Take(2), Is.EqualTo(new[] { 3, 2 }), "the shuffle draws come before the dice roll");
         }
 
         [Test]
@@ -132,7 +139,7 @@ namespace Game.Rules.Tests
         {
             var combat = BattleKit.Combat();
             var random = new ScriptedRandom(Enumerable.Repeat(0, 10).ToArray());
-            var battle = BattleState.Start(combat, BattleKit.DiceEnemy(100, 10), BattleKit.FlatDice(1), random, 10,
+            var battle = BattleKit.Start(combat, BattleKit.DiceEnemy(100, 10), BattleKit.FlatDice(1), random, 10,
                 deck: Enumerable.Repeat(combat.GetCard("10000"), 7));
 
             var opening = battle.DrawPileCards;
@@ -140,8 +147,10 @@ namespace Game.Rules.Tests
             Assert.That(battle.DrawCount, Is.EqualTo(3));
 
             battle.PlayCard(0);
-            Assert.That(battle.Hand.Last().InstanceId, Is.EqualTo(opening[0].InstanceId), "index 0 is the next card drawn");
-            Assert.That(battle.DrawPileCards.Select(card => card.InstanceId), Is.EqualTo(new[] { 5, 6 }));
+            Assert.That(battle.Hand.Take(3).Select(card => card.InstanceId), Is.EqualTo(opening.Select(card => card.InstanceId)),
+                "the draw pile is drawn first, index 0 first");
+            Assert.That(battle.DrawPileCards.Select(card => card.InstanceId), Is.EqualTo(new[] { 3, 1 }),
+                "the old pile is gone, the rest is the reshuffled discard (1, 2, 3 → 2, 3, 1) minus the one drawn");
             Assert.That(opening.Select(card => card.InstanceId), Is.EqualTo(new[] { 4, 5, 6 }), "earlier result is a snapshot");
 
             var all = battle.DrawPileCards.Concat(battle.Hand).Concat(battle.DiscardPile).Select(card => card.InstanceId);
@@ -154,7 +163,7 @@ namespace Game.Rules.Tests
         {
             var combat = BattleKit.Combat();
             var random = new ScriptedRandom();
-            var battle = BattleState.Start(combat, BattleKit.DiceEnemy(100, 1), BattleKit.FlatDice(20), random, 10,
+            var battle = BattleKit.Start(combat, BattleKit.DiceEnemy(100, 1), BattleKit.FlatDice(20), random, 10,
                 startingHealth: startingHealth);
             var hand = battle.Hand.ToArray();
             var preview = battle.PreviewCard(0);
@@ -185,7 +194,7 @@ namespace Game.Rules.Tests
         {
             // 00번 카드(20000 등)는 효과만 없다. 주사위는 있으니 공이면 눈만큼 피해, 수면 눈만큼 방어도다.
             var combat = BattleKit.Combat(TestCards.Normal("20000", TestCards.A(1), TestCards.G(2)));
-            var battle = BattleState.Start(combat, BattleKit.DiceEnemy(100, 3), BattleKit.FlatDice(4, 5, 1, 1), new ConstantRandom(), 10,
+            var battle = BattleKit.Start(combat, BattleKit.DiceEnemy(100, 3), BattleKit.FlatDice(4, 5, 1, 1), new ConstantRandom(), 10,
                 deck: new[] { combat.GetCard("20000"), combat.GetCard("10000"), combat.GetCard("10000"), combat.GetCard("10000") });
 
             Assert.That(battle.PreviewCard(0).HasSupportedEffect, Is.True);
@@ -200,9 +209,11 @@ namespace Game.Rules.Tests
         [Test]
         public void AtUnitLeverageEnemyDamageEqualsSumOfRecordedRollsForCardAndPass()
         {
-            var random = new ScriptedRandom(0, 5, 0, 2, 3, 4, 2);
+            // [C-005 난수 순서] 섞기가 굴림보다 먼저라 같은 시드(난수열)의 결과가 바뀐다. 이전 난수열 (0,5,0,2,3,4,2) → 지금 (0,0,0,5,0,2,3,4,2), 상한 목록 6×7 → 3,2,6×7.
+            // 앞의 0, 0은 카드를 낼 때 먼저 하는 버린 더미 섞기(상한 3, 2, 새 드로우 규칙).
+            var random = new ScriptedRandom(0, 0, 0, 5, 0, 2, 3, 4, 2);
             var enemy = new EnemyDefinition("enemy-test", 1, EnemyTier.Easy, 100, 1, 3, new[] { 1, 1, 2, 2, 3, 3 });
-            var battle = BattleState.Start(BattleKit.Combat(), enemy, BattleKit.FlatDice(1), random, 10);
+            var battle = BattleKit.Start(BattleKit.Combat(), enemy, BattleKit.FlatDice(1), random, 10);
             var card = battle.PlayCard(0);
             var pass = battle.Pass();
 
@@ -217,7 +228,7 @@ namespace Game.Rules.Tests
                 Assert.That(result.EnemyHealthLost, Is.EqualTo(total));
             }
             Assert.That(battle.IncomingDamage, Is.EqualTo(card.EnemyDamage + pass.EnemyDamage));
-            Assert.That(random.Bounds, Is.EqualTo(Enumerable.Repeat(6, 7)));
+            Assert.That(random.Bounds, Is.EqualTo(new[] { 3, 2 }.Concat(Enumerable.Repeat(6, 7))));
         }
 
         [Test]
@@ -225,7 +236,7 @@ namespace Game.Rules.Tests
         {
             var random = new ScriptedRandom(5, 0, 2, 1, 1, 1);
             var enemy = new EnemyDefinition("enemy-test", 1, EnemyTier.Easy, 100, 3, 3, new[] { 1, 1, 2, 2, 3, 3 });
-            var battle = BattleState.Start(BattleKit.Combat(), enemy, BattleKit.FlatDice(1), random, 11);
+            var battle = BattleKit.Start(BattleKit.Combat(), enemy, BattleKit.FlatDice(1), random, 11);
             var first = battle.Pass();
             var second = battle.Pass();
 
@@ -241,9 +252,10 @@ namespace Game.Rules.Tests
         public void PassImmediatelyAttacksAndResetsCountWithNoOtherChanges()
         {
             var combat = BattleKit.Combat();
-            var random = new ScriptedRandom(0, 5, 5);
+            // [C-005 난수 순서] 섞기가 굴림보다 먼저라 같은 시드(난수열)의 결과가 바뀐다. 이전 난수열 (0,5,5) → 지금 (0,0,0,5,5).
+            var random = new ScriptedRandom(0, 0, 0, 5, 5); // 앞의 0, 0은 카드를 낼 때의 버린 더미 섞기
             var enemy = new EnemyDefinition("enemy-test", 1, EnemyTier.Easy, 100, 3, 2, new[] { 1, 1, 2, 2, 3, 3 });
-            var battle = BattleState.Start(combat, enemy, BattleKit.FlatDice(1), random, 11,
+            var battle = BattleKit.Start(combat, enemy, BattleKit.FlatDice(1), random, 11,
                 deck: Enumerable.Repeat(combat.GetCard("10000"), 6));
             battle.PlayCard(0);
             var hand = battle.Hand.ToArray();
@@ -262,15 +274,16 @@ namespace Game.Rules.Tests
             Assert.That(battle.Hand, Is.EqualTo(hand));
             Assert.That(battle.DiscardPile, Is.EqualTo(discarded));
             Assert.That(battle.DrawCount, Is.EqualTo(1));
-            Assert.That(random.CallCount, Is.EqualTo(3));
+            Assert.That(random.CallCount, Is.EqualTo(5));
         }
 
         [Test]
         public void CountZeroAfterNonlethalCardMakesEnemyAttackAndCanEndBattle()
         {
-            var random = new ScriptedRandom(0, 5);
+            // [C-005 난수 순서] 섞기가 굴림보다 먼저라 같은 시드(난수열)의 결과가 바뀐다. 이전 난수열 (0,5) → 지금 (0,0,0,5).
+            var random = new ScriptedRandom(0, 0, 0, 5); // 앞의 0, 0은 카드를 낼 때의 버린 더미 섞기
             var enemy = new EnemyDefinition("enemy-test", 1, EnemyTier.Easy, 100, 1, 1, new[] { 1, 1, 2, 2, 3, 3 });
-            var battle = BattleState.Start(BattleKit.Combat(), enemy, BattleKit.FlatDice(1), random, 15, startingHealth: 7);
+            var battle = BattleKit.Start(BattleKit.Combat(), enemy, BattleKit.FlatDice(1), random, 15, startingHealth: 7);
             var result = battle.PlayCard(0);
 
             Assert.That(result.EnemyAttacked, Is.True);
@@ -285,8 +298,9 @@ namespace Game.Rules.Tests
         public void KillingCardDiscardsAndDrawsBeforeVictoryAndPreventsEnemyAction()
         {
             var combat = BattleKit.Combat();
-            var random = new ScriptedRandom(0);
-            var battle = BattleState.Start(combat, BattleKit.DiceEnemy(6, 1), BattleKit.FlatDice(7), random, 11,
+            // [C-005 난수 순서] 섞기가 굴림보다 먼저라 같은 시드(난수열)의 결과가 바뀐다. 이전 난수열 (0) → 지금 (0,0,0).
+            var random = new ScriptedRandom(0, 0, 0); // 앞의 0, 0은 카드를 낼 때의 버린 더미 섞기, 마지막이 주사위 굴림
+            var battle = BattleKit.Start(combat, BattleKit.DiceEnemy(6, 1), BattleKit.FlatDice(7), random, 11,
                 deck: Enumerable.Repeat(combat.GetCard("10000"), 5));
 
             var result = battle.PlayCard(0);
@@ -297,7 +311,7 @@ namespace Game.Rules.Tests
             Assert.That(result.DidOverkill, Is.True, "7 unblocked damage > 6 manpower at the start of the card");
             Assert.That(result.VictoryReward, Is.EqualTo(new BigInteger(13)), "ceil((6 + 5) × 1.1) = 13");
             Assert.That(battle.PlayerHealth, Is.EqualTo(new BigInteger(30 - 3 + 13)));
-            Assert.That(battle.Hand.Select(card => card.InstanceId), Is.EqualTo(new[] { 1, 2, 3, 4 }));
+            Assert.That(battle.Hand.Select(card => card.InstanceId), Is.EqualTo(new[] { 4, 2, 3, 1 }));
             Assert.That(battle.DiscardPile.Select(card => card.InstanceId), Is.EqualTo(new[] { 0 }));
             Assert.That(battle.RemainingEnemyCount, Is.Zero);
             Assert.Throws<InvalidOperationException>(() => battle.PlayCard(0));
@@ -307,7 +321,7 @@ namespace Game.Rules.Tests
         public void ExactKillIsNotAnOverkillAndPaysOnlyTheBaseReward()
         {
             var combat = BattleKit.Combat();
-            var battle = BattleState.Start(combat, BattleKit.DiceEnemy(7, 1), BattleKit.FlatDice(7), new ConstantRandom(), 10);
+            var battle = BattleKit.Start(combat, BattleKit.DiceEnemy(7, 1), BattleKit.FlatDice(7), new ConstantRandom(), 10);
 
             var result = battle.PlayCard(0);
 
@@ -329,8 +343,10 @@ namespace Game.Rules.Tests
                 TestCards.A(2));
             combat = BattleKit.Combat(card);
             // 1번 주사위: 인덱스 1 → 최솟값 1 → 재굴림(인덱스 0 → 1). 2번: 인덱스 0 → 2(최솟값) → 재굴림(인덱스 5 → 6).
-            var random = new ScriptedRandom(1, 0, 0, 5);
-            var battle = BattleState.Start(combat, BattleKit.DiceEnemy(1000, 3), dice, random, 10,
+            // [C-005 난수 순서] 섞기가 굴림보다 먼저라 같은 시드(난수열)의 결과가 바뀐다. 이전 난수열 (1,0,0,5) → 지금 (0,0,1,0,0,5).
+            // 앞의 0, 0은 카드를 낼 때의 버린 더미 섞기(덱이 4장이라 드로우 더미가 비어 있다).
+            var random = new ScriptedRandom(0, 0, 1, 0, 0, 5);
+            var battle = BattleKit.Start(combat, BattleKit.DiceEnemy(1000, 3), dice, random, 10,
                 deck: Enumerable.Repeat(card, 4), startingRerollStacks: 2);
 
             var result = battle.PlayCard(0);
@@ -352,7 +368,7 @@ namespace Game.Rules.Tests
         {
             var combat = BattleKit.Combat();
             var custom = TestCards.C10000();
-            var battle = BattleState.Start(combat, BattleKit.DiceEnemy(100, 5), BattleKit.FlatDice(2), new ConstantRandom(), 10,
+            var battle = BattleKit.Start(combat, BattleKit.DiceEnemy(100, 5), BattleKit.FlatDice(2), new ConstantRandom(), 10,
                 deck: new[] { custom, custom, custom, custom });
 
             Assert.That(battle.Hand.All(card => ReferenceEquals(card.Definition, custom)), Is.True);
@@ -364,7 +380,7 @@ namespace Game.Rules.Tests
         {
             var combat = BattleKit.Combat(TestCards.Normal("20000", TestCards.G(1), TestCards.G(2)));
             var spec = BattleKit.DeckSpec(5, new[] { "20000", "20000" }, refill: 3);
-            var battle = BattleState.Start(combat, BattleKit.DeckEnemy(40, spec), BattleKit.FlatDice(1), new ConstantRandom(), 12);
+            var battle = BattleKit.Start(combat, BattleKit.DeckEnemy(40, spec), BattleKit.FlatDice(1), new ConstantRandom(), 12);
             battle.Pass(); // 적 방어도 10을 쌓게 한다
             Assert.That(battle.EnemyBlock, Is.EqualTo(new BigInteger(10)));
             var health = battle.PlayerHealth;
@@ -385,7 +401,7 @@ namespace Game.Rules.Tests
         public void DebugWinInAnEventBattleGivesNoRewardAndDebugSetHealthKeepsTheDead()
         {
             var combat = BattleKit.Combat();
-            var battle = BattleState.Start(combat, BattleKit.DiceEnemy(40, 3), BattleKit.FlatDice(1), new ConstantRandom(), 10,
+            var battle = BattleKit.Start(combat, BattleKit.DiceEnemy(40, 3), BattleKit.FlatDice(1), new ConstantRandom(), 10,
                 grantsVictoryReward: false);
             battle.DebugSetHealth(999);
             Assert.That(battle.PlayerHealth, Is.EqualTo(new BigInteger(999)));
@@ -395,7 +411,7 @@ namespace Game.Rules.Tests
             Assert.That(battle.VictoryReward, Is.EqualTo(BigInteger.Zero));
             Assert.That(battle.PlayerHealth, Is.EqualTo(new BigInteger(999)));
 
-            var dead = BattleState.Start(combat, BattleKit.DiceEnemy(40, 3), BattleKit.FlatDice(1), new ConstantRandom(), 10, startingHealth: 1);
+            var dead = BattleKit.Start(combat, BattleKit.DiceEnemy(40, 3), BattleKit.FlatDice(1), new ConstantRandom(), 10, startingHealth: 1);
             dead.PlayCard(0);
             Assert.That(dead.Status, Is.EqualTo(BattleStatus.Dead));
             dead.DebugSetHealth(50);

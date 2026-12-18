@@ -299,7 +299,7 @@ namespace Game.Rules.Tests
                 EnemyRefillShape.Cycle, new[] { 1, 2 }, new[] { 2 });
             var catalog = new[] { HitOne, HitTwo }.ToDictionary(card => card.Id);
             var balance = Balance(spec);
-            var battle = BattleState.Start(balance, balance.Enemies.Get(1, EnemyTier.Easy), PlayerDice(), new Random(5),
+            var battle = BattleKit.Start(balance, balance.Enemies.Get(1, EnemyTier.Easy), PlayerDice(), new Random(5),
                 leverage, startingHealth: 100, enemyCards: id => catalog.TryGetValue(id, out var card) ? card : null);
 
             Assert.That(battle.EnemyDeck, Is.Not.Null);
@@ -323,7 +323,9 @@ namespace Game.Rules.Tests
             Assert.That(battle.RemainingEnemyCount, Is.EqualTo(2), "next refill value");
             Assert.That(battle.NextEnemyRefill, Is.EqualTo(1), "and the one after wraps around");
 
-            var second = battle.PlayCard(0);
+            // [C-005 난수 순서] 섞기가 굴림보다 먼저라 같은 시드(난수열)의 결과가 바뀐다. 이전 같은 시드 Random(5)에서 첫 카드 뒤 손패 0번: 이전 10000(인스턴스 1) → 지금 10100(인스턴스 3). 그대로 두면 방어도가 적 피해를 막아 IncomingDamage 기대값(18, 28)이 깨졌다.
+            // 새 드로우 규칙: 첫 카드 뒤 손패가 섞여 다시 뽑히므로 0번이 방어 카드(10100)일 수 있다. 방어도가 적 피해를 막지 않게 공격 카드를 고른다.
+            var second = battle.PlayCard(battle.Hand.ToList().FindIndex(card => card.Definition.Id == "10000"));
             Assert.That(second.EnemyTurn, Is.Null);
             Assert.That(battle.RemainingEnemyCount, Is.EqualTo(1));
             var pass = battle.Pass();
@@ -335,7 +337,7 @@ namespace Game.Rules.Tests
         public void DiceEnemyKeepsTheAttackDiceRoll()
         {
             var balance = Balance(null);
-            var battle = BattleState.Start(balance, balance.Enemies.Get(1, EnemyTier.Easy), PlayerDice(), new Random(5), 10,
+            var battle = BattleKit.Start(balance, balance.Enemies.Get(1, EnemyTier.Easy), PlayerDice(), new Random(5), 10,
                 startingHealth: 100);
             Assert.That(battle.EnemyDeck, Is.Null);
             Assert.That(battle.EnemyForecast, Is.Empty);
@@ -353,7 +355,7 @@ namespace Game.Rules.Tests
                 deck: tier == EnemyTier.Easy ? easyDeck : null));
             return new CombatData(new CombatRules(30, 10, 50, 1, 5, 2), new EnemyCatalog(rows, new[] { EnemyTier.Easy }),
                 new[] { TestCards.C10000(), TestCards.C10100() },
-                new BattleSetup(new[] { "10000", "10000", "10000", "10100" }, 4));
+                new BattleSetup(new[] { "10000", "10000", "10000", "10100", "10100" }, 4));
         }
 
         private static Game.Core.Dice.SixSidedDie[] PlayerDice() =>
