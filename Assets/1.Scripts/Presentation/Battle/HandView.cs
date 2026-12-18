@@ -85,6 +85,19 @@ namespace Game.Presentation.Battle
             }
         }
 
+        /// <summary>
+        /// 뽑은 카드 한 장을 손패 끝에 넣는다(T105-D 손패 교체 연출). worldFrom(드로우 더미 맨 위)에서 시작하고 손패가 한 장 늘어난
+        /// 부채꼴의 제 자리로 Layout()이 끌어온다. 다른 카드도 같은 방식으로 새 자리로 벌어진다.
+        /// </summary>
+        public CardView AddDrawn(HandEntry entry, Vector3 worldFrom, float startScale, BigInteger baseCardFaceBonus = default)
+        {
+            var view = CardView.Create(transform, entry.Definition, entry.Card, catalog, textSource, baseCardFaceBonus);
+            views.Add(view);
+            hoveredIndex = -1;
+            view.ApplyImmediate(transform.InverseTransformPoint(worldFrom), 0f, startScale);
+            return view;
+        }
+
         /// <summary>카드 한 장에 사망 경고를 건다(§6.11). 판정 값은 호출하는 쪽이 코어에서 받아 넘긴다.</summary>
         public void SetFatalWarning(int index, bool fatal)
         {

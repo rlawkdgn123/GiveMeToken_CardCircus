@@ -16,7 +16,7 @@ namespace Game.Presentation.Battle
     /// P5 전투 연결(A-8): RunProgression 명령(PlayCard/Pass)만 부르고, 돌아온 BattleActionResult와 BattleState 값을 순서대로 연출한다.
     /// 화면은 규칙을 계산하지 않는다(체력·인력·피해·보상 숫자는 모두 코어 값 그대로). 전투가 끝나면 onFinished를 부르며,
     /// RunProgression.CompleteBattle() 호출과 다음 화면 전환은 호출하는 쪽(App 흐름)이 맡는다.
-    /// 연출 순서(ART_BIBLE §6.3): 비용 지불 → 주사위 1~4 굴림(최솟값 재굴림) → 피해 → 버림·드로우 → 적 카운트 → (0이면) 적 공격.
+    /// 연출 순서(ART_BIBLE §6.3, T105-D): 비용 지불 → 남은 손패 버림 → [섞기] → 한 장씩 뽑기(코어 PileMoves 순서) → 주사위 1~k 굴림 → 효과 → 낸 카드 버림 → 적 카운트 → (0이면) 적 공격.
     /// </summary>
     public sealed partial class BattleScreen
     {
@@ -286,23 +286,24 @@ namespace Game.Presentation.Battle
             // 결제로 사망: 카드는 처리되지 않는다(기획서 §5).
             if (result.Status == BattleStatus.Dead && result.PlayerRolls.Count == 0)
             {
-                if (played != null) Destroy(played.gameObject);
+                yield return PlayPaidAway(played); // 버린 더미로 날아가지 않고 제출 자리에서 흐려지며 사라진다
                 yield return FinishSequence(result.Status);
                 yield break;
             }
 
-            // 2) T105: 카드 결과 재생. 코어 Evaluation.Entries를 일어난 순서대로(주사위 사용 = 굴림 → 결과, 사건 = 추가 피해·방어도 변화 등)
+            // 2) T105-D 손패 교체: 코어가 준 PileMoves(손패 버림 → 섞기 → 뽑기)를 순서대로 보인다. 새 손패는 굴림 동안 보이되 잠겨 있다.
+            yield return PlayHandSwap(result);
+
+            // 3) T105: 카드 결과 재생. 코어 Evaluation.Entries를 일어난 순서대로(주사위 사용 = 굴림 → 결과, 사건 = 추가 피해·방어도 변화 등)
             //    재생하고, 지금 처리하는 칸을 카드 주사위 칸 줄에서 빛낸다. 피해·방어도 숫자는 모두 코어 값이다(PlayCardEntries).
             yield return PlayCardEntries(result, played);
 
-            // 3) 적 인력: 중간 차감 계산 없이 코어 최종값으로 한 번에 갱신
+            // 4) 적 인력: 중간 차감 계산 없이 코어 최종값으로 한 번에 갱신
             enemyInfo.SetManpower(battle.EnemyManpower);
             yield return new WaitForSecondsRealtime(0.45f);
 
-            // 4) 버림·드로우
-            if (played != null) Destroy(played.gameObject);
-            hand.SetCards(battle.Hand.Select(card => new HandEntry(card.Definition, card)).ToList(), run.BaseCardFaceBonus);
-            MarkSupported(battle);
+            // 5) 낸 카드 버림(PlayedDiscarded). 손패 교체는 2)에서 PileMoves대로 끝났다 — 코어 값(Hand·DrawCount·DiscardPile)은 여기 동기화에만 쓴다.
+            yield return PlayPlayedDiscard(result, played);
             drawPile.SetCount(battle.DrawCount);
             discardPile.SetCount(battle.DiscardPile.Count);
 
@@ -351,7 +352,7 @@ namespace Game.Presentation.Battle
                 yield break;
             }
 
-            // 5) 적 카운트
+            // 6) 적 카운트
             if (result.EnemyAttacked)
             {
                 ShowEnemyCount(0, result.EnemyTurn);

@@ -35,6 +35,9 @@ namespace Game.Presentation.Battle
         public bool Interactable => interactable;
         public bool IsHovered => hovered;
 
+        /// <summary>더미 맨 위 카드의 월드 위치(손패 교체 연출에서 카드가 날아가 앉거나 떠나는 자리). 지금 장수 기준이다.</summary>
+        public Vector3 TopPoint => transform.TransformPoint(Vector3.up * (TrayTop + Mathf.Max(0, Count) * CardView.Thickness + 0.02f));
+
         public static PileView Create(Transform parent, string slotKey, ArtSlotCatalog catalog, Vector3 position, float pitchDegrees,
             Camera camera = null)
         {
