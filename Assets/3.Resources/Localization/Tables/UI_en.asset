@@ -1962,6 +1962,10 @@ MonoBehaviour:
     m_Localized: "Block stopped {0} \xB7 Health \u2212{1}"
     m_Metadata:
       m_Items: []
+  - m_Id: 1619831295041536
+    m_Localized: No cards can be removed (basic cards can't be removed)
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

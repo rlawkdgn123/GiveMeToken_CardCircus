@@ -1959,6 +1959,10 @@ MonoBehaviour:
     m_Key: battle.enemy.attackBlocked
     m_Metadata:
       m_Items: []
+  - m_Id: 1619831295041536
+    m_Key: shop.remove.blocked.noRemovable
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

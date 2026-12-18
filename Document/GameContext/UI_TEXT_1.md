@@ -38,6 +38,7 @@
 | shop.remove.effect | 덱에서 카드 한 장을 없앱니다. | Remove one card from your deck. | — |
 | shop.remove.blocked | 덱이 {0}장이라 더 제거할 수 없습니다 | Your deck has only {0} cards and can't get smaller | {0} 최소 덱 장수(5, T120. 기본 카드 6장은 제거 불가라 실제로는 나오지 않음) |
 | shop.remove.blocked.generic | 덱이 최소 장수라 더 제거할 수 없습니다 | Your deck is at its minimum size and can't get smaller | — (최소 덱 장수 값이 없을 때만, MinimumDeckSize null) |
+| shop.remove.blocked.noRemovable | 제거할 수 있는 카드가 없습니다(기본 카드는 제거할 수 없음) | No cards can be removed (basic cards can't be removed) | — (덱에 제거 불가 기본 카드 10000·10100만 있을 때, 코드 CardRemovalBlock.NoRemovableCard, T104, 요청 A-010) |
 | shop.remove.used | 이번 상점에서는 이미 제거했습니다 | Already used in this shop | — |
 | shop.remove.confirm | 제거할 카드: {0} | Remove: {0} | {0} 카드 이름 |
 | shop.removed | 카드를 제거했습니다. | Card removed. | — (제거 완료 토스트) |
@@ -412,7 +413,7 @@
 | card.41500.name | 철벽 | Full Guard | — |
 | card.41500.text | 1~4번 주사위의 눈만큼 방어도. | Block equal to dice 1 to 4. | — |
 
-**지우는 키(T105):** card.N1~N7·S1~S3의 name·text, card.basic.name·text·text.bonus, battle.card.damageFactor(새 풀에는 배율이 없음). **그대로 쓰는 키:** shop.remove.blocked.generic(T104, 새 막힘 이유 「제거할 수 있는 카드 없음」도 이 문구), battle.card.unsupported, battle.card.damage.
+**지우는 키(T105):** card.N1~N7·S1~S3의 name·text, card.basic.name·text·text.bonus, battle.card.damageFactor(새 풀에는 배율이 없음). **그대로 쓰는 키:** shop.remove.blocked.generic(최소 덱 장수 값이 없을 때만), battle.card.unsupported, battle.card.damage. 「제거할 수 있는 카드 없음」은 새 키 shop.remove.blocked.noRemovable(2절, 요청 A-010)이다.
 
 ## 11. 전투 화면 공·수·방어도 표시 문구 (아트 요청 A-003, T105, ART_BIBLE 6.13)
 

@@ -49,6 +49,7 @@ namespace Game.Presentation.Shop
         public static string RemoveEffect => UiText.Get("shop.remove.effect", "덱에서 카드 한 장을 없앱니다.");
         public static string Removed => UiText.Get("shop.removed", "카드를 제거했습니다.");
         public static string RemoveUsed => UiText.Get("shop.remove.used", "이번 상점에서는 이미 제거했습니다");
+        public static string RemoveNoRemovableCard => UiText.Get("shop.remove.blocked.noRemovable", "제거할 수 있는 카드가 없습니다(기본 카드는 제거할 수 없음)");
         // 최소 장수는 Core 값. 값을 알 수 없으면(null) 숫자 없는 문구를 쓴다.
         public static string RemoveBlocked(int? minimumDeck) => minimumDeck.HasValue
             ? UiText.Format("shop.remove.blocked", "덱이 {0}장이라 더 제거할 수 없습니다", BigNumberFormat.ToText(minimumDeck.Value))
