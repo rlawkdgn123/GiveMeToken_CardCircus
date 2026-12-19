@@ -105,9 +105,10 @@ namespace Game.Presentation.Battle
             // 카드를 눕힌 발자국 = 가로 카드 폭, 세로 카드 높이 × cos(기울기). 테두리는 그보다 살짝 크게.
             var width = CardView.Width * CardScale;
             var depth = CardView.Height * CardScale * Mathf.Cos(TiltRadians);
-            slot.Rim = PrimitiveFactory.Quad(transform, "ForecastRim", new Vector2(width + 0.16f, depth + 0.16f),
+            // 카드가 0.9배로 커져 칸 간격(1.3) 안에 테두리가 들어오도록 여백을 줄였다(카드 폭 1.15 + 0.08 = 1.23 < 1.3).
+            slot.Rim = PrimitiveFactory.Quad(transform, "ForecastRim", new Vector2(width + 0.08f, depth + 0.08f),
                 MaterialLibrary.Unlit(ArtPalette.Mustard), Vector3.zero, facingUp: true);
-            slot.Bed = PrimitiveFactory.Quad(transform, "ForecastBed", new Vector2(width + 0.06f, depth + 0.06f),
+            slot.Bed = PrimitiveFactory.Quad(transform, "ForecastBed", new Vector2(width + 0.03f, depth + 0.03f),
                 MaterialLibrary.Unlit(ArtPalette.FeltDeep), Vector3.zero, facingUp: true);
             slot.Mount = PrimitiveFactory.Empty(transform, "ForecastMount").transform;
             // 카드 앞면(-Z)이 위를 보도록 눕힌 뒤(X 90°) 플레이어 쪽으로 세운 각만큼 위쪽을 뒤로 젖힌다(X 90° − 기울기).

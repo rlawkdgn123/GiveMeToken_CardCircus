@@ -70,12 +70,15 @@ namespace Game.Presentation.Battle
         public const float EnemyPanelBaseY = -0.4f;
         /// <summary>판을 뒤로 기울이는 각(도, 0~8). 카메라 쪽으로는 Y축으로만 돌린다.</summary>
         public const float EnemyPanelLeanDegrees = 5f;
-        /// <summary>판 아래 레일 앞면 이름 명판 높이(테이블 면 기준)와 앞면 Z(건너편 레일 안쪽 면).</summary>
-        public const float EnemyNamePlateY = 0.17f;
-        public static float EnemyNamePlateZ => TableDepth * 0.5f + TableShiftZ - 0.01f;
+        /// <summary>
+        /// 이름 명판(N45 v2): 판 발치, 건너편 레일 윗면 위에 화면과 평행하게 띄운다(예고 카드 위 끝이 레일 앞면 높이까지 올라와
+        /// 레일 앞면 명판을 가렸다). 높이는 테이블 면 기준, Z는 건너편 레일 한가운데(레일 안쪽 면 + 0.45).
+        /// </summary>
+        public const float EnemyNamePlateY = 0.7f;
+        public static float EnemyNamePlateZ => TableDepth * 0.5f + TableShiftZ + 0.45f;
 
         // 적 정보 간판(§6.14.2): 판넬 오른쪽 아래, 안쪽으로 비스듬히.
-        public static readonly Vector2 EnemyInfoBoardSpot = new Vector2(4.8f, 2.4f); // 시작 값 4.6에서 +0.2: 덱 행 간판이 커져(높이 2.6) 4칸 예고(보스)의 오른쪽 칸과 모서리가 닿지 않게
+        public static readonly Vector2 EnemyInfoBoardSpot = new Vector2(5.0f, 2.4f); // 시작 값 4.6 → 4.8 → 5.0: 덱 행 간판(높이 2.6)과 커진 예고 카드(0.9배)의 4번째 칸이 모서리에서 닿지 않게
         public const float EnemyInfoBoardYawDegrees = 14f;
 
         // 예고 카드 칸과 적 덱·버린 더미(§6.14.3): 테이블 건너편, 상대 주사위 줄 뒤.
@@ -83,7 +86,7 @@ namespace Game.Presentation.Battle
         public const float ForecastSlotSpacing = 1.3f;
         public const int ForecastBaseSlotCount = 3;
         public const float ForecastTiltDegrees = 30f;            // 앞면을 위로 플레이어 쪽으로 세우는 각
-        public const float ForecastCardScale = HandScale * 0.7f; // 손패 카드의 0.7배
+        public const float ForecastCardScale = HandScale * 0.9f; // 손패 카드의 0.9배(v2: 0.7배는 720p에서 이름이 안 읽혔다)
         public static readonly Vector2 EnemyDeckPileSpot = new Vector2(-3.0f, ForecastRowZ);
         public static readonly Vector2 EnemyDiscardPileSpot = new Vector2(-4.8f, ForecastRowZ);
         // 적 제출 자리: 상대 주사위 줄 왼쪽(시작 값 X −4.2, 상대 주사위 줄과 같은 Z).

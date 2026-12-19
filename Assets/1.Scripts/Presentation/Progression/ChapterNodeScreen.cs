@@ -37,6 +37,13 @@ namespace Game.Presentation.Progression
         // 가로 NDC 0.30~0.89(왼쪽 65%~오른쪽 94.4%), 아래 끝 월드 높이 0.21(테이블 천 아래로 가라앉지 않음). 720p·1080p는 비율이 같아 같은 값.
         private static readonly Vector3 PanelSpot = new Vector3(4.9f, 1.75f, 1.3f);
         private const float PanelPitch = 50f;
+        private const float PanelWidth = 4.4f;
+        // v2: 열린 팩의 부채꼴(맨 오른쪽 카드 +35°)이 보스 패널 왼쪽 글자를 가리지 않게, 열리는 팩이 비켜 서는 오른쪽 한계(팩 중심 X).
+        // 부채꼴 오른쪽 끝 = 팩 X + 팩 높이×0.95×sin35 + 카드 반폭×cos35 + 카드 반높이×sin35 (≈ +1.62). 패널 왼쪽 변 X(2.7)에서 0.38 띄운다.
+        private const float PanelFanClearance = 0.38f;
+        private static float FanReach => CardPackView.Height * 0.95f * Mathf.Sin(35f * Mathf.Deg2Rad)
+            + NodeCardView.Width * 0.5f * Mathf.Cos(35f * Mathf.Deg2Rad) + NodeCardView.Height * 0.5f * Mathf.Sin(35f * Mathf.Deg2Rad);
+        private static float OpenedPackMaxX => PanelSpot.x - PanelWidth * 0.5f - PanelFanClearance - FanReach;
 
         [SerializeField] private ArtSlotCatalog catalog;
         [SerializeField] private Camera targetCamera;
@@ -182,7 +189,7 @@ namespace Game.Presentation.Progression
 
                 var plate = PrimitiveFactory.Text(stageRoot, $"Order{chapter}",
                     UiText.Format("chapter.order", "{0}번째 챕터", BigNumberFormat.ToText(order)), 2.2f, ArtPalette.Mustard,
-                    PackHome(i, chapters.Count) + new Vector3(0f, -CardPackView.Height * 0.5f - 0.15f, -0.5f), true);
+                    PlateHome(i, chapters.Count), true);
                 plate.transform.rotation = Quaternion.Euler(CameraPose.SelectPitch, 0f, 0f);
                 PanelModels.Create(plate.transform, "OrderPlate", new Vector2(1.6f, 0.36f), new Vector3(0f, 0f, 0.02f), ArtPalette.Soot, 0.06f);
             }
@@ -194,6 +201,9 @@ namespace Game.Presentation.Progression
             var x = (index - (count - 1) * 0.5f) * spacing;
             return new Vector3(x, CardPackView.Height * 0.5f, 0.4f);
         }
+
+        private static Vector3 PlateHome(int index, int count) =>
+            PackHome(index, count) + new Vector3(0f, -CardPackView.Height * 0.5f - 0.15f, -0.5f);
 
         private static Quaternion PackTilt() => Quaternion.Euler(CameraPose.SelectPitch * 0.5f, 0f, 0f);
 
@@ -214,7 +224,19 @@ namespace Game.Presentation.Progression
             pack.SetHover(false);
             foreach (var other in packs.Where(p => p != pack))
                 StartCoroutine(Tween.Move(other.transform, other.transform.position + new Vector3(0f, -0.2f, 1.6f), 0.3f, Ease.OutCubic));
+            // v2: 맨 오른쪽 팩처럼 부채꼴이 패널 쪽으로 길게 뻗는 팩은 한계 X 안으로 비켜 선다(이름 판도 같이). 닫을 때 제자리로 돌아간다(ClosePack).
+            Coroutine slide = null;
+            var openX = Mathf.Min(pack.transform.position.x, OpenedPackMaxX);
+            if (openX < pack.transform.position.x)
+            {
+                var shift = new Vector3(openX - pack.transform.position.x, 0f, 0f);
+                slide = StartCoroutine(Tween.Move(pack.transform, pack.transform.position + shift, 0.25f, Ease.OutCubic));
+                var plate = stageRoot.Find($"Order{packChapter[pack]}");
+                if (plate != null) StartCoroutine(Tween.Move(plate, plate.position + shift, 0.25f, Ease.OutCubic));
+            }
+
             yield return pack.OpenLid();
+            if (slide != null) yield return slide;
 
             // 노드 덱 구성: 일반 전투·이벤트는 코어 상수, 엘리트·보스는 한 장씩(T89 5·3·1·1)
             var faces = Enumerable.Repeat(NodeCardFace.GeneralBattle, ChapterNodes.GeneralBattleCount)
@@ -251,7 +273,7 @@ namespace Game.Presentation.Progression
             panel = PrimitiveFactory.Empty(stageRoot, "BossPanel").transform;
             panel.rotation = Quaternion.Euler(PanelPitch, 0f, 0f);
             panel.position = PanelSpot + new Vector3(6f, 0f, 0f);
-            const float w = 4.4f;
+            const float w = PanelWidth;
             // 덱 행(4종 노드 구성 + 면 두 줄)까지 들어가는 높이. 줄 간격을 좁혀(0.2→0.1) 6.0 → 4.8로 줄여 테이블 천 아래로 가라앉지 않고 화면 안에 든다.
             const float h = 4.8f;
             PanelModels.Create(panel, "Board", new Vector2(w, h), new Vector3(0f, 0f, 0.02f), ArtPalette.Soot, 0.1f);
@@ -325,7 +347,11 @@ namespace Game.Presentation.Progression
             panel = null;
             yield return openedPack.CloseLid();
             for (var i = 0; i < packs.Count; i++)
+            {
                 StartCoroutine(Tween.Move(packs[i].transform, PackHome(i, packs.Count), 0.3f, Ease.OutCubic));
+                var plate = stageRoot.Find($"Order{packChapter[packs[i]]}");
+                if (plate != null) StartCoroutine(Tween.Move(plate, PlateHome(i, packs.Count), 0.3f, Ease.OutCubic));
+            }
             yield return new WaitForSeconds(0.3f);
             openedPack = null;
         }
@@ -335,7 +361,9 @@ namespace Game.Presentation.Progression
         /// <summary>노드 단계를 연다. intro면 보스·엘리트 분리 → 섞기 → 펼침 연출(T87), 아니면 현재 상태로 바로 배치.</summary>
         private IEnumerator NodeStage(bool intro)
         {
-            healthMeter = HealthMeterView.Create(stageRoot, catalog, new Vector3(-6.6f, 0.75f, -2.6f), CameraPose.SelectPitch);
+            // v2: 옛 자리 (-6.6, -2.6)는 화면 왼쪽 밖으로 반쯤 나갔다(720p x −108~89). 노드 카드 왼쪽 빈 곳으로 옮긴다.
+            // 720p 계산(NodeTarget 카메라): 간판 x 141~319(왼쪽 11%·오른쪽 25%), 미리보기 글자 포함 y 309~456. 노드 카드 왼쪽 끝 x 357, 진행 내역 카드 y 505 이상이라 안 겹친다.
+            healthMeter = HealthMeterView.Create(stageRoot, catalog, new Vector3(-4.6f, 0.75f, -1.2f), CameraPose.SelectPitch);
             healthMeter.Show(run.Health);
 
             asideBoss = MakeNode("AsideBoss", AsideSpot + new Vector3(0.6f, NodeCardView.Height * 0.5f, 0f));

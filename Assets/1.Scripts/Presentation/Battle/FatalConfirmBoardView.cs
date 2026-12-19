@@ -22,19 +22,19 @@ namespace Game.Presentation.Battle
             root.transform.rotation = Quaternion.Euler(pitchDegrees, 0f, 0f);
             var view = root.AddComponent<FatalConfirmBoardView>();
 
-            PanelModels.Create(root.transform, "FatalBoard", new Vector2(4.8f, 1.75f), new Vector3(0f, 0f, 0.01f), ArtPalette.Soot, 0.1f);
+            PanelModels.Create(root.transform, "FatalBoard", new Vector2(4.2f, 1.55f), new Vector3(0f, 0f, 0.01f), ArtPalette.Soot, 0.1f);
             var line = PrimitiveFactory.Text(root.transform, "FatalLine",
-                UiText.Get("warning.fatal.line", "체력이 0 이하가 되어 사망합니다"), 2.3f, ArtPalette.Blood, new Vector3(0f, 0.4f, -0.03f), true);
+                UiText.Get("warning.fatal.line", "체력이 0 이하가 되어 사망합니다"), 2.3f, ArtPalette.Blood, new Vector3(0f, 0.35f, -0.03f), true);
             line.ForceMeshUpdate();
-            if (line.preferredWidth > 4.2f)
+            if (line.preferredWidth > 3.8f)
             {
-                line.fontSize *= 4.2f / line.preferredWidth;
+                line.fontSize *= 3.8f / line.preferredWidth;
             }
 
             view.continueButton = Button(root.transform, "Continue", UiText.Get("warning.fatal.continue", "계속"),
-                ArtPalette.Blood, new Vector3(-1.1f, -0.45f, 0f));
+                ArtPalette.Blood, new Vector3(-1.0f, -0.4f, 0f));
             view.cancelButton = Button(root.transform, "Cancel", UiText.Get("warning.fatal.cancel", "취소"),
-                ArtPalette.Bone, new Vector3(1.1f, -0.45f, 0f));
+                ArtPalette.Bone, new Vector3(1.0f, -0.4f, 0f));
             return view;
         }
 

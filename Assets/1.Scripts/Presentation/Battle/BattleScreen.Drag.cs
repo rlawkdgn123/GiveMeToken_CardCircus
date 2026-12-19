@@ -171,11 +171,12 @@ namespace Game.Presentation.Battle
         private void OpenFatalBoard(int index)
         {
             fatalIndex = index;
-            // 낸 카드를 눕히는 것은 「계속」 뒤 PlayCardSequence가 한다. 확인 중에는 카드가 제출 자리 위에 선 채로 뜨고(시작 값: 앵커 위 1.0),
-            // 간판은 그 위에 둔다(시작 값: 카드 위 1.45). 두 값 모두 720p·1080p 캡처로 조정한다.
+            // 낸 카드를 눕히는 것은 「계속」 뒤 PlayCardSequence가 한다. 확인 중에는 카드가 제출 자리 위에 선 채로 뜬다(시작 값: 앵커 위 1.0).
             var hold = submitAnchor.position + new Vector3(0f, 1.0f, 0f);
             hand.HoldAt(index, hold);
-            fatalBoard = FatalConfirmBoardView.Create(transform, hold + new Vector3(0f, 1.45f, -0.2f), CameraPose.BattlePitch);
+            // 간판은 적 정보·상대 주사위를 덮지 않도록 손패 가운데 위쪽(주사위 줄 앞 번호판 아래)에 둔다: 손패 로컬 (0, 0.1, -0.6).
+            // 720p 계산: 간판 x 420~860·y 448~610(주사위 번호판 y 419 아래, 제출 앵커 위 카드 x 870~1070과 안 겹침).
+            fatalBoard = FatalConfirmBoardView.Create(transform, hand.transform.TransformPoint(new Vector3(0f, 0.1f, -0.6f)), CameraPose.BattlePitch);
         }
 
         private void UpdateFatalBoardInput()
@@ -248,11 +249,12 @@ namespace Game.Presentation.Battle
             if (dragHint != null) dragHint.gameObject.SetActive(false);
         }
 
-        // 두께 있는 간판(UI 패널 3D 규칙) + 앞면 글자. 자리는 손패 줄 위(시작 값, 캡처로 조정).
+        // 두께 있는 간판(UI 패널 3D 규칙) + 앞면 글자. 자리는 손패 줄 바로 아래 띠(v2): 주사위 줄·제출 구역을 가리지 않는다.
+        // 720p 계산: 중심 월드 (0, 0.3, 손패 Z −1.1), 간판 높이 0.38 → 화면 y 646~684(손패 카드 아래 끝 약 640, 세이프 아래 끝 684).
         private Transform BuildDragHint()
         {
             var root = PrimitiveFactory.Empty(transform, "DragHint");
-            root.transform.position = BattleLayout.OnTable(BattleLayout.HandZone.Center, 3.0f) + new Vector3(0f, 0f, 0.6f);
+            root.transform.position = BattleLayout.OnTable(new Vector2(0f, BattleLayout.HandZone.Center.y - 1.1f), 0.3f);
             root.transform.rotation = Quaternion.Euler(CameraPose.BattlePitch, 0f, 0f);
             var text = PrimitiveFactory.Text(root.transform, "DragHintText",
                 UiText.Get("battle.drag.hint", "카드를 끌어 제출선 위에 놓으세요"), 2.2f, ArtPalette.Bone, new Vector3(0f, 0f, -0.03f), true);
@@ -264,7 +266,7 @@ namespace Game.Presentation.Battle
             }
 
             var width = Mathf.Clamp(text.preferredWidth + 0.8f, 2f, 6f);
-            PanelModels.Create(root.transform, "DragHintBoard", new Vector2(width, 0.46f), new Vector3(0f, 0f, 0.01f), ArtPalette.Soot, 0.1f);
+            PanelModels.Create(root.transform, "DragHintBoard", new Vector2(width, 0.38f), new Vector3(0f, 0f, 0.01f), ArtPalette.Soot, 0.1f);
             return root.transform;
         }
     }

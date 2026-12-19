@@ -99,18 +99,19 @@ namespace Game.Presentation.Battle
                 MaterialLibrary.Unlit(ArtPalette.WithAlpha(ArtPalette.Void, 0.65f), null, true), new Vector3(0f, height * 0.5f, -0.022f));
             shade.SetActive(false);
 
-            // 이름(§6.14.2): 판 위 이름표는 세이프 영역을 넘으므로 없애고, 판 아래 건너편 레일 앞면에 작은 Bone 명판 한 줄을 붙인다.
-            // 명판은 월드 좌표로 레일 앞면에 고정한다(판의 기울기·방향과 무관). 「2단계」 표식(MarkPhase)도 이 명판 오른쪽에 붙는다.
+            // 이름(§6.14.2): 판 위 이름표는 세이프 영역을 넘으므로 없애고, 판 발치(건너편 레일 윗면 위)에 작은 Bone 명판 한 줄을 띄운다.
+            // v2: 레일 앞면에 붙였을 때 예고 카드 위 끝이 가려 겹쳤다. 명판은 월드 좌표로 고정하고 카메라와 평행하게 세워 읽히게 한다
+            // (판의 기울기·방향과 무관). 크기도 줄였다(이름은 적 정보 간판 맨 위에도 있다). 「2단계」 표식(MarkPhase)도 이 명판 오른쪽에 붙는다.
             header = PrimitiveFactory.Empty(transform, "NamePlate").transform;
             header.position = new Vector3(transform.position.x, BattleLayout.EnemyNamePlateY, BattleLayout.EnemyNamePlateZ);
-            header.rotation = Quaternion.identity;
-            var label = PrimitiveFactory.Text(header, "Name", EnemyText.Name(enemy), 1.6f, ArtPalette.Ink,
+            header.rotation = Quaternion.Euler(CameraPose.BattlePitch, 0f, 0f);
+            var label = PrimitiveFactory.Text(header, "Name", EnemyText.Name(enemy), 1.4f, ArtPalette.Ink,
                 Vector3.back * 0.01f, true);
             var widthNeeded = label.GetPreferredValues(label.text).x;
-            const float maxLabelWidth = 2.3f;
+            const float maxLabelWidth = 2.0f;
             if (widthNeeded > maxLabelWidth) label.fontSize *= maxLabelWidth / widthNeeded;
             headerTagWidth = Mathf.Clamp(widthNeeded, 0.8f, maxLabelWidth) + 0.3f;
-            PanelModels.Create(header, "NamePlateBoard", new Vector2(headerTagWidth, 0.22f), Vector3.zero, ArtPalette.Bone, 0.03f);
+            PanelModels.Create(header, "NamePlateBoard", new Vector2(headerTagWidth, 0.2f), Vector3.zero, ArtPalette.Bone, 0.03f);
             // 조명 앞의 명판이 레일에 직사각형 그림자를 남기지 않게 한다.
             foreach (var renderer in header.GetComponentsInChildren<Renderer>())
                 renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;

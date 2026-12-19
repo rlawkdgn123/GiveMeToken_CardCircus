@@ -25,6 +25,7 @@ namespace Game.Presentation.Battle
         private const int ShuffleGhostMax = 6;           // 섞기 연출에 보이는 카드 뒷면 수(실제 장수는 숫자로만 보인다)
         private const float PlayedDiscardSeconds = 0.3f;
         private const float PaidAwaySeconds = 0.35f;
+        private const float DrawStartLift = 0.8f;        // 뽑는 카드 시작 높이(세워 둔 카드의 아랫변이 테이블 위에 오도록)
 
         // 테이블에 눕힌 카드(더미 위 카드와 같은 자세). 앞면이 위를 본다.
         private static readonly Quaternion PileLying = Quaternion.Euler(90f, 0f, 0f);
@@ -135,7 +136,9 @@ namespace Game.Presentation.Battle
         // 드로우 더미 맨 위에서 한 장이 손패로 들어온다(손패가 한 장 늘어난 부채꼴 자리로 끌려온다).
         private void PlayDrawn(PileMove move)
         {
-            var from = drawPile.TopPoint;
+            // 뽑는 카드는 손패 부모를 따라 세워진 채 시작한다. 더미 맨 위(테이블 면)에 중심을 두면 카드 아랫부분이 테이블에 파묻혀
+            // 잘려 보였다(캡처 hand-replace-t69). 카드 아랫변이 더미 맨 위에 오도록 세운 카드 높이의 절반(× cos pitch ≈ 0.75)보다 조금 더 올린다.
+            var from = drawPile.TopPoint + Vector3.up * DrawStartLift;
             ApplyCounts(move);
             if (move.Card == null) return;
             hand.AddDrawn(new HandEntry(move.Card.Definition, move.Card), from, 1.1f, run.BaseCardFaceBonus);
