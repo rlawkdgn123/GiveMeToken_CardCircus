@@ -6,6 +6,7 @@ using Game.Core.Dice;
 using Game.Core.Shop;
 using Game.Core.Simulation;
 using NUnit.Framework;
+using static Game.Rules.Tests.TestCards;
 
 namespace Game.Project.Tests
 {
@@ -35,12 +36,12 @@ namespace Game.Project.Tests
         public void BasicAndFocusedUseDifferentTargetsAndNeverBuyUnlistedCards()
         {
             var budgets = Enumerable.Repeat(8, 18).ToArray();
-            var unexpected = new ShopCardProduct(new CardDefinition("N4", 3), ShopCardTier.Normal);
+            var unexpected = new ShopCardProduct(Normal("20000", A(1), A(2)));
             var generator = new CombatBuildGenerator(Settings(budgets, unexpected), Combat());
             var basic = generator.Generate(CombatBuildArchetype.BasicOnly, 314, StartingDice()).Last();
             var focused = generator.Generate(CombatBuildArchetype.Focused, 314, StartingDice()).Last();
 
-            Assert.That(basic.Deck.Select(card => card.Id), Is.EqualTo(new[] { "basic", "basic", "basic", "basic" }));
+            Assert.That(basic.Deck.Select(card => card.Id), Is.EqualTo(new[] { "10000", "10000", "10000", "10100", "10100" }));
             Assert.That(focused.Deck.Select(card => card.Id), Is.EqualTo(basic.Deck.Select(card => card.Id)));
             Assert.That(basic.Dice.All(die => die.Total > 21), Is.True);
             Assert.That(focused.Dice[1].Total > 21, Is.True);
@@ -49,11 +50,11 @@ namespace Game.Project.Tests
             Assert.That(focused.ModificationSpend + focused.RerollSpend <= budgets.Sum(), Is.True);
         }
 
-        [TestCase(CombatBuildArchetype.Equal, "N7")]
-        [TestCase(CombatBuildArchetype.Focused, "N6")]
+        [TestCase(CombatBuildArchetype.Equal, "30001")]
+        [TestCase(CombatBuildArchetype.Focused, "20204")]
         public void CardPurchasesUseTheSameBudgetAndAppendOnlyTheAllowedCopy(CombatBuildArchetype archetype, string id)
         {
-            var product = new ShopCardProduct(new CardDefinition(id, 3), ShopCardTier.Normal);
+            var product = new ShopCardProduct(Normal(id, A(1), A(2)));
             var budgets = new int[18];
             budgets[0] = 6;
             budgets[1] = 6;
@@ -61,9 +62,9 @@ namespace Game.Project.Tests
             var snapshots = generator.Generate(archetype, 513, StartingDice());
             var last = snapshots.Last();
 
-            Assert.That(snapshots[0].Deck.Count, Is.EqualTo(4));
-            Assert.That(last.Deck.Count, Is.EqualTo(5));
-            Assert.That(last.Deck[4], Is.SameAs(product.Card));
+            Assert.That(snapshots[0].Deck.Count, Is.EqualTo(5));
+            Assert.That(last.Deck.Count, Is.EqualTo(6));
+            Assert.That(last.Deck[5], Is.SameAs(product.Card));
             Assert.That(last.CardSpend == 6, Is.True);
             Assert.That(last.ModificationSpend > 0, Is.True);
             Assert.That(last.CardSpend + last.ModificationSpend + last.RerollSpend <= 12, Is.True);
@@ -72,7 +73,7 @@ namespace Game.Project.Tests
         [Test]
         public void UnusedModeABudgetDoesNotCarryToTheNextShop()
         {
-            var expensive = new ShopCardProduct(new CardDefinition("S1", 4), ShopCardTier.Strong);
+            var expensive = new ShopCardProduct(new CardDefinition("40003", CardTier.Strong, 4, 10, true, new[] { A(1), A(2), A(3), A(4) }));
             var budgets = new int[18];
             budgets[0] = 1;
             budgets[1] = 1;
@@ -97,8 +98,8 @@ namespace Game.Project.Tests
             var enemies = Enumerable.Range(0, 5).Select(index => new EnemyDefinition($"enemy-{index}", 1,
                 (EnemyTier)index, 12, 2, 1, new[] { 1, 1, 2, 2, 3, 3 }));
             var catalog = new EnemyCatalog(enemies, new[] { EnemyTier.Easy });
-            return new CombatData(new CombatRules(30, 10, 50, 1, 5, 2), catalog,
-                new CardDefinition("basic", 3), new BattleSetup(4, 4));
+            return new CombatData(new CombatRules(30, 10, 50, 1, 5, 2), catalog, new[] { C10000(), C10100() },
+                new BattleSetup(new[] { "10000", "10000", "10000", "10100", "10100" }, 4));
         }
 
         private static SimulationSettings Settings(int[] budgets, params ShopCardProduct[] cards)

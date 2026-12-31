@@ -6,6 +6,7 @@ using Game.Data.Combat;
 using Game.Data.Events;
 using Game.Data.Simulation;
 using Game.Presentation.Battle;
+using Game.Presentation.Flow;
 using Game.Presentation.Shop;
 using Unity.Scripting.LifecycleManagement;
 using UnityEditor;
@@ -36,13 +37,17 @@ namespace Game.Editor
 
             EditorSceneManager.OpenScene(BattleScene);
             SessionState.SetBool(PendingPreview, true);
+            SessionState.SetBool(GameFlow.PreviewActiveSessionKey, true); // 자동 흐름(GameFlow)이 이 Play에 끼어들지 않게
             EditorApplication.EnterPlaymode();
         }
 
         private static void OnPlayModeChanged(PlayModeStateChange change)
         {
             if (change == PlayModeStateChange.EnteredEditMode)
+            {
                 SessionState.EraseBool(PendingPreview);
+                SessionState.EraseBool(GameFlow.PreviewActiveSessionKey);
+            }
             if (change != PlayModeStateChange.EnteredPlayMode || !SessionState.GetBool(PendingPreview, false))
                 return;
 
@@ -64,7 +69,12 @@ namespace Game.Editor
                 seed: 41, events: EventDataLoader.LoadDefault());
             run.SelectChapter(1);
             run.ConfirmNodePreview();
-            run.SelectNode(run.AvailableNodes.First(node => node.Kind == NodeKind.GeneralBattle).Id);
+            while (run.CanFlipNode) // 앞면 3장을 뒤집는다(T87)
+                run.FlipNode(run.AvailableNodes.First(node => !node.IsFaceUp).Id);
+            var general = run.AvailableNodes.Where(node => node.Kind == NodeKind.GeneralBattle).ToArray();
+            if (general.Length == 0)
+                throw new System.InvalidOperationException("Seed 41 turned up no general battle in the first three node cards.");
+            run.SelectNode(general[0].Id);
             run.StartBattle(10);
 
             var screen = Object.FindAnyObjectByType<BattleScreen>();

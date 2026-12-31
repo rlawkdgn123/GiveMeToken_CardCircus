@@ -60,6 +60,8 @@ namespace Game.Presentation.Art
         public const string ShopGradeMark = "Shop.GradeMark";
         public const string ShopRerollLever = "Shop.RerollLever";
         public const string ShopExitSign = "Shop.ExitSign";
+        public const string ShopRerollShredder = "Shop.RerollShredder";
+        public const string ShopRemoveShredder = "Shop.RemoveShredder";
 
         // 8.6 이벤트·보상
         public const string EventScroll = "Event.Scroll";
@@ -90,7 +92,7 @@ namespace Game.Presentation.Art
             EnemyStandee, EnemyBase, EnemyShadow, EnemyNameTag, EnemyInfoBoard, EnemyPhaseMark, EnemyPhaseBanner,
             TablePassObject, TableDeckDraw, TableDeckDiscard, TableHealthMeter, TableRerollStack, TableGoalBoard,
             ShopCanopy, ShopShelf, ShopItemCard, ShopCardItem, ShopRowSign, ShopPriceTag, ShopGradeMark,
-            ShopRerollLever, ShopExitSign,
+            ShopRerollLever, ShopExitSign, ShopRerollShredder, ShopRemoveShredder,
             EventScroll, EventOptionCard, EventRewardIcon, RewardBanner, RewardInnovation, RewardInnovationBadge,
             UiPanel, UiButton, UiIconHealth, UiArrowUp, UiArrowDown, UiIconWarning, UiWarningConfirm, UiTitle, UiFontBase, UiFontDisplay
         };

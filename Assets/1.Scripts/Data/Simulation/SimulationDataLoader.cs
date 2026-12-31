@@ -93,15 +93,16 @@ namespace Game.Data.Simulation
             }
         }
 
-        /// <summary>카드 제거 칸(T76). 행이 없으면(JsonUtility는 0으로 채운다) 카드 제거 없음. 최소 덱은 시작 손패 이상이어야 한다.</summary>
+        /// <summary>카드 제거 칸(T76). 행이 없으면(JsonUtility는 0으로 채운다) 카드 제거 없음. 최소 덱은 시작 손패 + 1 이상이어야 한다(낸 카드 1장 몫).</summary>
         private static CardRemovalSettings LoadCardRemoval(CardRemovalRow row)
         {
             if (row == null || (row.basePrice == 0 && row.priceStep == 0 && row.minimumDeckSize == 0))
                 return null;
 
             var setup = CombatDataLoader.LoadDefault().BattleSetup;
-            if (setup != null && row.minimumDeckSize < setup.OpeningHandCount)
-                throw new InvalidDataException($"Card removal minimum deck size {row.minimumDeckSize} is below the opening hand {setup.OpeningHandCount}.");
+            // 하한 = 시작 손패 + 1: 손패 4장을 늘 채우려면 낸 카드 1장 몫이 더 필요하다(BattleSetup.MinimumDeckSize, 시작 덱 검사와 같은 함수).
+            if (setup != null && BattleSetup.IsDeckTooSmall(row.minimumDeckSize, setup.OpeningHandCount))
+                throw new InvalidDataException($"Card removal minimum deck size {row.minimumDeckSize} is below the opening hand + 1 ({BattleSetup.MinimumDeckSize(setup.OpeningHandCount)}): refilling the hand of {setup.OpeningHandCount} needs one more card for the card played.");
             return new CardRemovalSettings(row.basePrice, row.priceStep, row.minimumDeckSize);
         }
 
@@ -109,31 +110,17 @@ namespace Game.Data.Simulation
         {
             if (row == null)
                 return null;
-            if (!string.IsNullOrWhiteSpace(row.catalogResource))
-            {
-                if (row.products != null && row.products.Length != 0)
-                    throw new InvalidDataException("Use a card catalog resource or inline products in one card row.");
-                string baseCardId = CombatDataLoader.LoadDefault().BaseCard.Id;
-                var catalog = CardCatalogLoader.Load(row.catalogResource, baseCardId, row.normalPrice, row.strongPrice);
-                return new ShopCardSettings(row.slotCount, row.normalPrice, row.strongPrice, catalog,
-                    row.normalWeight, row.strongWeight);
-            }
+            // T105: 카드는 모델(주사위·효과)을 가진 카탈로그(CardSet1.json)에서만 읽는다. 인라인 상품 목록(id·비용만)은 더는 카드를 만들 수 없다.
+            if (row.products != null && row.products.Length != 0)
+                throw new InvalidDataException("Inline card products are no longer supported; use a card catalog resource.");
+            if (string.IsNullOrWhiteSpace(row.catalogResource))
+                throw new InvalidDataException("The card row requires a card catalog resource.");
 
-            if (row.products == null || row.products.Any(product => product == null))
-                throw new InvalidDataException("The card row requires an explicit product list or catalog resource.");
-
-            string inlineBaseCardId = row.products.Length == 0 ? null : CombatDataLoader.LoadDefault().BaseCard.Id;
-            var products = row.products.Select(product =>
-            {
-                if (!Enum.TryParse(product.tier, out ShopCardTier tier) || !Enum.IsDefined(typeof(ShopCardTier), tier))
-                    throw new InvalidDataException($"Invalid shop tier for card '{product.id}'.");
-                var card = new CardDefinition(product.id, product.playCost, product.artKey);
-                return new ShopCardProduct(card, tier, string.Equals(card.Id, inlineBaseCardId, StringComparison.Ordinal));
-            });
-            return row.normalWeight == 0 && row.strongWeight == 0
-                ? new ShopCardSettings(row.slotCount, row.normalPrice, row.strongPrice, products)
-                : new ShopCardSettings(row.slotCount, row.normalPrice, row.strongPrice, products,
-                    row.normalWeight, row.strongWeight);
+            var catalog = CardCatalogLoader.LoadCards(row.catalogResource);
+            // 가중치가 둘 다 0이면 옛 동작대로 가중치 없는 생성(등급 구분 없이 고르게 뽑음, normalWeight null)으로 넘긴다(P-002).
+            int? normalWeight = row.normalWeight == 0 && row.strongWeight == 0 ? (int?)null : row.normalWeight;
+            return ShopCardSettings.FromCatalog(row.slotCount, row.normalPrice, row.strongPrice, catalog,
+                normalWeight, row.strongWeight);
         }
 
         [Serializable]

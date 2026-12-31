@@ -4,14 +4,14 @@
   "choiceTargetSlots": 1,
   "rerollPriceStep": 3,
   "cards": {
-    "slotCount": 3,
+    "slotCount": 4,
     "normalPrice": 6,
     "strongPrice": 10,
     "normalWeight": 80,
     "strongWeight": 20,
     "catalogResource": "CardCircus/CardSet1"
   },
-  "cardRemoval": { "basePrice": 4, "priceStep": 2, "minimumDeckSize": 4 },
+  "cardRemoval": { "basePrice": 4, "priceStep": 2, "minimumDeckSize": 5 },
   "dieChoiceSurcharge": 1,
   "faceChoiceSurcharge": 1,
   "rarityWeights": [92, 3, 5],

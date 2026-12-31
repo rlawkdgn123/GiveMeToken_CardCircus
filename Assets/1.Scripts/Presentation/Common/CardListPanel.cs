@@ -31,10 +31,10 @@ namespace Game.Presentation.Common
 
     /// <summary>
     /// 카드 목록 3D 간판(N34, T77): 두께·테두리 있는 간판 위에 제목 줄(+보조 줄), 카드 격자(한 줄 6장 × 2줄),
-    /// 넘치면 페이지 화살표 간판, 닫기 간판. 묶인 칸(Count &gt; 1)은 오른쪽 아래에 ×N 명판. 뒤 어둠 덮개만 평면 예외다.
-    /// 바깥(덮개) 클릭·닫기 간판·Esc로 닫힌다. 스크롤은 없다. 카드는 Battle.CardView를 그대로 쓰고 칸 순서는 넘긴 그대로다.
+    /// 넘치면 마우스 휠과 세로 스크롤바, 닫기 간판. 묶인 칸(Count &gt; 1)은 오른쪽 아래에 ×N 명판. 뒤 어둠 덮개만 평면 예외다.
+    /// 바깥(덮개) 클릭·닫기 간판·우클릭으로 닫힌다. 카드는 Battle.CardView를 그대로 쓰고 칸 순서는 넘긴 그대로다.
     /// onPick이 있으면 선택 모드(호버 Candle 테두리, 누르면 칸 번호 전달, 닫기는 호출 쪽), 없으면 보기 전용.
-    /// 열려 있는 동안 다른 사물의 레이캐스트는 덮개·간판 충돌체에 막힌다. Esc 등 키 입력은 호출 쪽이 IsOpen으로 막는다.
+    /// 열려 있는 동안 다른 사물의 레이캐스트는 덮개·간판 충돌체에 막힌다. 설정 패널이 열리면 목록 입력을 멈춘다.
     /// </summary>
     public sealed class CardListPanel : MonoBehaviour
     {
@@ -47,9 +47,12 @@ namespace Game.Presentation.Common
         private const float BadgeHeight = 0.24f;
         private const float BadgeGap = 0.04f;
         private const float GridWidth = 10f;
+        private const float TrackX = 4.93f;
+        private const float TrackTop = 2.22f;
+        private const float TrackBottom = -2.05f;
         private const float BoardWidth = GridWidth + 0.7f;
         private const float BoardHeight = 7.0f;
-        private const float TitleY = 3.0f;
+        private const float TitleY = 2.87f;
         private const float NoteY = 2.55f;
         private const float GridTop = 2.3f;
         private const float NavY = -2.9f;
@@ -69,9 +72,17 @@ namespace Game.Presentation.Common
         private GameObject prevArrow;
         private GameObject nextArrow;
         private TextMeshPro pageText;
+        private Transform scrollTrack;
+        private Transform scrollThumb;
+        private bool draggingThumb;
+        private float thumbGrab;
+        private int TotalRows => (views.Count + Columns - 1) / Columns;
+        private int MaxRow => Mathf.Max(0, TotalRows - Rows);
+        private float ThumbHeight => Mathf.Max(0.32f, (TrackTop - TrackBottom) * Rows / Mathf.Max(Rows, TotalRows));
         private CardView hoveredCard;
         private int openedFrame;
         private bool closed;
+        private bool mustPick;
 
         /// <summary>닫힐 때 한 번(닫기 간판·바깥 클릭·Esc·Close 모두).</summary>
         public event Action Closed;
@@ -196,6 +207,14 @@ namespace Game.Presentation.Common
             return card => card != null && ranks.TryGetValue(card.Id, out var rank) ? rank : 2;
         }
 
+        /// <summary>꼭 한 장을 골라야 하는 보상 선택: 닫기 간판을 없애고 바깥 클릭·우클릭으로 닫히지 않게 한다.</summary>
+        public void RequirePick()
+        {
+            mustPick = true;
+            closeButton.gameObject.SetActive(false);
+            closeLabel.gameObject.SetActive(false);
+        }
+
         public void Close()
         {
             if (closed) return;
@@ -207,14 +226,28 @@ namespace Game.Presentation.Common
         public void ShowPage(int page)
         {
             Page = Mathf.Clamp(page, 0, Mathf.Max(0, PageCount - 1));
-            var first = Page * PageSize;
-            for (var i = 0; i < views.Count; i++)
-                views[i].gameObject.SetActive(i >= first && i < first + PageSize);
             SetHoveredCard(null);
+            var first = Page * Columns;
+            for (var i = 0; i < views.Count; i++)
+            {
+                var visible = i >= first && i < first + PageSize;
+                views[i].gameObject.SetActive(visible);
+                if (!visible) continue;
+                var position = SlotPosition(i - first, out var scale);
+                views[i].ApplyImmediate(position, 0f, scale);
+            }
 
             var paged = PageCount > 1;
             pageText.gameObject.SetActive(paged);
-            pageText.text = BigNumberFormat.ToText(Page + 1) + " / " + BigNumberFormat.ToText(PageCount);
+            pageText.text = $"{first + 1}–{Mathf.Min(views.Count, first + PageSize)} / {views.Count}";
+            Fit(pageText, 1.74f);
+            scrollTrack.gameObject.SetActive(paged);
+            if (paged)
+            {
+                float travel = TrackTop - TrackBottom - ThumbHeight;
+                scrollThumb.localPosition = new Vector3(0f, (0.5f - (float)Page / MaxRow) * travel, -0.02f);
+                scrollThumb.localScale = new Vector3(0.16f, ThumbHeight, 1f);
+            }
             prevButton.gameObject.SetActive(paged && Page > 0);
             nextButton.gameObject.SetActive(paged && Page < PageCount - 1);
         }
@@ -254,7 +287,7 @@ namespace Game.Presentation.Common
             lamp.shadows = LightShadows.None;
 
             var titleText = PrimitiveFactory.Text(transform, "Title", title ?? string.Empty, 3.6f, ArtPalette.Bone,
-                new Vector3(-0.6f, TitleY, -0.02f), true);
+                new Vector3(-0.6f, TitleY - 0.08f, -0.02f), true);
             Fit(titleText, BoardWidth - 3.8f);
             if (!string.IsNullOrEmpty(note))
             {
@@ -263,7 +296,7 @@ namespace Game.Presentation.Common
                 Fit(noteText, BoardWidth - 3.8f);
             }
 
-            var closePosition = new Vector3(BoardWidth * 0.5f - 1.05f, TitleY, -0.02f);
+            var closePosition = new Vector3(BoardWidth * 0.5f - 1.36f, TitleY - 0.14f, -0.02f);
             closeButton = Button(catalog, "Close", new Vector2(1.5f, 0.6f), closePosition);
             // 글자는 슬롯 밖 형제(실제 그림으로 바뀌어도 유지).
             closeLabel = PrimitiveFactory.Text(transform, "CloseLabel", UiText.Get("cardlist.close", "닫기"), 2.4f,
@@ -277,33 +310,27 @@ namespace Game.Presentation.Common
             pageText = PrimitiveFactory.Text(transform, "PageNumber", string.Empty, 2.4f, ArtPalette.Bone,
                 new Vector3(0f, NavY, -0.02f), true);
 
+            scrollTrack = PrimitiveFactory.Empty(transform, "ScrollTrack").transform;
+            scrollTrack.localPosition = new Vector3(TrackX, (TrackTop + TrackBottom) * 0.5f, CardZ);
+            PrimitiveFactory.Quad(scrollTrack, "Rail", new Vector2(0.11f, TrackTop - TrackBottom),
+                MaterialLibrary.Unlit(ArtPalette.Soot));
+            scrollThumb = PrimitiveFactory.Quad(scrollTrack, "Thumb", Vector2.one,
+                MaterialLibrary.Unlit(ArtPalette.Mustard)).transform;
+
             var cards = PrimitiveFactory.Empty(transform, "Cards").transform;
-            var placed = 0;
-            var placeable = CountPlaceable(entries);
             for (var i = 0; i < entries.Count; i++)
             {
                 var entry = entries[i];
                 if (entry.Definition == null) continue;
                 var view = CardView.Create(cards, entry.Definition, entry.Card, catalog, textSource, baseCardFaceBonus);
-                var position = SlotPosition(placed, placeable, out var scale);
-                view.ApplyImmediate(position, 0f, scale);
                 if (entry.Count > 1) AddCountBadge(view.transform, entry.Count);
                 views.Add(view);
                 indexOf[view] = i;
-                placed++;
             }
-            PageCount = Mathf.Max(1, (placed + PageSize - 1) / PageSize);
+            PageCount = MaxRow + 1;
 
             foreach (var renderer in GetComponentsInChildren<Renderer>(true))
                 renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-        }
-
-        private static int CountPlaceable(IReadOnlyList<CardListEntry> entries)
-        {
-            var count = 0;
-            for (var i = 0; i < entries.Count; i++)
-                if (entries[i].Definition != null) count++;
-            return count;
         }
 
         /// <summary>묶인 칸의 장수 명판 ×N(deck.view.count): 카드 하단 밖에 오른쪽 정렬. 숫자는 묶인 실제 장수 그대로.</summary>
@@ -318,26 +345,47 @@ namespace Game.Presentation.Common
             Fit(label, BadgeWidth * 0.85f);
         }
 
-        /// <summary>놓인 순번 → 격자 위치. 각 줄은 가운데 정렬(마지막 줄이 덜 차도 가운데).</summary>
-        private static Vector3 SlotPosition(int index, int total, out float scale)
+        // 목록 길이와 무관하게 첫 줄 왼쪽부터 고정 크기로 채운다.
+        private static Vector3 SlotPosition(int index, out float scale)
         {
-            var onPage = index % PageSize;
-            var count = Mathf.Min(PageSize, total - (index - onPage));
-            var columns = Mathf.Min(count, Columns);
-            var rows = count <= Columns ? 1 : Rows;
-            var row = onPage / Columns;
-            var inRow = Mathf.Min(Columns, count - row * Columns);
-
-            // 페이지 버튼이 없으면 아래 몰딩까지 사용한다. 각 줄에 명판 자리를 남겨 카드 하단을 맞춘다.
-            var bottom = total > PageSize ? NavY + 0.4f : -BoardHeight * 0.5f + 0.45f;
-            var cellHeight = CardView.Height + BadgeGap + BadgeHeight;
-            scale = Mathf.Min((GridWidth - (columns - 1) * Gap) / (columns * CardView.Width),
-                (GridTop - bottom - (rows - 1) * Gap) / (rows * cellHeight));
-            var x = (onPage % Columns - (inRow - 1) * 0.5f) * (CardView.Width * scale + Gap);
-            var y = (GridTop + bottom) * 0.5f
-                + ((rows - 1) * 0.5f - row) * (cellHeight * scale + Gap)
-                + (BadgeGap + BadgeHeight) * scale * 0.5f;
+            const float bottom = NavY + 0.4f;
+            const float cellHeight = CardView.Height + BadgeGap + BadgeHeight;
+            const float left = -GridWidth * 0.5f;
+            const float width = GridWidth - 0.36f;
+            const float pitch = width / Columns;
+            scale = Mathf.Min((pitch - Gap) / CardView.Width,
+                (GridTop - bottom - (Rows - 1) * Gap) / (Rows * cellHeight));
+            var x = left + (index % Columns + 0.5f) * pitch;
+            var y = GridTop - CardView.Height * scale * 0.5f - (index / Columns) * (cellHeight * scale + Gap);
             return new Vector3(x, y, CardZ);
+        }
+
+        private bool Scroll(Mouse mouse, Ray ray)
+        {
+            if (MaxRow == 0) return false;
+            var wheel = mouse.scroll.ReadValue().y;
+            if (!mouse.leftButton.isPressed) draggingThumb = false;
+            if (!draggingThumb && wheel != 0f)
+            {
+                ShowPage(Page + (wheel > 0 ? -1 : 1));
+                return true;
+            }
+
+            if (!draggingThumb && !mouse.leftButton.wasPressedThisFrame) return false;
+            var plane = new Plane(transform.forward, scrollTrack.position);
+            if (!plane.Raycast(ray, out float distance)) return false;
+            Vector3 p = transform.InverseTransformPoint(ray.GetPoint(distance));
+            if (!draggingThumb)
+            {
+                if (Mathf.Abs(p.x - TrackX) > 0.23f || p.y < TrackBottom || p.y > TrackTop) return false;
+                draggingThumb = true;
+                float offset = p.y - scrollTrack.localPosition.y - scrollThumb.localPosition.y;
+                thumbGrab = Mathf.Abs(offset) <= ThumbHeight * 0.5f ? offset : 0f;
+            }
+            float fraction = Mathf.InverseLerp(TrackTop - ThumbHeight / 2f, TrackBottom + ThumbHeight / 2f, p.y - thumbGrab);
+            var row = Mathf.RoundToInt(fraction * MaxRow);
+            if (row != Page) ShowPage(row);
+            return true;
         }
 
         private Collider Button(ArtSlotCatalog catalog, string name, Vector2 size, Vector3 position)
@@ -378,26 +426,25 @@ namespace Game.Presentation.Common
 
         private void Update()
         {
-            if (closed) return;
+            if (Game.Presentation.SettingsOverlay.Blocked || closed) return;
             // 목록을 연 클릭이 같은 프레임에 덮개 클릭으로 다시 읽히지 않게 한다.
             if (Time.frameCount == openedFrame) return;
 
-            var keyboard = Keyboard.current;
-            if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
+            var mouse = Mouse.current;
+            if (mouse != null && mouse.rightButton.wasPressedThisFrame && !mustPick)
             {
                 Close();
                 return;
             }
-
-            var mouse = Mouse.current;
             if (mouse == null || cam == null) return;
             var ray = cam.ScreenPointToRay(mouse.position.ReadValue());
+            if (Scroll(mouse, ray)) return;
             Collider hitCollider = null;
             if (Physics.Raycast(ray, out var hit, 200f)) hitCollider = hit.collider;
 
             var card = hitCollider != null ? hitCollider.GetComponentInParent<CardView>() : null;
             var pickable = card != null && IsPickMode && indexOf.ContainsKey(card);
-            SetHoveredCard(pickable ? card : null);
+            SetHoveredCard(card != null && indexOf.ContainsKey(card) ? card : null);
 
             SetButtonHover(closeButton, closeLabel, null, hitCollider);
             SetButtonHover(prevButton, null, prevArrow, hitCollider);
@@ -405,7 +452,10 @@ namespace Game.Presentation.Common
 
             if (!mouse.leftButton.wasPressedThisFrame) return;
             if (pickable) onPick(indexOf[card]);
-            else if (hitCollider == closeButton || hitCollider == cover) Close();
+            else if (hitCollider == closeButton || hitCollider == cover)
+            {
+                if (!mustPick) Close();
+            }
             else if (hitCollider == prevButton) ShowPage(Page - 1);
             else if (hitCollider == nextButton) ShowPage(Page + 1);
         }

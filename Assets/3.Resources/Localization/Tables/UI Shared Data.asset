@@ -19,98 +19,6 @@ MonoBehaviour:
     m_Key: game.title
     m_Metadata:
       m_Items: []
-  - m_Id: 228312319254528
-    m_Key: card.basic.name
-    m_Metadata:
-      m_Items: []
-  - m_Id: 228312369586176
-    m_Key: card.basic.text
-    m_Metadata:
-      m_Items: []
-  - m_Id: 228312369586177
-    m_Key: card.N1.name
-    m_Metadata:
-      m_Items: []
-  - m_Id: 228312373780480
-    m_Key: card.N1.text
-    m_Metadata:
-      m_Items: []
-  - m_Id: 228312373780481
-    m_Key: card.N2.name
-    m_Metadata:
-      m_Items: []
-  - m_Id: 228312373780482
-    m_Key: card.N2.text
-    m_Metadata:
-      m_Items: []
-  - m_Id: 228312373780483
-    m_Key: card.N3.name
-    m_Metadata:
-      m_Items: []
-  - m_Id: 228312373780484
-    m_Key: card.N3.text
-    m_Metadata:
-      m_Items: []
-  - m_Id: 228312373780485
-    m_Key: card.N4.name
-    m_Metadata:
-      m_Items: []
-  - m_Id: 228312373780486
-    m_Key: card.N4.text
-    m_Metadata:
-      m_Items: []
-  - m_Id: 228312373780487
-    m_Key: card.N5.name
-    m_Metadata:
-      m_Items: []
-  - m_Id: 228312373780488
-    m_Key: card.N5.text
-    m_Metadata:
-      m_Items: []
-  - m_Id: 228312373780489
-    m_Key: card.N6.name
-    m_Metadata:
-      m_Items: []
-  - m_Id: 228312373780490
-    m_Key: card.N6.text
-    m_Metadata:
-      m_Items: []
-  - m_Id: 228312373780491
-    m_Key: card.N7.name
-    m_Metadata:
-      m_Items: []
-  - m_Id: 228312373780492
-    m_Key: card.N7.text
-    m_Metadata:
-      m_Items: []
-  - m_Id: 228312373780493
-    m_Key: card.S1.name
-    m_Metadata:
-      m_Items: []
-  - m_Id: 228312373780494
-    m_Key: card.S1.text
-    m_Metadata:
-      m_Items: []
-  - m_Id: 228312373780495
-    m_Key: card.S2.name
-    m_Metadata:
-      m_Items: []
-  - m_Id: 228312373780496
-    m_Key: card.S2.text
-    m_Metadata:
-      m_Items: []
-  - m_Id: 228312373780497
-    m_Key: card.S3.name
-    m_Metadata:
-      m_Items: []
-  - m_Id: 228312373780498
-    m_Key: card.S3.text
-    m_Metadata:
-      m_Items: []
-  - m_Id: 228312373780499
-    m_Key: card.basic.text.bonus
-    m_Metadata:
-      m_Items: []
   - m_Id: 228312373780500
     m_Key: event.E1.name
     m_Metadata:
@@ -783,10 +691,6 @@ MonoBehaviour:
     m_Key: battle.card.damage
     m_Metadata:
       m_Items: []
-  - m_Id: 304911123210388
-    m_Key: battle.card.damageFactor
-    m_Metadata:
-      m_Items: []
   - m_Id: 304911123210389
     m_Key: battle.card.unsupported
     m_Metadata:
@@ -1033,6 +937,1030 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 420832823205888
     m_Key: battle.event.restored
+    m_Metadata:
+      m_Items: []
+  - m_Id: 718360068218880
+    m_Key: battle.enemy.countNext
+    m_Metadata:
+      m_Items: []
+  - m_Id: 718644941152256
+    m_Key: battle.enemy.next
+    m_Metadata:
+      m_Items: []
+  - m_Id: 718644983095296
+    m_Key: node.kind.general
+    m_Metadata:
+      m_Items: []
+  - m_Id: 718644983095297
+    m_Key: node.kind.event
+    m_Metadata:
+      m_Items: []
+  - m_Id: 718644983095298
+    m_Key: node.kind.elite
+    m_Metadata:
+      m_Items: []
+  - m_Id: 718644983095299
+    m_Key: node.kind.boss
+    m_Metadata:
+      m_Items: []
+  - m_Id: 718644983095300
+    m_Key: chapter.pack
+    m_Metadata:
+      m_Items: []
+  - m_Id: 718644983095301
+    m_Key: chapter.cleared
+    m_Metadata:
+      m_Items: []
+  - m_Id: 718644983095302
+    m_Key: chapter.confirm
+    m_Metadata:
+      m_Items: []
+  - m_Id: 718644983095303
+    m_Key: chapter.back
+    m_Metadata:
+      m_Items: []
+  - m_Id: 718644983095304
+    m_Key: chapter.bossDesc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 718644983095305
+    m_Key: chapter.order
+    m_Metadata:
+      m_Items: []
+  - m_Id: 718644983095306
+    m_Key: node.enter
+    m_Metadata:
+      m_Items: []
+  - m_Id: 718644983095307
+    m_Key: node.remaining
+    m_Metadata:
+      m_Items: []
+  - m_Id: 718844439027712
+    m_Key: enemy.chapter-1-boss.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 718844543885312
+    m_Key: enemy.chapter-2-boss.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 718844543885313
+    m_Key: enemy.chapter-3-boss.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442393939968
+    m_Key: battle.enemy.dieFaces
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442448465920
+    m_Key: chapter.boss.manpower
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442448465921
+    m_Key: node.flipHint
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442448465922
+    m_Key: event.kind.battle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442448465923
+    m_Key: event.kind.trade
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442448465924
+    m_Key: event.trade.costLine
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442448465925
+    m_Key: event.health.change
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442456854528
+    m_Key: event.reward.pickCard
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442456854529
+    m_Key: event.reward.pickMod
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442456854530
+    m_Key: event.mod.die
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442456854531
+    m_Key: event.mod.after
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442456854532
+    m_Key: title.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442456854533
+    m_Key: title.note
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442456854534
+    m_Key: title.menu.newGame
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442456854535
+    m_Key: title.menu.battle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442456854536
+    m_Key: title.menu.shop
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442456854537
+    m_Key: title.menu.eventBattle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442456854538
+    m_Key: title.menu.quit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442456854539
+    m_Key: battle.leverage.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442456854540
+    m_Key: battle.leverage.confirm
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442456854541
+    m_Key: battle.leverage.damage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442456854542
+    m_Key: battle.leverage.reward
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675131400192
+    m_Key: card.10000.text.bonus
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675215286272
+    m_Key: card.10100.text.bonus
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675219480576
+    m_Key: battle.card.block
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675219480577
+    m_Key: card.10000.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675219480578
+    m_Key: card.10000.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675219480579
+    m_Key: card.10001.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675219480580
+    m_Key: card.10001.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675219480581
+    m_Key: card.10002.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675223674880
+    m_Key: card.10002.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675223674881
+    m_Key: card.10003.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675223674882
+    m_Key: card.10003.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675223674883
+    m_Key: card.10004.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675223674884
+    m_Key: card.10004.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675223674885
+    m_Key: card.10005.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675223674886
+    m_Key: card.10005.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675223674887
+    m_Key: card.10006.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675223674888
+    m_Key: card.10006.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675223674889
+    m_Key: card.10007.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675223674890
+    m_Key: card.10007.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675223674891
+    m_Key: card.10008.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675223674892
+    m_Key: card.10008.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675223674893
+    m_Key: card.10009.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675223674894
+    m_Key: card.10009.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675223674895
+    m_Key: card.10100.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675223674896
+    m_Key: card.10100.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675223674897
+    m_Key: card.10101.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675223674898
+    m_Key: card.10101.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675227869184
+    m_Key: card.10102.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675227869185
+    m_Key: card.10102.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675227869186
+    m_Key: card.10103.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675227869187
+    m_Key: card.10103.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675227869188
+    m_Key: card.10104.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675227869189
+    m_Key: card.10104.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675227869190
+    m_Key: card.10105.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675232063488
+    m_Key: card.10105.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675232063489
+    m_Key: card.10106.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675232063490
+    m_Key: card.10106.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675232063491
+    m_Key: card.10107.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675232063492
+    m_Key: card.10107.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675232063493
+    m_Key: card.20000.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675232063494
+    m_Key: card.20000.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675232063495
+    m_Key: card.20001.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675232063496
+    m_Key: card.20001.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675232063497
+    m_Key: card.20002.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675232063498
+    m_Key: card.20002.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675232063499
+    m_Key: card.20003.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675232063500
+    m_Key: card.20003.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675232063501
+    m_Key: card.20004.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675232063502
+    m_Key: card.20004.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675232063503
+    m_Key: card.20005.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675232063504
+    m_Key: card.20005.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675232063505
+    m_Key: card.20006.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675232063506
+    m_Key: card.20006.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675232063507
+    m_Key: card.20007.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675232063508
+    m_Key: card.20007.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675232063509
+    m_Key: card.20008.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675232063510
+    m_Key: card.20008.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675232063511
+    m_Key: card.20100.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675232063512
+    m_Key: card.20100.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675232063513
+    m_Key: card.20101.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675232063514
+    m_Key: card.20101.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675240452096
+    m_Key: card.20102.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675240452097
+    m_Key: card.20102.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675240452098
+    m_Key: card.20103.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675240452099
+    m_Key: card.20103.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675240452100
+    m_Key: card.20104.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675240452101
+    m_Key: card.20104.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675240452102
+    m_Key: card.20105.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675240452103
+    m_Key: card.20105.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675240452104
+    m_Key: card.20106.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675240452105
+    m_Key: card.20106.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675240452106
+    m_Key: card.20107.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675240452107
+    m_Key: card.20107.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675240452108
+    m_Key: card.20200.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675244646400
+    m_Key: card.20200.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675244646401
+    m_Key: card.20201.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675244646402
+    m_Key: card.20201.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675244646403
+    m_Key: card.20202.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675244646404
+    m_Key: card.20202.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675244646405
+    m_Key: card.20203.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675244646406
+    m_Key: card.20203.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675244646407
+    m_Key: card.20204.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675244646408
+    m_Key: card.20204.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675244646409
+    m_Key: card.20205.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675244646410
+    m_Key: card.20205.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675248840704
+    m_Key: card.20206.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675248840705
+    m_Key: card.20206.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675248840706
+    m_Key: card.20207.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675248840707
+    m_Key: card.20207.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675248840708
+    m_Key: card.20300.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675248840709
+    m_Key: card.20300.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675261423616
+    m_Key: card.20301.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675261423617
+    m_Key: card.20301.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675261423618
+    m_Key: card.20302.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675269812224
+    m_Key: card.20302.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675269812225
+    m_Key: card.30000.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675269812226
+    m_Key: card.30000.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675269812227
+    m_Key: card.30001.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675269812228
+    m_Key: card.30001.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675269812229
+    m_Key: card.30002.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675269812230
+    m_Key: card.30002.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675269812231
+    m_Key: card.30003.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675269812232
+    m_Key: card.30003.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675269812233
+    m_Key: card.30004.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675269812234
+    m_Key: card.30004.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675269812235
+    m_Key: card.30005.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675269812236
+    m_Key: card.30005.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675269812237
+    m_Key: card.30006.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675269812238
+    m_Key: card.30006.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675274006528
+    m_Key: card.30101.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675274006529
+    m_Key: card.30101.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675278200832
+    m_Key: card.30102.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675278200833
+    m_Key: card.30102.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675278200834
+    m_Key: card.30103.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675278200835
+    m_Key: card.30103.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675282395136
+    m_Key: card.30104.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675282395137
+    m_Key: card.30104.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675282395138
+    m_Key: card.30105.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675282395139
+    m_Key: card.30105.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675286589440
+    m_Key: card.30200.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675286589441
+    m_Key: card.30200.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675286589442
+    m_Key: card.30201.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675286589443
+    m_Key: card.30201.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675286589444
+    m_Key: card.30202.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675286589445
+    m_Key: card.30202.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675286589446
+    m_Key: card.30203.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675286589447
+    m_Key: card.30203.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675286589448
+    m_Key: card.30204.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675286589449
+    m_Key: card.30204.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675290783744
+    m_Key: card.30300.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675290783745
+    m_Key: card.30300.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675290783746
+    m_Key: card.30301.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675290783747
+    m_Key: card.30301.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675290783748
+    m_Key: card.30302.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675290783749
+    m_Key: card.30302.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675290783750
+    m_Key: card.30303.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675290783751
+    m_Key: card.30303.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675290783752
+    m_Key: card.30304.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675290783753
+    m_Key: card.30304.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675290783754
+    m_Key: card.30305.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675290783755
+    m_Key: card.30305.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675290783756
+    m_Key: card.30306.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675294978048
+    m_Key: card.30306.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675294978049
+    m_Key: card.30400.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675294978050
+    m_Key: card.30400.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675294978051
+    m_Key: card.30401.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675294978052
+    m_Key: card.30401.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675294978053
+    m_Key: card.30402.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675294978054
+    m_Key: card.30402.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675294978055
+    m_Key: card.30403.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675294978056
+    m_Key: card.30403.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675294978057
+    m_Key: card.30404.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675294978058
+    m_Key: card.30404.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675294978059
+    m_Key: card.30601.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675294978060
+    m_Key: card.30601.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675294978061
+    m_Key: card.30602.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675294978062
+    m_Key: card.30602.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675294978063
+    m_Key: card.30603.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675294978064
+    m_Key: card.30603.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675294978065
+    m_Key: card.30604.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675294978066
+    m_Key: card.30604.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675299172352
+    m_Key: card.30605.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675299172353
+    m_Key: card.30605.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675299172354
+    m_Key: card.30606.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675299172355
+    m_Key: card.30606.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675299172356
+    m_Key: card.30607.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675299172357
+    m_Key: card.30607.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675299172358
+    m_Key: card.40000.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675299172359
+    m_Key: card.40000.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675303366656
+    m_Key: card.40001.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675303366657
+    m_Key: card.40001.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675303366658
+    m_Key: card.40002.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675303366659
+    m_Key: card.40002.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675303366660
+    m_Key: card.40003.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675303366661
+    m_Key: card.40003.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675303366662
+    m_Key: card.40004.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675303366663
+    m_Key: card.40004.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675303366664
+    m_Key: card.40101.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675303366665
+    m_Key: card.40101.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675303366666
+    m_Key: card.40102.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675303366667
+    m_Key: card.40102.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675303366668
+    m_Key: card.40201.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675307560960
+    m_Key: card.40201.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675307560961
+    m_Key: card.40202.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675307560962
+    m_Key: card.40202.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675307560963
+    m_Key: card.40203.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675307560964
+    m_Key: card.40203.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675307560965
+    m_Key: card.40500.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675311755264
+    m_Key: card.40500.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675311755265
+    m_Key: card.40501.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675311755266
+    m_Key: card.40501.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675311755267
+    m_Key: card.40502.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675311755268
+    m_Key: card.40502.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675311755269
+    m_Key: card.40503.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675311755270
+    m_Key: card.40503.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675311755271
+    m_Key: card.40504.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675311755272
+    m_Key: card.40504.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675311755273
+    m_Key: card.40800.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675311755274
+    m_Key: card.40800.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675311755275
+    m_Key: card.40801.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675311755276
+    m_Key: card.40801.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675311755277
+    m_Key: card.41201.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675311755278
+    m_Key: card.41201.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675311755279
+    m_Key: card.41401.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675311755280
+    m_Key: card.41401.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675311755281
+    m_Key: card.41402.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675311755282
+    m_Key: card.41402.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675311755283
+    m_Key: card.41500.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675320143872
+    m_Key: card.41500.text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675320143873
+    m_Key: battle.card.roll.maxOf
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675320143874
+    m_Key: battle.card.roll.minOf
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675320143875
+    m_Key: battle.card.reuse
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675320143876
+    m_Key: battle.hit.blocked
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675320143877
+    m_Key: battle.hit.extra
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675320143878
+    m_Key: battle.block.extra
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675320143879
+    m_Key: battle.enemy.attackBlocked
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1619831295041536
+    m_Key: shop.remove.blocked.noRemovable
     m_Metadata:
       m_Items: []
   m_Metadata:

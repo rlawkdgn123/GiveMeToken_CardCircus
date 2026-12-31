@@ -1,0 +1,25 @@
+{
+  "note": "탐색 설정(입력 설정 파일). 축 2b 카드 스탯 범위 자리: 비활성(코어 미지원), T105 뒤 기획이 7-2절을 새 효과 필드 기준으로 다시 쓴 뒤 채운다. 파일이 없어도 같은 비활성이다. 값은 비워 둔다.",
+  "cardStatRangesFormat": "[{ \"card\": \"id 또는 *\", \"field\": \"새 효과 필드 이름(더하기 값·곱하기 값·조건 기준값·재사용·재굴림 최대 횟수 등)\", \"min\": 0, \"max\": 0, \"step\": 0 }]",
+  "cardStatRanges": [],
+  "enemyDefenseCapNote": "기획 확정 T115: 모든 행 턴당 적 방어도 B ≤ enemyDefenseCapRatio × 턴당 E를 탈락 조건·지표로 둔다. 지금 평가기는 옛 카드 모델이라 B를 못 재서 미측정(정의만).",
+  "enemyDefenseCapRatio": 0.3,
+  "scoringNote": "기획 확정 T117(ENEMY_DECK_1 7-1절): 항 점수 = 그 항 칸·행들의 (구간 밖 거리 ÷ scale)의 평균(합 아님), 점수 = Σ weight × 항 점수 + changeWeight × 변경 개수. 가중치·척도·목표는 전부 이 파일이 정한다(코드에 없음). 탈락선은 잠정 평가기 안에 있다. 파이프라인 시험용 설정이며 점수는 밸런스 판단이 아니다.",
+  "scoring": {
+    "changeWeight": 0.05,
+    "terms": {
+      "bossL2":        { "weight": 1.0, "scale": 10, "low": 60, "high": 80, "note": "보스 L=2.0 승률(%) 60~80" },
+      "bossL5":        { "weight": 1.0, "scale": 10, "high": 30, "note": "보스 L=5.0 승률(%) 30 이하" },
+      "easyL1":        { "weight": 1.0, "scale": 10, "low": 95, "note": "일반 1번째 쉬움 L=1.0 승률(%) 95 이상" },
+      "easyL5":        { "weight": 1.0, "scale": 10, "high": 70, "note": "일반 1번째 쉬움 L=5.0 승률(%) 70 이하" },
+      "eventLoose":    { "weight": 0.5, "scale": 10, "low": 70, "high": 80, "note": "이벤트 느슨 달성률(%) 70~80" },
+      "eventTight":    { "weight": 0.5, "scale": 10, "low": 20, "high": 35, "note": "이벤트 빡빡 달성률(%) 20~35" },
+      "eventOverkill": { "weight": 0.5, "scale": 10, "low": 70, "high": 91, "note": "이벤트 오버킬 달성률(%) 70~91" },
+      "playKinds":     { "weight": 0.3, "scale": 1, "low": 1, "lowByTier": { "Elite": 2, "Boss": 2 }, "note": "다양성: 전투당 턴당 장수 종류(엘리트·보스 2 이상, 나머지 1 이상)" },
+      "distinctCards": { "weight": 0.3, "scale": 1, "low": 3, "lowByTier": { "Easy": 2 }, "note": "다양성: 전투당 실제 카드 종류(쉬움 2 이상, 나머지 3 이상)" },
+      "turnHitCv":     { "weight": 0.3, "scale": 0.1, "low": 0.3, "high": 0.8, "note": "다양성: 턴 타격 합 CV 0.3~0.8" },
+      "maxOverMean":   { "weight": 0.3, "scale": 0.5, "high": 3.0, "note": "다양성: 최대 S ÷ 평균 S 3.0 이하" },
+      "blockedDamageRatio": { "weight": 0.3, "scale": 5, "high": 20, "unmeasured": true, "note": "적 방어도에 막힌 플레이어 피해 비율(전투당, %) 20 이하. 옛 카드 모델이라 측정 불가: 정의만, 미측정" }
+    }
+  }
+}

@@ -27,7 +27,8 @@ namespace Game.Presentation.Shop
             RegisterOnce(ArtSlotKeys.ShopPriceTag, BuildPriceTag);
             RegisterOnce(ArtSlotKeys.ShopGradeMark, BuildGradeMark);
             RegisterOnce(ArtSlotKeys.ShopRerollLever, BuildRerollLever);
-            RegisterOnce(ArtSlotKeys.ShopExitSign, BuildSign);
+            RegisterOnce(ArtSlotKeys.ShopRerollShredder, slot => ShredderModel.Build(slot, ArtPalette.Teal));
+            RegisterOnce(ArtSlotKeys.ShopRemoveShredder, slot => ShredderModel.Build(slot, ArtPalette.Stripe));
             RegisterOnce(ArtSlotKeys.UiIconWarning, BuildWarningIcon);
             RegisterOnce(ArtSlotKeys.UiWarningConfirm, BuildSign);
         }

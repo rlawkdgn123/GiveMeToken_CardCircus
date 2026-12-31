@@ -13,7 +13,8 @@ namespace Game.App.Simulation
 
         public CombatBenchmarkResult Measure(CombatData balance, EnemyDefinition enemy, int leverageTenths,
             IReadOnlyList<CombatBuildSnapshot> snapshots, int trials, int seed, BigInteger? startingHealth = null,
-            BigInteger? baseCardFaceBonus = null, int maxCardsPerTrial = 2000, Func<BattleState, bool> victoryObjective = null)
+            BigInteger? baseCardFaceBonus = null, int maxCardsPerTrial = 2000, Func<BattleState, bool> victoryObjective = null,
+            Func<string, CardDefinition> enemyCards = null)
         {
             if (balance == null)
                 throw new ArgumentNullException(nameof(balance));
@@ -43,7 +44,9 @@ namespace Game.App.Simulation
             {
                 var snapshot = snapshots[trial % snapshots.Count];
                 var policy = PolicyFor(balance, snapshot, bonus);
-                int deckSeed = seeds.Next();
+                // T122(T105-D): 덱 섞기는 이제 BattleState가 전투 난수(battleSeed)로 한다. 예전의 별도 deckSeed·Shuffle은 없앤다.
+                // 시드 소비 순서가 바뀐다: 시행마다 seeds.Next()가 2번(deckSeed, battleSeed)에서 1번(battleSeed)으로 줄어,
+                // 같은 시드의 시행별 전투 시드가 모두 달라진다. 섞기도 전투 난수의 첫 소비가 되어 굴림 난수열이 밀린다.
                 int battleSeed = seeds.Next();
                 if (!policy.CanDamage)
                 {
@@ -51,10 +54,8 @@ namespace Game.App.Simulation
                     continue;
                 }
 
-                var deck = snapshot.Deck.ToArray();
-                Shuffle(deck, new Random(deckSeed));
                 var battle = BattleState.Start(balance, enemy, snapshot.Dice, new Random(battleSeed), leverageTenths,
-                    health, bonus, deck);
+                    health, bonus, snapshot.Deck, enemyCards: enemyCards);
                 results[trial] = PlayBattle(battle, policy, health, maxCardsPerTrial, victoryObjective);
             }
 
@@ -77,9 +78,12 @@ namespace Game.App.Simulation
             BigInteger startingHealth, int maxCardsPerTrial, Func<BattleState, bool> victoryObjective)
         {
             var trial = new CombatBenchmarkTrial();
+            HashSet<string> enemyCardIds = null;
             while (battle.Status == BattleStatus.Ongoing && trial.CardsSubmitted < maxCardsPerTrial)
             {
                 var action = battle.PlayCard(policy.ChooseCard(battle));
+                if (action.EnemyTurn != null)
+                    RecordEnemyTurn(ref trial, action.EnemyTurn, enemyCardIds ??= new HashSet<string>(StringComparer.Ordinal));
                 trial.CardsSubmitted++;
                 if (action.PlayerRolls.Count != 0)
                     trial.CardsResolved++;
@@ -89,6 +93,9 @@ namespace Game.App.Simulation
                 trial.Rewards += action.VictoryReward;
             }
 
+            trial.DistinctEnemyCards = enemyCardIds?.Count ?? 0;
+            trial.DistinctTurnSizes = (trial.TurnsOf1 > 0 ? 1 : 0) + (trial.TurnsOf2 > 0 ? 1 : 0) +
+                (trial.TurnsOf3 > 0 ? 1 : 0) + (trial.TurnsOf4 > 0 ? 1 : 0);
             trial.Status = battle.Status;
             trial.NetHealthDelta = battle.PlayerHealth - startingHealth;
             trial.PhaseChanged = battle.IsBossPhaseActive;
@@ -96,13 +103,23 @@ namespace Game.App.Simulation
             return trial;
         }
 
-        private static void Shuffle(CardDefinition[] deck, Random random)
+        private static void RecordEnemyTurn(ref CombatBenchmarkTrial trial, EnemyTurnResult turn, HashSet<string> cardIds)
         {
-            for (int index = deck.Length - 1; index > 0; index--)
+            trial.EnemyTurns++;
+            switch (turn.Plays.Count)
             {
-                int swap = random.Next(index + 1);
-                (deck[index], deck[swap]) = (deck[swap], deck[index]);
+                case 1: trial.TurnsOf1++; break;
+                case 2: trial.TurnsOf2++; break;
+                case 3: trial.TurnsOf3++; break;
+                default: trial.TurnsOf4++; break;
             }
+
+            foreach (var play in turn.Plays)
+                cardIds.Add(play.Card.Id);
+            double hit = (double)turn.HitTotal;
+            trial.TurnHitSum += hit;
+            trial.TurnHitSumSquares += hit * hit;
+            trial.TurnHitMax = Math.Max(trial.TurnHitMax, hit);
         }
     }
 }

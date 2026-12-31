@@ -9,7 +9,7 @@ namespace Game.Presentation.Shop
 {
     /// <summary>
     /// 상점 노점의 순수 배치·표시 규칙(ART_BIBLE §6.6). Unity 오브젝트를 만들지 않아 EditMode로 검증할 수 있다.
-    /// 좌표는 월드: 테이블 평면은 XZ(전투와 같은 16 × 9), 플레이어(카메라) 쪽이 -Z, 뒤쪽 선반이 +Z.
+    /// 좌표는 월드: 테이블 평면은 XZ(전투와 같은 16 × 9), 플레이어(카메라) 쪽이 -Z, 먼 쪽이 +Z.
     /// 2D 성격의 띠(미리보기·확대 카드·확인 모달)는 카메라 앞 공중의 화면 평행 보드 로컬 좌표(+y 위, -z가 보는 쪽)를 쓴다.
     /// 규칙(가격·유효성)은 계산하지 않는다. 여기서는 위치·글자·등급 표시만 정한다.
     /// </summary>
@@ -17,60 +17,52 @@ namespace Game.Presentation.Shop
     public static class ShopLayout
     {
         public const int DiceSlotCount = 6;
-        public const int CardSlotCount = 3;
+        public const int CardSlotCount = 4;
         public const int TotalSlotCount = DiceSlotCount + CardSlotCount;
 
         // 테이블 크기는 전투와 같다(BattleLayout.TableWidth/TableDepth).
         public const float TableWidth = 16f;
         public const float TableDepth = 9f;
 
-        // 카메라(T16 40~50 안): 바라볼 점 + 거리 + pitch. FOV는 CameraPose.DefaultFov(35).
-        public const float CameraPitch = 45f;
-        public const float CameraDistance = 15.5f;
-        public static readonly Vector3 CameraTarget = new Vector3(0f, 1.5f, 1f);
-
+        // 앞쪽 레일·좌우 가장자리의 팻말까지 보이는 내려다보기 구도.
+        public const float CameraPitch = 70f;
+        public const float CameraDistance = 16.3f;
+        public static readonly Vector3 CameraTarget = new Vector3(0f, 0.3f, 0f);
         public const float CardWidth = 1.65f;
         public const float CardHeight = CardWidth * 7f / 5f;
-        /// <summary>윗단 6칸 간격: 화면 가로 약 70 %(ART_BIBLE)를 채우도록 넓힌다. 아랫단 3칸은 따로 둔다.</summary>
-        public const float DiceSlotPitch = 2.3f;
-        public const float CardSlotPitch = 1.8f;
+        public const int DiceColumns = 3;
+        public const int CardColumns = 2;
+        public const float DiceSlotPitch = 2.05f;
+        public const float CardSlotPitch = 2.15f;
         public const float SlotPitch = DiceSlotPitch;
-        /// <summary>간판은 발밑 피벗에서 카메라 pitch의 절반만 뒤로 기울인다(적 스탠디와 같은 규칙).</summary>
-        public const float StandLean = CameraPitch * 0.5f;
-
-        // 계단식 선반 두 단: 뒤·위 단은 주사위 6칸, 앞·아래 단은 카드 3칸. 앞단 카드가 윗줄을 가리지 않도록 앞단 발밑을 앞쪽(z 0.8)에 둔다.
-        public const float DiceShelfTop = 1.2f;
-        public const float CardShelfTop = 0.4f;
-        public const float DiceFootZ = 3.0f;
-        public const float CardFootZ = -0.6f;
-        public const float DiceShelfFrontZ = 2.45f;
-        public const float CardShelfFrontZ = -1.05f;
-        // 뒷벽은 먼 레일(z 4.5~5.0) 안쪽 z 3.95~4.45에 둬 레일과 겹치지 않게 한다. 윗단 선반 뒤 끝도 같은 면.
-        public const float WallFrontZ = 3.95f;
-        public const float WallThickness = 0.5f;
-        public const float WallHeight = 3.9f;
-        public const float DiceShelfHalfWidth = 7.8f;
-        public const float CardShelfHalfWidth = 5.0f;
-
-        /// <summary>가격 원: 선반 앞 모서리에 눕혀(65도) 붙인다. 발밑에서 앞으로 떨어진 거리.</summary>
-        public const float PriceFrontOffset = 0.3f;
-        public const float PriceTilt = 65f;
+        public const float RowPitch = 3.13f;
+        public const float StandLean = CameraPitch;
+        public const float DiceShelfTop = 0.14f;
+        public const float CardShelfTop = DiceShelfTop;
+        public const float DiceFootZ = 0.87f;
+        public const float CardFootZ = DiceFootZ;
+        public const float DiceCenter = -3.10f;
+        public const float CardCenter = 2.29f;
+        public const float PriceFrontOffset = 0.32f;
+        public const float PriceTilt = 85f;
         public const float PriceDiameter = 0.6f;
 
-        // 테이블 위 사물(발밑 월드 좌표). 레버는 오른쪽 위(뒤쪽), 나가기 팻말은 왼쪽 앞. 체력 간판은 BattleLayout.HealthMeterSpot.
-        public static readonly Vector3 LeverFoot = new Vector3(7.3f, 0f, 1.4f);
-        public static readonly Vector3 LeverCostFoot = new Vector3(7.3f, 0.02f, 0.45f);
-        public static readonly Vector3 ExitFoot = new Vector3(-5.6f, 0f, -2.6f);
-        /// <summary>상점의 체력 간판 자리(XZ). 전투 자리(BattleLayout.HealthMeterSpot)가 바뀌어도 앞단 선반(x ±4.8)과 겹치지 않게 따로 둔다.</summary>
-        public static readonly Vector2 HealthSpot = new Vector2(-6.8f, -0.3f);
-        public static readonly Vector3 DiceRowSignFoot = new Vector3(-7.4f, DiceShelfTop, DiceFootZ);
-        public static readonly Vector3 CardRowSignFoot = new Vector3(-4.0f, CardShelfTop, CardFootZ);
-        public static readonly Vector2 RowSignSize = new Vector2(0.8f, 0.45f);
-        /// <summary>덱 보기 팻말: 테이블 앞 왼쪽 바닥(기둥 + 기울인 판). 나가기 팻말·미리보기 띠 왼쪽 끝과 겹치지 않는다.</summary>
-        public static readonly Vector3 DeckSignFoot = new Vector3(-3.9f, 0f, -1.45f);
-        public static readonly Vector2 DeckSignSize = new Vector2(1.1f, 0.55f);
-        /// <summary>카드 제거 서비스 칸(고정 1칸): 아랫단 카드 선반을 오른쪽으로 연장한 자리. 리롤 대상이 아니다.</summary>
-        public static readonly Vector3 RemoveSlotFoot = new Vector3(3.9f, CardShelfTop, CardFootZ);
+        public static readonly Vector3 LeverFoot = new Vector3(-7.0f, 0.38f, 1.5f);
+        public static readonly Vector3 LeverPlateFoot = new Vector3(-7.02f, 0f, 0.72f);
+        public static readonly Vector3 ExitFoot = new Vector3(6.15f, 0f, -3.45f);
+        public static readonly Vector2 ExitSignSize = new Vector2(1.9f, 0.6f);
+        public static readonly Vector2 HealthSpot = new Vector2(-6.28f, -3.85f);
+        public static readonly Vector3 DiceRowSignFoot = new Vector3(DiceCenter, 0.19f, 3.45f);
+        public static readonly Vector3 CardRowSignFoot = new Vector3(CardCenter, 0.19f, 3.45f);
+        public static readonly Vector2 RowSignSize = new Vector2(1.7f, 0.49f);
+        // 오른쪽 열은 카드 파쇄기 두 대(제거·리롤)와 나가기, 왼쪽 열은 주사위 리롤 레버와 내 덱·체력. 이름 명판은 각 사물 바로 앞에 눕힌다.
+        public static readonly Vector3 RemoveFoot = new Vector3(6.15f, 0f, 2.1f);
+        public static readonly Vector3 CardRerollFoot = new Vector3(6.15f, 0f, -0.85f);
+        public static readonly Vector3 DeckFoot = new Vector3(-7.05f, 0f, -1.3f);
+        public static readonly Vector3 ShredderPlateOffset = new Vector3(0f, 0f, -1.12f);
+        public static readonly Vector3 DeckPlateOffset = new Vector3(0f, 0f, -1.22f);
+        public static readonly Vector2 NameplateSize = new Vector2(1.72f, 0.42f);
+        public const float NameplateCoin = 0.5f;
 
         // 화면 평행 보드(카메라 앞 공중) 로컬 좌표.
         // 화면 평행 보드는 테이블 천 아래로 파묻히지 않게 카메라 가까이(거리 9)에 두고, 화면에서 같은 크기로 보이도록
@@ -78,28 +70,27 @@ namespace Game.Presentation.Shop
         public const float BoardReferenceDistance = 14.5f;
         public const float BoardDistance = 9f;
         public const float BoardScale = BoardDistance / BoardReferenceDistance;
-        // 캡처 검토: 윗단 개조 이름을 가리지 않게 미리보기 띠를 아래(빈 테이블 앞쪽)로 내렸다. 체력 간판·나가기·레버 명판과 안 겹치는 폭.
-        public static readonly Vector2 PreviewCenter = new Vector2(0.4f, -3.35f);
+        public static readonly Vector2 PreviewCenter = new Vector2(0f, -3.57f);
         public static readonly Vector2 PreviewSize = new Vector2(10.2f, 1.4f);
-        public static readonly Vector2 EnlargedCardCenter = new Vector2(-6.9f, 0.4f);
+        public static readonly Vector2 EnlargedCardCenter = new Vector2(-3.25f, 0.4f);
         public const float EnlargedCardWidth = 2.0f;
-        public static readonly Vector2 BoardToastCenter = new Vector2(4.2f, -2.2f);
-        public static readonly Vector2 BoardWarnCenter = new Vector2(0f, -2.2f);
+        public static readonly Vector2 BoardToastCenter = PreviewCenter;
+        public static readonly Vector2 BoardWarnCenter = new Vector2(0f, -2.72f);
 
-        /// <summary>가로 방향 칸 번호 → 발밑 XZ. 윗단 6칸, 아랫단 3칸 모두 x 가운데 정렬.</summary>
+        // 한쪽씩 두 줄, 왼쪽 위부터 행 우선. 반환하는 점은 눕힌 상품 아래쪽 모서리의 중앙이다.
         public static Vector2 DiceSlotCenter(int index)
         {
             if (index < 0 || index >= DiceSlotCount) throw new ArgumentOutOfRangeException(nameof(index));
-            return new Vector2((index - (DiceSlotCount - 1) * 0.5f) * DiceSlotPitch, DiceFootZ);
+            return new Vector2(DiceCenter + (index % DiceColumns - 1) * DiceSlotPitch, DiceFootZ - index / DiceColumns * RowPitch);
         }
 
         public static Vector2 CardSlotCenter(int index)
         {
             if (index < 0 || index >= CardSlotCount) throw new ArgumentOutOfRangeException(nameof(index));
-            return new Vector2((index - (CardSlotCount - 1) * 0.5f) * CardSlotPitch, CardFootZ);
+            return new Vector2(CardCenter + (index % CardColumns - 0.5f) * CardSlotPitch, CardFootZ - index / CardColumns * RowPitch);
         }
 
-        /// <summary>9칸 통합 번호(0~5 주사위, 6~8 카드).</summary>
+        /// <summary>10칸 통합 번호(0~5 주사위, 6~9 카드).</summary>
         public static Vector2 SlotCenter(int flatIndex) =>
             flatIndex < DiceSlotCount ? DiceSlotCenter(flatIndex) : CardSlotCenter(flatIndex - DiceSlotCount);
 
@@ -129,11 +120,11 @@ namespace Game.Presentation.Shop
             return Mathf.Abs(center) + half <= 0.5f * 0.95f;
         }
 
-        /// <summary>윗단 6칸 총폭의 화면 가로 비율(발밑 깊이 기준 근사, 목표 약 0.7).</summary>
+        /// <summary>왼쪽 개조 진열대 한 줄의 화면 가로 비율.</summary>
         public static float DiceRowScreenFraction()
         {
-            var width = (DiceSlotCount - 1) * DiceSlotPitch + CardWidth;
-            var middle = new Vector3(0f, DiceShelfTop + CardHeight * 0.5f, DiceFootZ + CardHeight * 0.5f * Mathf.Sin(StandLean * Mathf.Deg2Rad));
+            var width = (DiceColumns - 1) * DiceSlotPitch + CardWidth;
+            var middle = new Vector3(DiceCenter, DiceShelfTop, DiceFootZ + CardHeight * 0.5f);
             return ScreenWidthFraction(width, ForwardDepth(middle));
         }
 

@@ -13,8 +13,8 @@ namespace Game.Project.Tests
 {
     public sealed class PresentationIntegrationTests
     {
-        [TestCase("ko", "기본", "1번 주사위의 눈만큼 피해.", "1번 주사위의 눈 + 4만큼 피해.")]
-        [TestCase("en", "Basic", "Damage equal to die 1.", "Damage equal to die 1 + 4.")]
+        [TestCase("ko", "기본 공격", "1번 주사위의 눈만큼 피해.", "1번 주사위의 눈 + 4만큼 피해.")]
+        [TestCase("en", "Basic Attack", "Damage equal to die 1.", "Damage equal to die 1 + 4.")]
         public void CardTextUsesLocalizedNameAndASeparateBoostedTemplate(string locale, string name,
             string normalText, string boostedText)
         {
@@ -22,7 +22,7 @@ namespace Game.Project.Tests
             UiText.SetResolver(key => table.GetEntry(key)?.LocalizedValue);
             try
             {
-                var basic = new CardDefinition("basic", 3, new[] { new CardStep(1, hit: CardHit.Full) });
+                var basic = new CardDefinition("10000", CardTier.Basic, 3, null, false, new[] { new CardDie(1, CardDieKind.Attack) });
                 var source = new DefaultCardTextSource();
                 Assert.That(DefaultCardTextSource.GetName(basic), Is.EqualTo(name));
                 Assert.That(source.Describe(basic), Is.EqualTo(normalText));

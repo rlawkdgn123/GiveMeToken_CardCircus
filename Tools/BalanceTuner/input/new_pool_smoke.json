@@ -1,0 +1,19 @@
+{
+  "oldPool": false,
+  "note": "시험 입력, 4-1 발췌, 확정값 아님. ENEMY_DECK_1 4-1절(196행~)의 enemyDeck 줄 중 6행(팩·등급 섞음)을 글자 그대로 옮긴 파이프라인 시험용 소규모 입력이다. 카드 id는 새 카탈로그(CardSet1.json) 5자리. 채택 대상 아님, 게임 데이터 아님.",
+  "source": "Document/GameContext/ENEMY_DECK_1.md 4-1절 발췌(팩1 1번째 쉬움·팩1 2번째 중간·팩2 1번째 어려움·팩2 1번째 보스·팩3 1번째 엘리트·팩3 1번째 보스)",
+  "themePools": [
+    ["10000", "10007", "20008", "20106", "30101"],
+    ["10000", "20007", "20201", "20203", "20204", "30401"],
+    ["10000", "30000", "40000", "40003"]
+  ],
+  "themePoolsNote": "시험용: 4-1 45행 전체에서 팩별로 쓰인 카드 id의 합집합. 기획이 정한 테마 풀이 아니다(확정값 아님).",
+  "rows": [
+    { "pack": 1, "order": 1, "tier": "Easy", "manpower": 14, "enemyDeck": { "dice": [{"faces":[0,1,1,1,1,1]}, {"faces":[0,1,1,1,1,1]}, {"faces":[0,1,1,1,1,1]}, {"faces":[0,1,1,1,1,1]}], "cards": ["10000", "10000", "10007", "20008"], "order": "Shuffle", "chains": [], "refill": "Fixed", "counts": [3], "plays": [1] } },
+    { "pack": 1, "order": 2, "tier": "Medium", "manpower": 28, "enemyDeck": { "dice": [{"faces":[2,2,2,3,3,4]}, {"faces":[2,2,2,3,3,4]}, {"faces":[2,2,2,3,3,4]}, {"faces":[2,2,2,3,3,4]}], "cards": ["10000", "10007", "20008", "20106"], "order": "Shuffle", "chains": [], "refill": "Cycle", "counts": [3,4,2], "plays": [1,2] } },
+    { "pack": 2, "order": 1, "tier": "Hard", "manpower": 18, "enemyDeck": { "dice": [{"faces":[0,1,1,1,1,1]}, {"faces":[0,0,0,1,2,2]}, {"faces":[0,1,1,1,1,1]}, {"faces":[0,0,0,1,2,2]}], "cards": ["20201", "20203", "20007"], "order": "Shuffle", "chains": [{"from":"20203","to":"20201"}], "refill": "Fixed", "counts": [2], "plays": [2,1] } },
+    { "pack": 2, "order": 1, "tier": "Boss", "manpower": 29, "enemyDeck": { "dice": [{"faces":[0,1,1,1,2,2]}, {"faces":[0,1,1,2,2,3]}, {"faces":[0,1,1,1,2,2]}, {"faces":[0,1,1,2,2,3]}], "cards": ["20201", "20203", "20007", "20007"], "order": "Shuffle", "chains": [], "refill": "Fixed", "counts": [2], "plays": [2], "phasePlayBonus": 1 } },
+    { "pack": 3, "order": 1, "tier": "Elite", "manpower": 24, "enemyDeck": { "dice": [{"faces":[1,1,1,1,1,2]}, {"faces":[1,1,1,1,1,2]}, {"faces":[1,1,1,1,1,2]}, {"faces":[1,1,1,1,1,2]}], "cards": ["10000", "30000", "40003"], "order": "Shuffle", "chains": [], "refill": "Decrease", "counts": [3,1], "plays": [1] } },
+    { "pack": 3, "order": 1, "tier": "Boss", "manpower": 24, "enemyDeck": { "dice": [{"faces":[1,1,2,2,2,2]}, {"faces":[1,1,2,2,2,2]}, {"faces":[1,1,2,2,2,2]}, {"faces":[1,1,2,2,2,2]}], "cards": ["30000", "40003", "40000"], "order": "Shuffle", "chains": [], "refill": "Fixed", "counts": [2], "plays": [1], "phaseRefill": "Fixed", "phaseCounts": [1] } }
+  ]
+}

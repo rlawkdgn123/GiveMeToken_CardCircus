@@ -8,6 +8,21 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/0.Scenes/Bootstrap.unity
     guid: 99c9720ab356a0642a771bea13969a05
+  - enabled: 1
+    path: Assets/0.Scenes/Title.unity
+    guid: 6450bdcb8c7f409a994e0f0cc86a1ea7
+  - enabled: 1
+    path: Assets/0.Scenes/ChapterNode.unity
+    guid: 3418635554aa47a58ab549a7e0365939
+  - enabled: 1
+    path: Assets/0.Scenes/Battle.unity
+    guid: d55a598037d00e74b9f0d782c03a88b3
+  - enabled: 1
+    path: Assets/0.Scenes/Shop.unity
+    guid: e2e788f038d9c0e4b8f30a6e99dde287
+  - enabled: 1
+    path: Assets/0.Scenes/Event.unity
+    guid: 4aa5350951554288829ab98b46933cb6
   m_configObjects:
     com.unity.addressableassets: {fileID: 11400000, guid: 63f64f00c42416c46a69547321f341d0, type: 2}
     com.unity.localization.settings: {fileID: 11400000, guid: 327001e584a9d2649b7317907c7ded7a, type: 2}

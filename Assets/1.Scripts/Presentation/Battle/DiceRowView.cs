@@ -118,9 +118,9 @@ namespace Game.Presentation.Battle
             stackText.transform.localPosition = start;
         }
 
-        public void ShowUnknown()
+        public void ShowReady()
         {
-            foreach (var die in dice) die.ShowUnknown();
+            for (int i = 0; i < dice.Count; i++) dice[i].ShowReady(faces[i], i);
         }
 
         public void ShowValue(int index, BigInteger value) => dice[index].ShowValue(value, faces[index]);
@@ -178,6 +178,91 @@ namespace Game.Presentation.Battle
             for (var i = 0; i < dice.Count && i < values.Count; i++)
             {
                 yield return dice[i].Roll(values[i], faces[i], perDie);
+            }
+        }
+
+        /// <summary>
+        /// 적 덱 턴(N40)의 굴림: 낸 카드마다 그 카드의 눈(코어 EnemyCardPlay.Rolls)을 주사위 1번부터 k번까지 순서대로 굴려 보인다.
+        /// 카드 사이에 짧은 간격을 둔다. 그 카드가 굴리지 않은 주사위는 이전 카드의 눈이 그대로 남는다.
+        /// 카드별 비행·타격 숫자 연출은 이 뒤 단계(ART_BIBLE 6.4.2)에서 얹는다.
+        /// </summary>
+        public IEnumerator PlayEnemyCardRolls(IReadOnlyList<IReadOnlyList<BigInteger>> cardRolls, float perDie = 0.22f,
+            float betweenCards = 0.15f)
+        {
+            for (var card = 0; card < cardRolls.Count; card++)
+            {
+                if (card > 0 && betweenCards > 0f) yield return new WaitForSecondsRealtime(betweenCards);
+                yield return PlayPlainRolls(cardRolls[card], perDie);
+            }
+        }
+
+        /// <summary>그 주사위(1~)의 머리 위 기준점(월드). 타격 숫자·팝업이 뜨는 자리.</summary>
+        public Vector3 DieTop(int dieNumber) =>
+            dice[dieNumber - 1].transform.position + Vector3.up * (DieView.Size + 0.45f);
+
+        /// <summary>
+        /// 카드 주사위 사용 1회(코어 CardDieUse)의 굴림 연출(T105, ART_BIBLE §6.13).
+        /// ① 처음 굴림: Rolls의 값을 차례로 굴린다(「n번 굴려 고르기」면 n번, 고른 값 = 재굴림 전 첫 값 또는 RawValue으로 멈추고 한 번 튐).
+        /// 재굴림 특전(perk)이 걸린 굴림이면 최솟값 → 깜빡 → 스택 알림 → 다시 굴림 ② 카드 효과 재굴림(Rerolls): 재굴림 전 값을 잠깐 보인 뒤
+        /// 그 재굴림의 Rolls를 굴려 After로 멈춘다 ③(별도 메서드) 원래 눈과 지금 눈이 다르면 Candle 증감 팝업 + 값 교체 + 튐.
+        /// 결과(피해·방어도) 표시는 호출하는 쪽이 이어서 한다. pace는 빠르게 넘기기 배율(1 = 보통, 작을수록 빠름).
+        /// 평가기는 before 단계 사건(예: 방어도 차감)을 그 주사위의 사용 항목보다 먼저 기록하므로(규칙 순서는 굴림 → before → 결과),
+        /// 호출하는 쪽이 굴림(①②, 이 메서드)과 보정 표시(③, <see cref="PlayUseAdjust"/>)를 나눠 부른다.
+        /// </summary>
+        public IEnumerator PlayUseRolls(CardDieUse use, PerkRerollQueue perk, Action<int, int> onRerollStack, float pace = 1f)
+        {
+            var index = use.DieNumber - 1;
+            if (index < 0 || index >= dice.Count) yield break;
+            var die = dice[index];
+            var perDie = 0.22f * pace;
+            var picks = use.Rolls.Count;
+
+            for (var r = 0; r < picks; r++)
+                yield return RollOne(index, use.Rolls[r], perk, onRerollStack, picks > 1 ? perDie * 0.7f : perDie, pace);
+            if (picks > 1)
+            {
+                // 고른 값으로 멈춘다(재굴림이 있었다면 재굴림 전 첫 값이 처음 고른 눈이다).
+                die.ShowValue(use.RerollCount > 0 ? use.Rerolls[0].Before : use.RawValue, faces[index]);
+                yield return die.Pulse();
+            }
+
+            foreach (var reroll in use.Rerolls)
+            {
+                die.ShowValue(reroll.Before, faces[index]);
+                yield return die.FlashMinimum();
+                yield return new WaitForSecondsRealtime(0.1f * pace);
+                for (var r = 0; r < reroll.Rolls.Count; r++)
+                    yield return RollOne(index, reroll.Rolls[r], perk, onRerollStack, reroll.Rolls.Count > 1 ? perDie * 0.7f : perDie, pace);
+                die.ShowValue(reroll.After, faces[index]);
+            }
+        }
+
+        /// <summary>③ 원래 눈(RawValue)과 지금 눈(FinalValue)이 다르면 Candle 증감 팝업 + 값 교체 + 튐(before 효과가 바꾼 눈).</summary>
+        public IEnumerator PlayUseAdjust(CardDieUse use)
+        {
+            var index = use.DieNumber - 1;
+            if (index < 0 || index >= dice.Count || use.FinalValue == use.RawValue) yield break;
+            FloatingText.Spawn(this, transform, BigNumberFormat.Signed(use.FinalValue - use.RawValue), ArtPalette.Candle,
+                DieTop(use.DieNumber), CameraPose.BattlePitch, 2.8f, 0.55f);
+            dice[index].ShowValue(use.FinalValue, faces[index]);
+            yield return dice[index].Pulse();
+        }
+
+        // 한 번 굴림. 재굴림 특전 기록이 이 굴림의 것이면 처음 눈 → 최솟값 깜빡 → 스택 알림 → 최종 눈 순서로 보인다.
+        private IEnumerator RollOne(int index, BigInteger value, PerkRerollQueue perk, Action<int, int> onRerollStack,
+            float duration, float pace)
+        {
+            if (perk != null && perk.TryTake(index + 1, value, out var stack))
+            {
+                yield return dice[index].Roll(stack.InitialFace, faces[index], duration);
+                yield return dice[index].FlashMinimum();
+                onRerollStack?.Invoke(stack.StacksBefore, stack.StacksAfter);
+                if (stackText != null) StartCoroutine(Tick());
+                yield return dice[index].Roll(stack.FinalFace, faces[index], 0.18f * pace);
+            }
+            else
+            {
+                yield return dice[index].Roll(value, faces[index], duration);
             }
         }
     }

@@ -13,8 +13,10 @@ namespace Game.App.Simulation
     public sealed class CombatBuildGenerator
     {
         private const int FocusDieIndex = 1;
-        private static readonly string[] EqualCardOrder = { "N7", "S1" };
-        private static readonly string[] FocusedCardOrder = { "N6", "N1", "N2", "S3" };
+        // 기획 T116 결정(임의 결정, 결정 로그 참조)으로 채택한 임시안: 옛 N7·S1 / N6·N1·N2·S3의 역할(모든 주사위를 고르게 쓰는 카드 / 2번 주사위를 키워 쓰는 카드)을
+        // 새 카드 풀에서 가장 가까운 카드로 옮긴 임시 목록이다. 기획이 정하면 이 두 줄만 바꾼다.
+        private static readonly string[] EqualCardOrder = { "30001", "40003" };
+        private static readonly string[] FocusedCardOrder = { "20204", "20205", "20203", "20007" };
 
         private readonly SimulationSettings settings;
         private readonly CombatData combat;

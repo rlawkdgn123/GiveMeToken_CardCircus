@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using Game.Core.Combat;
+using Game.Core.Dice;
 using Game.Core.Events;
 using Game.Core.Shop;
 
@@ -20,6 +21,10 @@ namespace Game.App.Runs
         public BigInteger BaseCardFaceBonus { get; private set; }
         public int RerollStacks => Battle?.RemainingRerollStacks ?? rerollStacks;
         public BigInteger LastBossHealthReward { get; private set; }
+        public BigInteger BossFaceReward => combat.Rules.BossFaceBonus;
+        public int BossRerollReward => combat.BossRewards?.RerollStacks ?? 0;
+        private int extraBattleRerolls;
+        private int shopExitHealing;
         public IReadOnlyList<InnovationDefinition> OwnedInnovations { get; }
         public IReadOnlyList<InnovationDefinition> InnovationChoices { get; private set; } = Array.Empty<InnovationDefinition>();
         public EventDefinition CurrentEvent { get; private set; }
@@ -37,7 +42,7 @@ namespace Game.App.Runs
                 if (eventOption == null || battle == null || Phase != RunPhase.Battle || events == null)
                     return null;
 
-                return EventRules.EvaluateGoals(eventOption, events.GetChapter(Chapter), battle.CardsSubmitted,
+                return EventRules.EvaluateGoals(eventOption, events.GetChapter(ChapterOrder), battle.CardsSubmitted,
                     battle.IncomingDamage, battle.DidOverkill, battle.Status == BattleStatus.Won,
                     battle.Status == BattleStatus.Dead);
             }
@@ -64,13 +69,31 @@ namespace Game.App.Runs
                 if (eventOption == null || Phase != RunPhase.Battle || battle == null || battle.Status != BattleStatus.Won ||
                     events == null)
                     return null;
-                var tally = events.GetChapter(Chapter);
+                var tally = events.GetChapter(ChapterOrder);
                 if (!EventRules.MeetsGoals(eventOption, tally, battle.CardsSubmitted, battle.IncomingDamage, battle.DidOverkill))
                     return null;
                 int? reward = EventRules.HealthReward(eventOption.Reward, tally);
                 return reward.HasValue ? reward.Value : (BigInteger?)null;
             }
         }
+
+        /// <summary>
+        /// 이벤트 화면(ART_BIBLE 6.8)이 보여 줄 이번 챕터 진입 순서의 이벤트 상수 행(카드 한도·피해 한도·체력 보상·교환 값 등).
+        /// 행은 <see cref="ChapterOrder"/>(T85 진입 순서)로 고르며 <see cref="Chapter"/>(팩 번호)가 아니다.
+        /// Phase가 Event·EventReward이거나 이벤트 전투 중일 때만 값이 있고, 그 밖이거나 이벤트 데이터가 없으면 null.
+        /// </summary>
+        public EventChapterBalance CurrentEventBalance
+        {
+            get
+            {
+                bool inEvent = Phase == RunPhase.Event || Phase == RunPhase.EventReward ||
+                    (eventOption != null && Phase == RunPhase.Battle);
+                return inEvent && events != null ? events.GetChapter(ChapterOrder) : null;
+            }
+        }
+
+        /// <summary>이벤트 보상 선택 화면이 보여 줄 후보 수(카드·개조 각각). 이벤트 데이터가 없으면 0.</summary>
+        public int EventRewardChoiceCount => events?.RewardChoiceCount ?? 0;
 
         public IReadOnlyList<CardDefinition> EventCardChoices { get; private set; } = Array.Empty<CardDefinition>();
         public IReadOnlyList<ShopProduct> EventModificationChoices { get; private set; } = Array.Empty<ShopProduct>();
@@ -89,7 +112,7 @@ namespace Game.App.Runs
                 index >= CurrentEvent.Options.Count || CurrentEvent.Options[index].Kind != EventOptionKind.Trade)
                 return null;
 
-            return run.PreviewEventCost(events.GetChapter(Chapter).TradeCost);
+            return run.PreviewEventCost(events.GetChapter(ChapterOrder).TradeCost);
         }
 
         public bool TryChooseEventOption(int index)
@@ -104,13 +127,13 @@ namespace Game.App.Runs
             if (option.Kind == EventOptionKind.Battle)
             {
                 healthBeforeEventBattle = Health;
-                pendingEnemy = combat.Enemies.Get(Chapter, EnemyTier.Medium);
+                pendingEnemy = combat.Enemies.GetEventBattle(Chapter, ChapterOrder); // 이벤트 전투 적 = 그 팩·진입 순서의 중간 행(T42·T85)
                 StartPendingBattle(events.LeverageTenths, eventBattle: true);
                 eventOption = option;
                 return true;
             }
 
-            if (!run.TryPayEventCost(events.GetChapter(Chapter).TradeCost))
+            if (!run.TryPayEventCost(events.GetChapter(ChapterOrder).TradeCost))
                 return false;
             CheckDeath();
             if (Phase != RunPhase.Dead)
@@ -163,14 +186,48 @@ namespace Game.App.Runs
             var innovation = InnovationChoices.FirstOrDefault(choice => choice.Id == id);
             if (innovation == null)
                 throw new ArgumentException("The innovation was not offered.", nameof(id));
+            ApplyInnovation(innovation);
             ownedInnovations.Add(innovation);
             FinishBossReward();
+        }
+
+        // A-10 이전 시험 풀. 교체할 때는 GameFlow.CreateRun에 정식 목록을 주입한다.
+        public static InnovationDefinition[] TrialInnovations() => new[]
+        {
+            new InnovationDefinition("encore", "앙코르", "전투를 시작할 때마다\n재굴림 1회 추가", "battleRerolls", "1", 1),
+            new InnovationDefinition("rest", "막간 휴식", "상점을 떠날 때마다\n체력 2 회복", "shopHeal", "2", 1),
+            new InnovationDefinition("training", "기본기", "기본 공격과 수비의\n주사위 눈금 +1", "baseBonus", "1", 1),
+            new InnovationDefinition("net", "안전망", "각 주사위의 가장 낮은\n면 하나에 +2", "lowestFace", "2", 1),
+            new InnovationDefinition("trapeze", "공중곡예", "각 주사위의 가장 높은\n면 하나에 +1", "highestFace", "1", 1)
+        };
+
+        private void ApplyInnovation(InnovationDefinition innovation)
+        {
+            int amount = int.Parse(innovation.Parameters, System.Globalization.CultureInfo.InvariantCulture);
+            switch (innovation.Kind)
+            {
+                case "battleRerolls": extraBattleRerolls += amount; break;
+                case "shopHeal": shopExitHealing += amount; break;
+                case "baseBonus": BaseCardFaceBonus += amount; break;
+                case "lowestFace":
+                case "highestFace":
+                    int face = innovation.Kind == "lowestFace" ? 0 : SixSidedDie.FaceCount - 1;
+                    var upgraded = run.Dice.Select(die =>
+                    {
+                        var faces = die.Faces.ToArray();
+                        faces[face] += amount;
+                        return new SixSidedDie(faces);
+                    }).ToArray();
+                    run.ReplaceEventDice(Array.AsReadOnly(upgraded));
+                    break;
+                default: throw new InvalidOperationException($"Unknown innovation kind: {innovation.Kind}");
+            }
         }
 
         private void CompleteEventBattle(BattleState battle)
         {
             var option = eventOption;
-            var tally = events.GetChapter(Chapter);
+            var tally = events.GetChapter(ChapterOrder);
             LastEventGoalMet = EventRules.MeetsGoals(option, tally, battle.CardsSubmitted, battle.IncomingDamage, battle.DidOverkill);
             run.FinishBattleWithoutShop(healthBeforeEventBattle);
             if (LastEventGoalMet.Value)
@@ -181,7 +238,7 @@ namespace Game.App.Runs
 
         private void OpenEventReward(string reward)
         {
-            int? healthReward = EventRules.HealthReward(reward, events.GetChapter(Chapter));
+            int? healthReward = EventRules.HealthReward(reward, events.GetChapter(ChapterOrder));
             if (healthReward.HasValue)
             {
                 run.AddEventHealth(healthReward.Value);
@@ -223,7 +280,7 @@ namespace Game.App.Runs
         private void OpenBossReward(BattleState battle)
         {
             int offerCount = combat.BossRewards?.InnovationChoices ?? 0;
-            var candidates = innovationPool.Where(innovation => innovation.MinBossIndex <= Chapter &&
+            var candidates = innovationPool.Where(innovation => innovation.MinBossIndex <= ChapterOrder && // 몇 번째 보스를 이겼는지 기준
                 !ownedInnovations.Any(owned => owned.Id == innovation.Id)).ToList();
             var choices = new List<InnovationDefinition>();
             while (choices.Count < offerCount && candidates.Count > 0)
@@ -245,7 +302,8 @@ namespace Game.App.Runs
         private void FinishBossReward()
         {
             InnovationChoices = Array.Empty<InnovationDefinition>();
-            Phase = Chapter == LastChapter ? RunPhase.Cleared : RunPhase.ChapterSelect;
+            clearedChapters.Add(Chapter);
+            Phase = clearedChapters.Count == LastChapter ? RunPhase.Cleared : RunPhase.ChapterSelect;
         }
     }
 

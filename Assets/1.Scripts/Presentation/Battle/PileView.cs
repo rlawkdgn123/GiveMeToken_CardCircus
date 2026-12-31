@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using Game.Presentation.Art;
 using Game.Presentation.Common;
 using TMPro;
@@ -16,15 +16,16 @@ namespace Game.Presentation.Battle
     {
         private const float TrayScale = 1.1f;
         private const float TrayTop = 0.014f;
-        private const float NamePlateWidth = 1.4f;
-        private const float NamePlateHeight = 0.3f;
+        private const float NamePlateWidth = 1.72f;
+        private const float NamePlateHeight = 0.34f;
 
         private Camera cam;
         private ArtSlot slot;
         private ArtSlot back;
         private Transform countTag;
-        private TextMeshPro countText;
         private TextMeshPro nameText;
+        private string pileName;
+        private bool plateBehind;
         private GameObject hoverRim;
         private BoxCollider hitBox;
         private bool interactable = true;
@@ -35,8 +36,11 @@ namespace Game.Presentation.Battle
         public bool Interactable => interactable;
         public bool IsHovered => hovered;
 
+        /// <summary>더미 맨 위 카드의 월드 위치(손패 교체 연출에서 카드가 날아가 앉거나 떠나는 자리). 지금 장수 기준이다.</summary>
+        public Vector3 TopPoint => transform.TransformPoint(Vector3.up * (TrayTop + Mathf.Max(0, Count) * CardView.Thickness + 0.02f));
+
         public static PileView Create(Transform parent, string slotKey, ArtSlotCatalog catalog, Vector3 position, float pitchDegrees,
-            Camera camera = null)
+            Camera camera = null, bool showName = true, string caption = null, bool plateBehind = false)
         {
             var go = new GameObject($"Pile[{slotKey}]");
             go.transform.SetParent(parent, false);
@@ -51,26 +55,21 @@ namespace Game.Presentation.Battle
                 view.back.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
                 view.back.transform.localScale = new Vector3(CardView.Width, CardView.Height, 1f);
             }
+            // 이름과 장수는 명판 하나에 「드로우 더미 · 10」으로 적고 더미 앞 모서리에 둔다(맨 위 카드를 가리지 않는다).
+            // 적 더미는 앞이 적 주사위 줄이라 뒤쪽 모서리에 둔다(plateBehind).
+            view.plateBehind = plateBehind;
             view.countTag = PrimitiveFactory.Empty(go.transform, "CountTag").transform;
             view.countTag.rotation = Quaternion.Euler(pitchDegrees, 0f, 0f);
-            PanelModels.Create(view.countTag, "CountPlate", new Vector2(0.7f, 0.42f), Vector3.zero,
-                ArtPalette.Soot, 0.055f);
-            // 장수 숫자는 슬롯 밖 별도 텍스트. 카메라를 향해 기울여 읽히게 한다.
-            view.countText = PrimitiveFactory.Text(view.countTag, "Count", "0", 3f, ArtPalette.Bone, Vector3.back * 0.01f, true);
-            view.countText.transform.rotation = Quaternion.Euler(pitchDegrees, 0f, 0f);
-
-            // 이름 명판은 숫자 명판 바로 위에 붙여 더미와 함께 오르내린다(앞은 레일, 뒤는 체력 간판이라 여유가 없다).
-            var nameY = 0.21f + 0.03f + NamePlateHeight * 0.5f;
-            PanelModels.Create(view.countTag, "NamePlate", new Vector2(NamePlateWidth, NamePlateHeight),
-                new Vector3(0f, nameY, 0f), ArtPalette.Rail, 0.05f);
-            var name = slotKey == ArtSlotKeys.TableDeckDraw
+            var plateWidth = showName ? NamePlateWidth : 0.7f;
+            PanelModels.Create(view.countTag, "NamePlate", new Vector2(plateWidth, NamePlateHeight), Vector3.zero, ArtPalette.Soot, 0.05f);
+            view.pileName = !showName ? null : caption ?? (slotKey == ArtSlotKeys.TableDeckDraw
                 ? UiText.Get("battle.pile.draw", "드로우 더미")
-                : UiText.Get("battle.pile.discard", "버린 더미");
-            view.nameText = PrimitiveFactory.Text(view.countTag, "Name", name, 1.7f, ArtPalette.Bone,
-                new Vector3(0f, nameY, -0.01f), true);
-            var width = view.nameText.GetPreferredValues(view.nameText.text).x;
-            var maxWidth = NamePlateWidth * 0.88f;
-            if (width > maxWidth) view.nameText.fontSize *= maxWidth / width;
+                : UiText.Get("battle.pile.discard", "버린 더미"));
+            view.nameText = PrimitiveFactory.Text(view.countTag, "Name", string.Empty, 1.9f, ArtPalette.Bone, Vector3.back * 0.02f, true);
+            view.nameText.rectTransform.sizeDelta = new Vector2(plateWidth * 0.9f, NamePlateHeight * 0.9f);
+            view.nameText.enableAutoSizing = true;
+            view.nameText.fontSizeMin = 0.8f;
+            view.nameText.fontSizeMax = 1.9f;
 
             view.SetCount(0);
             view.SetHovered(false);
@@ -139,8 +138,11 @@ namespace Game.Presentation.Battle
                 back.transform.localPosition = Vector3.up * (TrayTop + height + 0.002f);
             }
             slot.transform.localScale = new Vector3(CardView.Width, height, CardView.Height);
-            countText.text = BigNumberFormat.ToText(count);
-            countTag.localPosition = new Vector3(0f, TrayTop + height + 0.24f, -0.4f);
+            var number = BigNumberFormat.ToText(count);
+            nameText.text = pileName == null ? number : $"{pileName} · {number}";
+            countTag.localPosition = plateBehind
+                ? new Vector3(0f, TrayTop + height + 0.45f, CardView.Height * 0.32f)
+                : new Vector3(0f, 0.3f, -CardView.Height * TrayScale * 0.5f);
 
             // 누르는 영역 = 받침 전체 + 쌓인 높이.
             var top = TrayTop + height + 0.1f;
@@ -159,12 +161,14 @@ namespace Game.Presentation.Battle
         {
             hovered = value;
             hoverRim.SetActive(value);
+            if (nameText == null) return;
             nameText.fontStyle = value ? FontStyles.Bold | FontStyles.Underline : FontStyles.Bold;
             nameText.color = value ? (Color)ArtPalette.Candle : ArtPalette.Bone;
         }
 
         private void Update()
         {
+            if(SettingsOverlay.Blocked)return;
             if (cam == null) cam = Camera.main;
             var mouse = Mouse.current;
             if (mouse == null || cam == null || !interactable)

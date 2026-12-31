@@ -17,25 +17,32 @@ namespace Game.Presentation.Progression
 {
     /// <summary>
     /// 챕터 선택·노드 선택 화면(ART_BIBLE §6.7.1, 기획 T85~T90): 한 장면의 두 단계. 같은 테이블에서 카메라만 0.6초 블렌드한다.
-    /// 카드 종류·장수·고를 수 있는 팩·진입 순서는 전부 코어(RunProgression) 값이고 화면은 정하지 않는다.
-    /// 씬은 만들지 않는다: 이 컴포넌트를 빈 오브젝트에 붙이고 App 흐름이 Initialize를 부른다(프로그래밍 담당).
-    /// 지금 코어 API는 챕터 순서 고정·노드 자동 공개 방식이라, 플레이어 뒤집기·순서 자유 API가 오기 전에는
-    /// 코어가 공개한 카드를 한 장씩 뒤집어 보이는 것으로 대신한다(CHAPTER_NODE_FLOW.md 5절).
+    /// 고를 수 있는 팩·진입 순서·보스 수치·카드 종류·뒤집을 장수는 전부 코어(RunProgression, N39) 값이고 화면은 정하지 않는다.
+    /// 씬 ChapterNode.unity에 붙어 있고, 씬 흐름(GameFlow)이 Initialize를 부른다. onEnter는 노드·보스 진입 확정 또는
+    /// 엘리트 공개 뒤 상점으로 넘어갈 때 페이드아웃이 끝나면 한 번 불리며, 다음 씬은 흐름이 RunPhase로 정한다.
     /// </summary>
     public sealed class ChapterNodeScreen : MonoBehaviour
     {
-        // 챕터(팩) 수는 지금 코어의 마지막 챕터(RunProgression.LastChapter, 비공개)와 같다. 남은 팩 목록 API가 오면 교체.
-        private const int PackCount = 3;
         private const float TableWidth = 18f;
         private const float TableDepth = 11f;
-        private const float CameraDistance = 15f;
-        private const float BlendSeconds = 0.6f;
+        private const float ChapterPitch = 60f;
+        private const float NodePitch = 66f;
+        private const float BlendSeconds = 0.45f;
         private const float FadeSeconds = 0.5f;
-
+        private const float PaperY = 0.065f;
+        private const float PackScale = 1.5f;
+        private const float CardScale = 1.26f;
+        private static readonly Quaternion Flat = Quaternion.Euler(90f, 0f, 0f);
         private static readonly Vector3 ChapterTarget = new Vector3(0f, 0f, 0.2f);
-        private static readonly Vector3 NodeTarget = new Vector3(0f, 0f, 0.9f);
-        private static readonly Vector3 AsideSpot = new Vector3(6.4f, 0f, 3.2f);
-        private static readonly Vector3 PanelSpot = new Vector3(5.2f, 2.1f, 0.6f);
+        private static readonly Vector3 NodeTarget = Vector3.zero;
+        private static readonly Vector3 BossSpot = new Vector3(6.1f, PaperY, 2.45f);
+        private static readonly Vector3 EliteSpot = new Vector3(6.1f, PaperY, 0.4f);
+        private static readonly Vector3 PanelSpot = new Vector3(4.45f, 0.90f, 0.35f);
+        private const float PanelPitch = 77f;
+        private const float PanelWidth = 4.4f;
+
+        // 좁은 화면에서도 오른쪽 보스 안내와 진입 버튼을 자르지 않는다.
+        private float CameraDistance => Mathf.Max(14.2f, 23.7f / Mathf.Max(0.5f, cam.aspect));
 
         [SerializeField] private ArtSlotCatalog catalog;
         [SerializeField] private Camera targetCamera;
@@ -47,7 +54,7 @@ namespace Game.Presentation.Progression
 
         private Transform stageRoot;
         private Renderer fadeRenderer;
-        private readonly MaterialPropertyBlock fadeBlock = new MaterialPropertyBlock();
+        private MaterialPropertyBlock fadeBlock;
 
         // 챕터 선택
         private readonly List<CardPackView> packs = new List<CardPackView>();
@@ -71,6 +78,7 @@ namespace Game.Presentation.Progression
         private Transform enterSign;
         private Collider enterButton;
         private HealthMeterView healthMeter;
+        private TextMeshPro flipHint;
 
         private void Awake()
         {
@@ -87,7 +95,7 @@ namespace Game.Presentation.Progression
             cam.backgroundColor = ArtPalette.Void;
             cam.nearClipPlane = 0.3f;
             cam.farClipPlane = 80f;
-            CameraPose.Orbit(ChapterTarget, CameraDistance, CameraPose.SelectPitch).ApplyTo(cam);
+            CameraPose.Orbit(ChapterTarget, CameraDistance, ChapterPitch).ApplyTo(cam);
 
             BuildTable();
             BuildLights();
@@ -95,27 +103,36 @@ namespace Game.Presentation.Progression
             stageRoot = PrimitiveFactory.Empty(transform, "Stage").transform;
         }
 
-        /// <summary>런 상태에 맞는 단계로 화면을 연다. onEnterNode는 노드(또는 보스) 진입이 확정돼 페이드아웃이 끝난 뒤 한 번 불린다.</summary>
+        /// <summary>런 상태에 맞는 단계로 화면을 연다. onEnterNode는 진입(또는 상점 이동)이 확정돼 페이드아웃이 끝난 뒤 한 번 불린다.</summary>
         public void Initialize(RunProgression progression, Action onEnterNode)
         {
             run = progression ?? throw new ArgumentNullException(nameof(progression));
             onEnter = onEnterNode;
             StopAllCoroutines();
             busy = false;
-            SetFade(0f);
             ClearStage();
+            // 방어 처리: 흐름은 보스 차례에만 이 씬을 BattleReady로 연다. 보스가 아니면 화면을 꾸미지 않고 바로 나간다.
+            if (run.Phase == RunPhase.BattleReady && !run.IsBossNext)
+            {
+                StartCoroutine(Busy(LeaveScreen()));
+                return;
+            }
+
+            // 씬 로드 직후 0.5초 Void 페이드인(로드 전 페이드아웃은 LeaveScreen이 끝낸 뒤 콜백). 연출과 같이 돌아 입력 잠금과는 무관.
+            SetFade(1f);
+            StartCoroutine(Tween.Run(FadeSeconds, Ease.Linear, t => SetFade(1f - t)));
 
             switch (run.Phase)
             {
                 case RunPhase.ChapterSelect:
-                    CameraPose.Orbit(ChapterTarget, CameraDistance, CameraPose.SelectPitch).ApplyTo(cam);
+                    CameraPose.Orbit(ChapterTarget, CameraDistance, ChapterPitch).ApplyTo(cam);
                     BuildChapterStage();
                     break;
                 case RunPhase.NodePreview:
                 case RunPhase.NodeSelect:
                 case RunPhase.ElitePreview:
                 case RunPhase.BattleReady:
-                    CameraPose.Orbit(NodeTarget, CameraDistance, CameraPose.SelectPitch).ApplyTo(cam);
+                    CameraPose.Orbit(NodeTarget, CameraDistance, NodePitch).ApplyTo(cam);
                     StartCoroutine(Busy(NodeStage(false)));
                     break;
                 default:
@@ -125,19 +142,20 @@ namespace Game.Presentation.Progression
 
         private void Update()
         {
+            if (Game.Presentation.SettingsOverlay.Blocked) return;
             if (run == null || busy) return;
             var mouse = Mouse.current;
-            var keyboard = Keyboard.current;
             if (mouse == null) return;
 
             var hit = Raycast(mouse.position.ReadValue());
             var clicked = mouse.leftButton.wasPressedThisFrame;
-            var cancel = mouse.rightButton.wasPressedThisFrame || (keyboard != null && keyboard.escapeKey.wasPressedThisFrame);
+            var cancel = mouse.rightButton.wasPressedThisFrame;
 
             if (panel != null)
             {
                 if (clicked && hit == confirmButton) StartCoroutine(Busy(ConfirmChapter()));
                 else if ((clicked && hit == backButton) || cancel) StartCoroutine(Busy(ClosePack()));
+                else UpdatePackInput(hit, clicked);
                 return;
             }
 
@@ -156,103 +174,136 @@ namespace Game.Presentation.Progression
 
         private void BuildChapterStage()
         {
-            // 깬 팩은 빠진다(T85). 지금 코어는 순서 고정이라 「다음 챕터」만 고를 수 있고 그보다 앞은 깬 팩이다.
-            var available = run.AvailableChapter;
-            var chapters = Enumerable.Range(1, PackCount).Where(chapter => available == null || chapter >= available.Value).ToList();
+            // 남은 팩만 놓는다(깬 팩은 빠짐, T85). 순서 자유(N39): 남은 팩은 모두 고를 수 있고, 몇 번째 진입인지는 모든 팩이 같다.
+            var chapters = run.AvailableChapters;
+            var order = run.NextChapterOrder;
             for (var i = 0; i < chapters.Count; i++)
             {
                 var chapter = chapters[i];
                 var pack = CardPackView.Create(stageRoot, catalog, chapter);
-                pack.transform.SetPositionAndRotation(PackHome(i, chapters.Count), PackTilt());
-                var open = available.HasValue && chapter == available.Value;
-                pack.SetState(open ? PackState.Available : PackState.Locked);
-                if (open) openPacks.Add(pack);
+                pack.transform.SetPositionAndRotation(PackHome(i, chapters.Count), Flat);
+                pack.transform.localScale = Vector3.one * PackScale;
+                pack.SetState(PackState.Available);
+                openPacks.Add(pack);
                 packs.Add(pack);
                 packChapter[pack] = chapter;
 
-                if (open)
-                {
-                    // 몇 번째 진입인지(T85·T89): 코어가 고를 수 있게 한 순서 = 지금까지 깬 챕터 수 + 1
-                    var order = PrimitiveFactory.Text(stageRoot, $"Order{chapter}",
-                        UiText.Format("chapter.order", "{0}번째 챕터", BigNumberFormat.ToText(available.Value)), 2.2f, ArtPalette.Mustard,
-                        PackHome(i, chapters.Count) + new Vector3(0f, -CardPackView.Height * 0.5f - 0.15f, -0.5f), true);
-                    order.transform.rotation = Quaternion.Euler(CameraPose.SelectPitch, 0f, 0f);
-                    PanelModels.Create(order.transform, "OrderPlate", new Vector2(1.6f, 0.36f), new Vector3(0f, 0f, 0.02f), ArtPalette.Soot, 0.06f);
-                }
+                var plate = PrimitiveFactory.Text(stageRoot, $"Order{chapter}",
+                    UiText.Format("chapter.order", "{0}번째 챕터", BigNumberFormat.ToText(order)), 2.2f, ArtPalette.Mustard,
+                    PlateHome(i, chapters.Count), true);
+                plate.transform.rotation = Flat;
+                PanelModels.Create(plate.transform, "OrderPlate", new Vector2(1.6f, 0.36f), new Vector3(0f, 0f, 0.02f), ArtPalette.Soot, 0.06f);
             }
         }
 
         private static Vector3 PackHome(int index, int count)
         {
-            var spacing = CardPackView.Width * 1.6f;
-            var x = (index - (count - 1) * 0.5f) * spacing;
-            return new Vector3(x, CardPackView.Height * 0.5f, 0.4f);
+            var x = (index - (count - 1) * 0.5f) * 2.55f;
+            return new Vector3(x, 0.32f, 0.12f);
         }
 
-        private static Quaternion PackTilt() => Quaternion.Euler(CameraPose.SelectPitch * 0.5f, 0f, 0f);
+        private static Vector3 PlateHome(int index, int count) =>
+            PackHome(index, count) + new Vector3(0f, -0.23f, -1.68f);
 
         private void UpdatePackInput(Collider hit, bool clicked)
         {
             var pack = hit != null ? hit.GetComponentInParent<CardPackView>() : null;
-            var selectable = pack != null && openPacks.Contains(pack);
+            if (pack == openedPack || !openPacks.Contains(pack)) pack = null;
             if (hoveredPack != null && hoveredPack != pack) hoveredPack.SetHover(false);
-            hoveredPack = selectable ? pack : null;
-            if (hoveredPack != null) hoveredPack.SetHover(true);
-            if (clicked && hoveredPack != null) StartCoroutine(Busy(OpenPack(hoveredPack)));
+            hoveredPack = pack;
+            if (pack == null) return;
+            pack.SetHover(true);
+            if (clicked) StartCoroutine(Busy(OpenPack(pack)));
         }
 
-        /// <summary>팩 열기(§6.7.1): 나머지 팩 물러남 → 뚜껑 → 카드 뒷면으로 부채꼴 → 종류별 앞면 → 보스 패널 슬라이드.</summary>
         private IEnumerator OpenPack(CardPackView pack)
         {
+            bool switching = openedPack != null;
+            if (switching)
+            {
+                StartCoroutine(openedPack.CloseLid(0.18f));
+                foreach (var card in packCards) Destroy(card.gameObject);
+                packCards.Clear();
+                Destroy(panel.gameObject);
+                panel = null;
+            }
             openedPack = pack;
             pack.SetHover(false);
-            foreach (var other in packs.Where(p => p != pack))
-                StartCoroutine(Tween.Move(other.transform, other.transform.position + new Vector3(0f, -0.2f, 1.6f), 0.3f, Ease.OutCubic));
-            yield return pack.OpenLid();
-
-            // 노드 덱 구성: 일반 전투·이벤트는 코어 상수, 엘리트·보스는 한 장씩(T89 5·3·1·1)
+            hoveredPack = null;
+            for (var i = 0; i < packs.Count; i++)
+            {
+                var item = packs[i];
+                var offset = new Vector3(-2.30f, 0f, item == pack ? -0.93f : -0.55f);
+                StartCoroutine(Tween.Move(item.transform, PackHome(i, packs.Count) + offset, 0.25f, Ease.OutCubic));
+                var plate = stageRoot.Find($"Order{packChapter[item]}");
+                if (plate != null) StartCoroutine(Tween.Move(plate, PlateHome(i, packs.Count) + offset, 0.25f, Ease.OutCubic));
+            }
+            yield return pack.OpenLid(0.25f);
             var faces = Enumerable.Repeat(NodeCardFace.GeneralBattle, ChapterNodes.GeneralBattleCount)
                 .Concat(Enumerable.Repeat(NodeCardFace.Event, ChapterNodes.EventCount))
                 .Append(NodeCardFace.Elite).Append(NodeCardFace.Boss).ToList();
-            var spawn = pack.CardSpawnPoint;
+            // 미리보기는 팩 위 한 줄로 펼쳐 다른 팩이나 이름표를 덮지 않는다.
             for (var i = 0; i < faces.Count; i++)
             {
-                var card = NodeCardView.Create(stageRoot, catalog, $"PackCard{i}");
-                card.transform.SetPositionAndRotation(spawn, PackTilt());
-                card.ShowBack();
+                var card = MakeNode($"PackCard{i}", pack.CardSpawnPoint);
+                card.transform.localScale = Vector3.one * 0.84f;
+                card.ShowFaceImmediate(faces[i]);
                 packCards.Add(card);
-                var angle = Mathf.Lerp(-35f, 35f, faces.Count == 1 ? 0.5f : i / (float)(faces.Count - 1));
-                var target = pack.transform.position + Quaternion.Euler(0f, 0f, -angle) * new Vector3(0f, CardPackView.Height * 0.95f, 0f)
-                             + new Vector3(0f, 0f, -0.05f * i);
-                StartCoroutine(Tween.Move(card.transform, target, 0.3f, Ease.OutCubic));
-                StartCoroutine(Tween.Rotate(card.transform, PackTilt() * Quaternion.Euler(0f, 0f, -angle), 0.3f, Ease.OutCubic));
-                yield return new WaitForSeconds(0.04f);
+                var target = new Vector3(-2.3f + (i - (faces.Count - 1) * 0.5f) * 0.87f, PaperY, 2.32f);
+                StartCoroutine(Tween.Move(card.transform, target, 0.22f, Ease.OutCubic));
+                if (!switching) yield return new WaitForSeconds(0.024f);
             }
-
-            yield return new WaitForSeconds(0.3f);
-            for (var i = 0; i < faces.Count; i++) StartCoroutine(packCards[i].Flip(faces[i], 0.25f));
-            yield return new WaitForSeconds(0.25f);
             yield return SlideInPanel(packChapter[pack], faces);
         }
 
+        /// <summary>
+        /// 보스 설명 패널(T89): 「n번째 챕터」 / 보스 이름 / 전환 설명(문자열 표) / 이번 진입 순서의 보스 수치(PreviewBoss 행 그대로:
+        /// 인력, 공격 주사위 수·눈, 카운트) / 노드 덱 구성.
+        /// </summary>
         private IEnumerator SlideInPanel(int chapter, IReadOnlyList<NodeCardFace> faces)
         {
+            var boss = run.PreviewBoss(chapter);
             panel = PrimitiveFactory.Empty(stageRoot, "BossPanel").transform;
-            panel.rotation = Quaternion.Euler(CameraPose.SelectPitch, 0f, 0f);
+            panel.rotation = Quaternion.Euler(PanelPitch, 0f, 0f);
             panel.position = PanelSpot + new Vector3(6f, 0f, 0f);
-            const float w = 4.4f;
-            const float h = 4.6f;
-            PanelModels.Create(panel, "Board", new Vector2(w, h), new Vector3(0f, 0f, 0.02f), ArtPalette.Soot, 0.1f);
+            const float w = PanelWidth;
+            // 덱 행(4종 노드 구성 + 면 두 줄)까지 들어가는 높이. 줄 간격을 좁혀(0.2→0.1) 6.0 → 4.8로 줄여 테이블 천 아래로 가라앉지 않고 화면 안에 든다.
+            const float h = 4.8f;
+            PanelModels.Create(panel, "Board", new Vector2(w, h + 0.54f), new Vector3(0f, 0.04f, 0.02f), ArtPalette.Soot, 0.1f);
 
-            var y = h * 0.5f - 0.35f;
+            var y = h * 0.5f - 0.3f;
             Line(panel, UiText.Get("chapter.bossDesc", "보스 설명"), 2.2f, ArtPalette.Mustard, ref y, true);
-            Line(panel, UiText.Format("chapter.order", "{0}번째 챕터", BigNumberFormat.ToText(run.AvailableChapter ?? chapter)), 2.0f,
+            Line(panel, UiText.Format("chapter.order", "{0}번째 챕터", BigNumberFormat.ToText(run.NextChapterOrder)), 2.0f,
                 ArtPalette.Bone, ref y);
-            var bossKey = $"enemy.chapter-{chapter}-boss";
+            var bossKey = $"enemy.{boss.NameId}";
             Line(panel, UiText.Get(bossKey + ".name", UiText.Get("battle.enemy.unnamed", "(이름 미정)")), 2.8f, ArtPalette.Bone, ref y, true);
             Line(panel, UiText.Get(bossKey + ".desc", string.Empty), 1.7f, ArtPalette.BoneDim, ref y);
-            // 이번 진입 순서의 보스 실제 수치(T89)는 코어 읽기 값이 생기면 이 자리에 줄을 더한다(지금은 숫자를 만들지 않는다).
-            y -= 0.15f;
+
+            // 이번 진입 순서의 보스 실제 수치(표 값 그대로). 문구는 전투 정보 간판과 같은 키를 쓴다.
+            Line(panel, UiText.Format("chapter.boss.manpower", "인력 {0}", BigNumberFormat.ToText(boss.Manpower)), 1.9f, ArtPalette.Bone, ref y);
+            if (boss.Deck != null)
+            {
+                // 적 덱 행: 공격 주사위 필드는 쓰지 않는다(옛 행의 휴면값). 주사위 1~4번 각자의 면은 덱 정의 그대로,
+                // 전투 정보 간판(EnemyInfoBoardView.SetDeckFaces)과 같은 두 줄(1·2번 / 3·4번)·같은 키로 적는다.
+                DeckFaceLines(panel, boss.Deck.DiceFaces, ref y);
+
+                // 전투 시작 카운트 = 리필 패턴의 첫 값, 다음 값 = 둘째 값(코어 EnemyRefillPattern.ValueAt). 리필이 고정이면 「다음」은 붙이지 않는다.
+                var refill = boss.Deck.Refill;
+                var start = BigNumberFormat.ToText(refill.ValueAt(0));
+                Line(panel, boss.Deck.RefillShape == EnemyRefillShape.Fixed
+                    ? UiText.Format("battle.enemy.count", "행동까지 {0}장", start)
+                    : UiText.Format("battle.enemy.countNext", "행동까지 {0}장 · 다음 {1}", start, BigNumberFormat.ToText(refill.ValueAt(1))),
+                    1.9f, ArtPalette.Bone, ref y);
+            }
+            else
+            {
+                Line(panel, UiText.Format("battle.enemy.attack", "공격 주사위 {0}개 · 눈 {1}", BigNumberFormat.ToText(boss.AttackDiceCount),
+                    string.Join("/", boss.AttackFaces.Select(face => BigNumberFormat.ToText(face)))), 1.9f, ArtPalette.Bone, ref y);
+                Line(panel, UiText.Format("battle.enemy.count", "행동까지 {0}장", BigNumberFormat.ToText(boss.CardsPerAction)), 1.9f,
+                    ArtPalette.Bone, ref y);
+            }
+
+            y -= 0.1f;
             foreach (var group in faces.GroupBy(face => face))
                 KindLine(panel, group.Key, group.Count(), ref y);
 
@@ -271,8 +322,8 @@ namespace Game.Presentation.Progression
             yield return Tween.Move(panel, panel.position + new Vector3(6f, 0f, 0f), 0.3f, Ease.OutCubic);
             yield return openedPack.CloseLid();
 
-            run.SelectChapter(chapter); // 코어가 막으면 예외(화면은 고를 수 있는 팩만 누르게 한다)
-            yield return CameraPose.BlendTo(cam, CameraPose.Orbit(NodeTarget, CameraDistance, CameraPose.SelectPitch), BlendSeconds);
+            run.SelectChapter(chapter); // 코어가 막으면 예외(화면은 코어가 준 남은 팩만 놓는다)
+            yield return CameraPose.BlendTo(cam, CameraPose.Orbit(NodeTarget, CameraDistance, NodePitch), BlendSeconds);
             ClearStage();
             yield return NodeStage(true);
         }
@@ -289,59 +340,79 @@ namespace Game.Presentation.Progression
             panel = null;
             yield return openedPack.CloseLid();
             for (var i = 0; i < packs.Count; i++)
+            {
                 StartCoroutine(Tween.Move(packs[i].transform, PackHome(i, packs.Count), 0.3f, Ease.OutCubic));
+                var plate = stageRoot.Find($"Order{packChapter[packs[i]]}");
+                if (plate != null) StartCoroutine(Tween.Move(plate, PlateHome(i, packs.Count), 0.3f, Ease.OutCubic));
+            }
             yield return new WaitForSeconds(0.3f);
             openedPack = null;
         }
 
         // ───────────────────────── 노드 선택 ─────────────────────────
 
-        /// <summary>노드 단계를 연다. intro면 보스·엘리트 분리 → 섞기 → 펼침 연출(T87), 아니면 현재 상태로 바로 배치.</summary>
         private IEnumerator NodeStage(bool intro)
         {
-            healthMeter = HealthMeterView.Create(stageRoot, catalog, new Vector3(-6.6f, 0.75f, -2.6f), CameraPose.SelectPitch);
+            healthMeter = HealthMeterView.Create(stageRoot, catalog, new Vector3(-5.4f, 0.65f, -3.35f), NodePitch);
             healthMeter.Show(run.Health);
-
-            asideBoss = MakeNode("AsideBoss", AsideSpot + new Vector3(0.6f, NodeCardView.Height * 0.5f, 0f));
-            asideBoss.ShowFaceImmediate(NodeCardFace.Boss);
-            asideElite = MakeNode("AsideElite", AsideSpot + new Vector3(-0.6f, NodeCardView.Height * 0.5f, 0f));
-            asideElite.ShowFaceImmediate(NodeCardFace.Elite);
-            asideElite.gameObject.SetActive(run.Phase == RunPhase.NodePreview || run.Phase == RunPhase.ElitePreview ||
-                                            (run.Phase == RunPhase.NodeSelect && !UsedOrAvailableHasElite()));
-
             BuildHistory();
 
             if (run.Phase == RunPhase.NodePreview)
             {
-                // 덱 구성 보이기 → 엎기 → 리플 섞기 2회 → 코어 확정(ConfirmNodePreview) 뒤 펼침
-                var preview = run.NodePreview.Select(ToFace).ToList();
-                var deck = new List<NodeCardView>();
-                for (var i = 0; i < preview.Count; i++)
-                {
-                    var card = MakeNode($"Deck{i}", DeckSpot(i));
-                    card.ShowFaceImmediate(preview[i]);
-                    deck.Add(card);
-                }
-
-                if (intro) yield return new WaitForSeconds(0.6f);
-                foreach (var card in deck) StartCoroutine(FlipDown(card, 0.25f));
-                yield return new WaitForSeconds(0.3f);
-                yield return Riffle(deck, intro ? 2 : 1);
-                foreach (var card in deck) Destroy(card.gameObject);
-
+                // 공개된 팩 구성은 이미 확인했다. 코어가 섞은 뒷면과 별도 두 장을 한 줄로 나눈다.
                 run.ConfirmNodePreview();
+                var nodes = run.AvailableNodes;
+                var dealt = new List<NodeCardView>();
+                foreach (var node in nodes)
+                {
+                    var card = MakeNode($"Node{node.Id}", DealOrigin);
+                    nodeViews[node.Id] = card;
+                    nodeIds[card] = node.Id;
+                    card.ShowBack();
+                    dealt.Add(card);
+                }
+                asideElite = MakeNode("AsideElite", DealOrigin);
+                asideBoss = MakeNode("AsideBoss", DealOrigin);
+                asideElite.ShowFaceImmediate(NodeCardFace.Elite);
+                asideBoss.ShowFaceImmediate(NodeCardFace.Boss);
+                dealt.Add(asideElite);
+                dealt.Add(asideBoss);
+                yield return Deal(dealt);
+                StartCoroutine(Tween.Move(asideBoss.transform, BossSpot, 0.36f, Ease.InOutCubic));
+                yield return Tween.Move(asideElite.transform, EliteSpot, 0.36f, Ease.InOutCubic);
+                for (int i = 0; i < nodes.Count; i++)
+                    StartCoroutine(Tween.Move(dealt[i].transform, FanSpot(i, nodes.Count), 0.26f, Ease.InOutCubic));
+                yield return new WaitForSeconds(0.27f);
+                ShowHint();
+                yield break;
             }
-            else if (run.Phase == RunPhase.ElitePreview)
+
+            asideBoss = MakeNode("AsideBoss", BossSpot);
+            asideBoss.ShowFaceImmediate(NodeCardFace.Boss);
+            asideElite = MakeNode("AsideElite", EliteSpot);
+            asideElite.ShowFaceImmediate(NodeCardFace.Elite);
+            asideElite.gameObject.SetActive(EliteStillAside());
+            if (run.IsElitePreviewPending)
             {
-                // T88: 엘리트 카드가 가운데로 내려와 1초 보이고 엎어져 뒷면 줄에 섞인다.
-                yield return Tween.Move(asideElite.transform, NodeTarget + new Vector3(0f, NodeCardView.Height * 0.6f, -0.6f), 0.4f, Ease.OutCubic);
+                // T88: 엘리트 카드가 가운데로 내려와 1초 보이고 엎어져 뒷면 줄에 섞인다(코어가 뒷면 번호를 새로 매김).
+                yield return Tween.Move(asideElite.transform, new Vector3(0f, PaperY, 1.25f), 0.4f, Ease.OutCubic);
                 yield return new WaitForSeconds(1f);
                 yield return FlipDown(asideElite, 0.3f);
+                yield return Tween.Move(asideElite.transform, DealOrigin, 0.3f, Ease.OutCubic);
                 asideElite.gameObject.SetActive(false);
                 run.ConfirmNodePreview();
+
+                // 엘리트 공개가 상점 앞에서 열렸으면 코어가 상점 단계로 간다 → 흐름이 상점 씬을 연다.
+                if (run.Phase == RunPhase.Shop)
+                {
+                    yield return LeaveScreen();
+                    yield break;
+                }
+
+                intro = true;
             }
 
-            if (run.Phase == RunPhase.BattleReady)
+            if (run.IsBossNext)
             {
                 // 보스 차례: 오른쪽 위 보스 카드가 가운데로 내려와 확대 + 진입 확인
                 chosenNode = asideBoss;
@@ -350,20 +421,23 @@ namespace Game.Presentation.Progression
                 yield break;
             }
 
-            yield return LayoutAvailable(intro || run.UsedNodes.Count == 0);
+            yield return LayoutAvailable(intro);
         }
 
-        private bool UsedOrAvailableHasElite() =>
-            run.UsedNodes.Any(n => n.Kind == NodeKind.Elite) || run.AvailableNodes.Any(n => n.Kind == NodeKind.Elite);
+        /// <summary>엘리트가 아직 오른쪽 위에 따로 있는가: 일반 전투 3번(T88) 전에는 덱 밖, 공개 단계에서는 가운데로 내려올 차례.</summary>
+        private bool EliteStillAside() =>
+            run.Phase == RunPhase.NodePreview || run.IsElitePreviewPending ||
+            (run.Phase == RunPhase.NodeSelect && run.CompletedGeneralBattles < ChapterNodes.EliteAfterGeneralBattles);
 
-        /// <summary>코어의 남은 노드를 뒷면 부채꼴로 펼치고, 코어가 공개한 카드를 한 장씩 뒤집는다(플레이어 뒤집기 API 대기 중 임시).</summary>
+        /// <summary>코어의 남은 노드를 펼친다: 앞면 카드는 앞면, 나머지는 뒷면. 뒤집기는 플레이어가 한다(T87, FlipNode).</summary>
         private IEnumerator LayoutAvailable(bool animate)
         {
             var nodes = run.AvailableNodes;
             for (var i = 0; i < nodes.Count; i++)
             {
-                var view = MakeNode($"Node{nodes[i].Id}", animate ? DeckSpot(0) : FanSpot(i, nodes.Count));
-                view.ShowBack();
+                var view = MakeNode($"Node{nodes[i].Id}", animate ? DealOrigin : FanSpot(i, nodes.Count));
+                if (nodes[i].Kind.HasValue) view.ShowFaceImmediate(ToFace(nodes[i].Kind.Value));
+                else view.ShowBack();
                 nodeViews[nodes[i].Id] = view;
                 nodeIds[view] = nodes[i].Id;
                 if (animate)
@@ -374,50 +448,91 @@ namespace Game.Presentation.Progression
             }
 
             if (animate) yield return new WaitForSeconds(0.3f);
-            foreach (var node in nodes.Where(n => n.Kind.HasValue))
-            {
-                yield return nodeViews[node.Id].Flip(ToFace(node.Kind.Value));
-            }
 
-            foreach (var node in nodes.Where(n => !n.Kind.HasValue)) nodeViews[node.Id].SetDim(true);
+            ShowHint();
+        }
+
+        private void ShowHint()
+        {
+            flipHint = PrimitiveFactory.Text(stageRoot, "FlipHint", string.Empty, 2.2f, ArtPalette.Mustard,
+                new Vector3(0f, 0.11f, -0.27f), true);
+            flipHint.transform.rotation = Flat;
+            RefreshNodeState();
+        }
+
+        /// <summary>뒤집을 장수(코어 PendingNodeFlips)에 맞춰 뒷면 카드 어둡게·안내 줄을 갱신한다.</summary>
+        private void RefreshNodeState()
+        {
+            var pending = run.PendingNodeFlips;
+            foreach (var view in nodeViews.Values)
+                view.SetDim(!view.IsFaceUp && pending == 0);
+            if (flipHint != null)
+                flipHint.text = pending > 0
+                    ? UiText.Format("node.flipHint", "뒷면 카드를 {0}장 뒤집으세요", BigNumberFormat.ToText(pending))
+                    : "앞면 카드 중 한 장을 선택하세요";
         }
 
         private void UpdateNodeInput(Collider hit, bool clicked)
         {
             var view = hit != null ? hit.GetComponentInParent<NodeCardView>() : null;
-            var selectable = view != null && view.IsFaceUp && nodeIds.ContainsKey(view);
-            if (hoveredNode != null && hoveredNode != view) Lift(hoveredNode, false);
+            var pending = run.PendingNodeFlips;
+            // 뒤집을 장수가 남았으면 뒷면 카드만, 다 채웠으면 앞면 카드만 누를 수 있다(뒷면 직접 진입 없음).
+            var selectable = view != null && nodeIds.ContainsKey(view) && (pending > 0 ? !view.IsFaceUp : view.IsFaceUp);
+            if (hoveredNode != null && (!selectable || hoveredNode != view)) Lift(hoveredNode, false);
             hoveredNode = selectable ? view : null;
             if (hoveredNode != null) Lift(hoveredNode, true);
-            if (clicked && hoveredNode != null)
+            if (!clicked || hoveredNode == null) return;
+
+            var target = hoveredNode;
+            hoveredNode = null;
+            if (!target.IsFaceUp)
             {
-                chosenNode = hoveredNode;
-                chosenHome = FanSpot(IndexOf(chosenNode), nodeViews.Count);
-                hoveredNode = null;
-                StartCoroutine(Busy(Present(chosenNode)));
+                StartCoroutine(Busy(FlipNode(target)));
+                return;
             }
+
+            chosenNode = target;
+            chosenHome = FanSpot(IndexOf(chosenNode), nodeViews.Count);
+            StartCoroutine(Busy(Present(chosenNode)));
+        }
+
+        /// <summary>뒤집기(§6.7.1): 0.08 들림 → 코어 FlipNode가 준 종류로 Y축 뒤집기 0.3초 → 테두리 빛 한 번(0.2초).</summary>
+        private IEnumerator FlipNode(NodeCardView view)
+        {
+            var kind = run.FlipNode(nodeIds[view]);
+            var home = FanSpot(IndexOf(view), nodeViews.Count);
+            view.transform.position = home + new Vector3(0f, 0.08f, 0f);
+            yield return view.Flip(ToFace(kind));
+            view.SetHighlight(true);
+            yield return new WaitForSeconds(0.2f);
+            view.SetHighlight(false);
+            view.transform.position = home;
+            RefreshNodeState();
         }
 
         private void Lift(NodeCardView view, bool on)
         {
             view.SetHighlight(on);
             var home = FanSpot(IndexOf(view), nodeViews.Count);
-            view.transform.position = on ? home + new Vector3(0f, 0.12f, 0f) : home;
+            var rise = 0.19f + 0.035f * Mathf.Sin(7f * Time.time);
+            view.transform.position = on ? Vector3.Lerp(view.transform.position, home + Vector3.up * rise,
+                1f - Mathf.Exp(-22f * Time.deltaTime)) : home;
         }
 
         private int IndexOf(NodeCardView view) => nodeViews.Values.ToList().IndexOf(view);
 
-        /// <summary>고른 카드를 가운데로 0.3초 옮겨 1.3배로 키우고 「들어가기」 간판을 띄운다.</summary>
+        /// <summary>고른 카드를 가운데로 확대해서 옮기고, 테이블 위 별도 위치에 진입 간판을 띄운다.</summary>
         private IEnumerator Present(NodeCardView view)
         {
             view.SetHighlight(true);
-            var center = NodeTarget + new Vector3(0f, NodeCardView.Height * 0.75f, -1.2f);
-            StartCoroutine(Tween.Scale(view.transform, Vector3.one * 1.3f, 0.3f, Ease.OutCubic));
+            if (flipHint != null) flipHint.gameObject.SetActive(false);
+            var center = new Vector3(0f, 0.14f, -0.89f);
+            StartCoroutine(Tween.Scale(view.transform, Vector3.one * 1.55f, 0.3f, Ease.OutCubic));
             yield return Tween.Move(view.transform, center, 0.3f, Ease.OutCubic);
 
             enterSign = PrimitiveFactory.Empty(stageRoot, "EnterSign").transform;
-            enterSign.SetPositionAndRotation(center + new Vector3(0f, -NodeCardView.Height * 0.85f, -0.3f),
-                Quaternion.Euler(CameraPose.SelectPitch, 0f, 0f));
+            enterSign.SetPositionAndRotation(new Vector3(0f, 0.24f, -2.28f), Quaternion.Euler(NodePitch, 0f, 0f));
+            enterSign.localScale = Vector3.one * 1.28f;
             enterButton = Button(enterSign, "Enter", UiText.Get("node.enter", "들어가기"), ArtPalette.Mustard, Vector3.zero);
         }
 
@@ -426,15 +541,22 @@ namespace Game.Presentation.Progression
             Destroy(enterSign.gameObject);
             enterSign = null;
             chosenNode.SetHighlight(false);
-            StartCoroutine(Tween.Scale(chosenNode.transform, Vector3.one, 0.3f, Ease.OutCubic));
+            StartCoroutine(Tween.Scale(chosenNode.transform, Vector3.one * CardScale, 0.3f, Ease.OutCubic));
             yield return Tween.Move(chosenNode.transform, chosenHome, 0.3f, Ease.OutCubic);
             chosenNode = null;
+            if (flipHint != null) flipHint.gameObject.SetActive(true);
         }
 
-        /// <summary>진입 확정: 코어 SelectNode(보스는 이미 BattleReady) → 0.5초 Void 페이드아웃 → 콜백.</summary>
+        /// <summary>진입 확정: 코어 SelectNode(앞면 카드만, 보스는 이미 BattleReady) → 페이드아웃 → 콜백.</summary>
         private IEnumerator EnterNode()
         {
             if (chosenNode != asideBoss) run.SelectNode(nodeIds[chosenNode]);
+            yield return LeaveScreen();
+        }
+
+        /// <summary>0.5초 Void 페이드아웃 뒤 콜백 한 번. 다음 씬은 흐름이 지금 RunPhase로 정한다.</summary>
+        private IEnumerator LeaveScreen()
+        {
             yield return Tween.Run(FadeSeconds, Ease.Linear, SetFade);
             onEnter?.Invoke();
         }
@@ -445,43 +567,42 @@ namespace Game.Presentation.Progression
             for (var i = 0; i < used.Count; i++)
             {
                 if (!used[i].Kind.HasValue) continue;
-                var card = MakeNode($"Used{used[i].Id}", new Vector3(-5.2f + i * (NodeCardView.Width + 0.15f), 0.02f, -2.9f));
-                card.transform.rotation = Quaternion.Euler(90f, 0f, 0f); // 진행 내역은 테이블에 앞면으로 눕힌다
+                var card = MakeNode($"Used{used[i].Id}", new Vector3((i - (used.Count - 1) * 0.5f) * 0.86f, PaperY, -3.40f));
+                card.transform.localScale = Vector3.one * 0.76f; // 진행 내역은 테이블에 앞면으로 눕힌다
                 card.ShowFaceImmediate(ToFace(used[i].Kind.Value));
             }
         }
 
-        private static Vector3 DeckSpot(int index) => NodeTarget + new Vector3(0f, NodeCardView.Height * 0.5f + index * 0.01f, 1.6f);
+        private static readonly Vector3 DealOrigin = new Vector3(-5.5f, 0.54f, -2.15f);
 
-        private static Vector3 FanSpot(int index, int count)
-        {
-            var spacing = NodeCardView.Width + 0.25f;
-            var x = (index - (count - 1) * 0.5f) * spacing;
-            return NodeTarget + new Vector3(x, NodeCardView.Height * 0.5f, 1.6f - Mathf.Abs(x) * 0.08f);
-        }
+        private static Vector3 FanSpot(int index, int count) =>
+            new Vector3((index - (count - 1) * 0.5f) * 1.39f - 0.28f, PaperY, 1.35f);
 
-        /// <summary>리플 섞기(§6.7.1): 덱을 두 덩이로 갈라 좌우로 벌렸다가 번갈아 끼워 모은다. 회당 0.35초.</summary>
-        private IEnumerator Riffle(IReadOnlyList<NodeCardView> deck, int times)
+        private IEnumerator Deal(List<NodeCardView> deck)
         {
-            for (var round = 0; round < times; round++)
+            const float stagger = 0.052f;
+            const float slide = 0.30f;
+            float duration = slide + (deck.Count - 1) * stagger;
+            yield return Tween.Run(duration, Ease.Linear, tick =>
             {
-                for (var i = 0; i < deck.Count; i++)
+                for (int i = 0; i < deck.Count; i++)
                 {
-                    var side = i % 2 == 0 ? -1f : 1f;
-                    StartCoroutine(Tween.Move(deck[i].transform, DeckSpot(i) + new Vector3(side * 0.7f, 0f, 0f), 0.15f, Ease.OutCubic));
+                    var progress = Mathf.Clamp01((tick * duration - i * stagger) / slide);
+                    var start = DealOrigin + Vector3.up * (0.038f * (deck.Count - i));
+                    var end = new Vector3((i - (deck.Count - 1) * 0.5f) * 1.25f, PaperY, 1.35f);
+                    var tr = deck[i].transform;
+                    tr.position = Vector3.Lerp(start, end, Ease.OutCubic(progress))
+                        + Vector3.up * (0.24f * Mathf.Sin(progress * Mathf.PI));
+                    tr.rotation = Flat * Quaternion.AngleAxis((1f - progress) * -13f, Vector3.forward);
                 }
-
-                yield return new WaitForSeconds(0.15f);
-                for (var i = 0; i < deck.Count; i++)
-                    StartCoroutine(Tween.Move(deck[i].transform, DeckSpot((i * 3) % deck.Count), 0.2f, Ease.InOutCubic));
-                yield return new WaitForSeconds(0.2f);
-            }
+            });
         }
 
         private NodeCardView MakeNode(string name, Vector3 position)
         {
             var card = NodeCardView.Create(stageRoot, catalog, name);
-            card.transform.SetPositionAndRotation(position, Quaternion.Euler(CameraPose.SelectPitch * 0.5f, 0f, 0f));
+            card.transform.SetPositionAndRotation(position, Flat);
+            card.transform.localScale = Vector3.one * CardScale;
             return card;
         }
 
@@ -495,11 +616,14 @@ namespace Game.Presentation.Progression
         /// <summary>앞면 카드를 엎는다: 카드 루트가 옆으로 90° 돌아 옆면이 될 때 뒷면으로 바꾸고 되돌아온다(NodeCardView에 엎기 연출이 없어 화면이 만든다).</summary>
         private static IEnumerator FlipDown(NodeCardView view, float duration)
         {
-            var baseRotation = view.transform.rotation;
-            var half = duration * 0.5f;
-            yield return Tween.Rotate(view.transform, baseRotation * Quaternion.Euler(0f, 90f, 0f), half, Ease.InOutCubic);
-            view.ShowBack();
-            yield return Tween.Rotate(view.transform, baseRotation, half, Ease.InOutCubic);
+            var home = view.transform.position;
+            var rotation = view.transform.rotation;
+            yield return Tween.Run(duration, Ease.InOutCubic, t =>
+            {
+                if (t >= 0.5f && view.IsFaceUp) view.ShowBack();
+                view.transform.position = home + Vector3.up * (0.65f * Mathf.Sin(Mathf.PI * t));
+                view.transform.rotation = rotation * Quaternion.Euler(0f, 180f * (t < 0.5f ? t : t - 1f), 0f);
+            });
         }
 
         // ───────────────────────── 공용 ─────────────────────────
@@ -532,7 +656,10 @@ namespace Game.Presentation.Progression
             chosenNode = null;
             hoveredNode = null;
             hoveredPack = null;
+            flipHint = null;
         }
+
+        private const float LinePadding = 0.1f; // 줄 간격 = 글자 크기 × 0.1 + 이 값(보스 패널 줄·면 줄 공통)
 
         private static void Line(Transform parent, string text, float size, Color color, ref float y, bool bold = false)
         {
@@ -540,19 +667,43 @@ namespace Game.Presentation.Progression
             var line = PrimitiveFactory.Text(parent, "Line", text, size, color, new Vector3(0f, y, -0.02f), bold);
             line.textWrappingMode = TextWrappingModes.Normal;
             line.rectTransform.sizeDelta = new Vector2(4.0f, 0.6f);
-            y -= size * 0.1f + 0.2f;
+            y -= size * 0.1f + LinePadding;
         }
 
-        /// <summary>노드 구성 한 줄: 종류 색 작은 카드 도형 + 종류 글자 + 장수(§6.2 색 + 글자).</summary>
+        /// <summary>
+        /// 적 덱 행의 주사위 면. 같은 면끼리 묶어 최대 두 줄(<see cref="DeckFacesText"/>, battle.enemy.dieFaces, 값은 덱 정의 그대로).
+        /// 한 줄에 다 들어가지 않으면 줄바꿈하지 않고 글자를 줄여 맞춘다(주사위마다 면이 달라도 줄 수가 늘지 않는다).
+        /// </summary>
+        private static void DeckFaceLines(Transform parent, IReadOnlyList<IReadOnlyList<int>> diceFaces, ref float y)
+        {
+            const float size = 1.7f;
+            const float width = 4.0f;
+            foreach (var line in DeckFacesText.Lines(diceFaces))
+            {
+                var text = PrimitiveFactory.Text(parent, "DieFaces", line, size, ArtPalette.Bone,
+                    new Vector3(0f, y, -0.02f), false);
+                text.rectTransform.sizeDelta = new Vector2(width, 0.6f);
+                text.ForceMeshUpdate();
+                if (text.preferredWidth > width)
+                {
+                    text.fontSize = size * width / text.preferredWidth;
+                    text.ForceMeshUpdate();
+                }
+
+                y -= size * 0.1f + LinePadding;
+            }
+        }
+
+        /// <summary>노드 구성 한 줄: 종류 색 작은 카드 도형 + 종류 글자(어두운 판에서 읽히게 글자는 Bone) + 장수(§6.2 색 + 글자).</summary>
         private static void KindLine(Transform parent, NodeCardFace face, int count, ref float y)
         {
             var color = KindColor(face);
             PrimitiveFactory.Quad(parent, "KindChip", new Vector2(0.22f, 0.31f), MaterialLibrary.Unlit(color), new Vector3(-1.6f, y, -0.02f));
-            var label = PrimitiveFactory.Text(parent, "Kind", KindText(face), 1.9f, color, new Vector3(-1.35f, y, -0.02f), true,
+            var label = PrimitiveFactory.Text(parent, "Kind", KindText(face), 1.9f, ArtPalette.Bone, new Vector3(-1.35f, y, -0.02f), true,
                 TextAlignmentOptions.Left);
             label.rectTransform.pivot = new Vector2(0f, 0.5f);
             PrimitiveFactory.Text(parent, "Count", "× " + BigNumberFormat.ToText(count), 1.9f, ArtPalette.Bone, new Vector3(1.4f, y, -0.02f), true);
-            y -= 0.36f;
+            y -= 0.32f;
         }
 
         private static Color32 KindColor(NodeCardFace face) => face switch
@@ -630,6 +781,7 @@ namespace Game.Presentation.Progression
 
         private void SetFade(float alpha)
         {
+            fadeBlock ??= new MaterialPropertyBlock();
             if (fadeRenderer == null) return;
             Color color = ArtPalette.Void;
             color.a = alpha;

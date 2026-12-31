@@ -32,6 +32,7 @@ namespace Game.Presentation.Battle
         private DiceRowView opponentDice;
         private EnemyStandeeView enemyStandee;
         private EnemyInfoBoardView enemyInfo;
+        private ForecastRowView forecastRow; // 적 덱 행의 예고 카드 칸·적 덱·버린 더미(적 덱 없는 적은 null)
         private Coroutine sampleRoll;
 
         public Transform TableRoot => tableRoot;
@@ -43,6 +44,9 @@ namespace Game.Presentation.Battle
         public DiceRowView OpponentDice => opponentDice;
         public EnemyStandeeView EnemyStandee => enemyStandee;
         public EnemyInfoBoardView EnemyInfo => enemyInfo;
+
+        /// <summary>예고 카드 칸(N45, 호버 정보 UI가 칸 카드와 위치를 읽는다). 적 덱 없는 적은 null.</summary>
+        public ForecastRowView ForecastRow => forecastRow;
 
         private void Awake()
         {
@@ -80,10 +84,14 @@ namespace Game.Presentation.Battle
 
         private void LateUpdate()
         {
+            if (Game.Presentation.SettingsOverlay.Blocked) return;
             FitVignette();
             UpdateSampleInput();
             UpdateSampleEnemyInput();
             UpdateRunHover();
+            UpdateLeverageInput();
+            UpdateDrag();
+            UpdateHoverInfo();
         }
 
         private void SetupCamera()
@@ -157,7 +165,8 @@ namespace Game.Presentation.Battle
 
         private void BuildTable()
         {
-            tableRoot = PrimitiveFactory.Empty(transform, "Table").transform;
+            // 테이블 당기기(§6.14.1): 천·레일·모서리 장식을 한꺼번에 카메라 쪽으로. 구역선과 사물 앵커는 BattleLayout 좌표가 이미 옮겨져 있다.
+            tableRoot = PrimitiveFactory.Empty(transform, "Table", new Vector3(0f, 0f, BattleLayout.TableShiftZ)).transform;
 
             var cloth = ArtResolver.CreateSlot(tableRoot, ArtSlotKeys.TableCloth, catalog);
             cloth.transform.localScale = new Vector3(BattleLayout.TableWidth, 1f, BattleLayout.TableDepth);
@@ -201,7 +210,7 @@ namespace Game.Presentation.Battle
         /// <summary>구역 경계선: Mustard 가는 선(알파 약 35 %). 천 위 0.01 높이에 얇은 쿼드 4개로 만든다.</summary>
         private void BuildZoneOutlines()
         {
-            var outlines = PrimitiveFactory.Empty(tableRoot, "ZoneOutlines");
+            var outlines = PrimitiveFactory.Empty(transform, "ZoneOutlines"); // 구역 좌표가 이미 옮겨져 있어 Table 아래에 두지 않는다
             var material = MaterialLibrary.Unlit(ArtPalette.WithAlpha(ArtPalette.Mustard, 0.35f), transparent: true);
             const float line = 0.04f;
             foreach (var zone in BattleLayout.OutlinedZones)
@@ -236,8 +245,8 @@ namespace Game.Presentation.Battle
 
             var spot = new GameObject("Spotlight");
             spot.transform.SetParent(lights.transform, false);
-            spot.transform.position = new Vector3(0f, 11f, -3.5f);
-            spot.transform.LookAt(new Vector3(0f, 0f, 0.4f));
+            spot.transform.position = new Vector3(0f, 11f, -3.5f + BattleLayout.TableShiftZ);
+            spot.transform.LookAt(new Vector3(0f, 0f, 0.4f + BattleLayout.TableShiftZ));
             spotLight = spot.AddComponent<Light>();
             spotLight.type = LightType.Spot;
             spotLight.color = new Color32(0xFF, 0xD9, 0xA8, 0xFF);
@@ -247,8 +256,8 @@ namespace Game.Presentation.Battle
             spotLight.innerSpotAngle = 40f;
             spotLight.shadows = LightShadows.Soft;
 
-            AddPointLight(lights.transform, "Bulb.FL", new Vector3(-8.3f, 1.2f, 4.7f), 8f);
-            AddPointLight(lights.transform, "Bulb.FR", new Vector3(8.3f, 1.2f, 4.7f), 8f);
+            AddPointLight(lights.transform, "Bulb.FL", new Vector3(-8.3f, 1.2f, 4.7f + BattleLayout.TableShiftZ), 8f);
+            AddPointLight(lights.transform, "Bulb.FR", new Vector3(8.3f, 1.2f, 4.7f + BattleLayout.TableShiftZ), 8f);
         }
 
         private static void AddPointLight(Transform parent, string name, Vector3 position, float intensity)
@@ -286,13 +295,20 @@ namespace Game.Presentation.Battle
         {
             if (enemyStandee != null) Destroy(enemyStandee.gameObject);
             if (enemyInfo != null) Destroy(enemyInfo.gameObject);
+            if (forecastRow != null) Destroy(forecastRow.gameObject);
+            forecastRow = null;
 
-            var spot = BattleLayout.OnTable(enemy.Tier == EnemyTier.Boss
-                ? BattleLayout.BossStandeeSpot : BattleLayout.EnemyStandeeSpot);
-            opponentDice.SetOpponentCount(enemy.AttackDiceCount);
-            enemyStandee = EnemyStandeeView.Create(transform, catalog, enemy, spot, CameraPose.BattlePitch);
+            // 적 판넬(§6.14.2): 독립 앵커, 밑변은 건너편 레일 뒤(Y −0.4), Y축으로만 카메라를 향한다.
+            var panelBase = new Vector3(BattleLayout.EnemyPanelSpot.x, BattleLayout.EnemyPanelBaseY, BattleLayout.EnemyPanelSpot.y);
+            // 적 덱 행(N40)은 상대 주사위 4자리를 모두 쓴다.
+            opponentDice.SetOpponentCount(enemy.Deck != null ? EnemyDeckDefinition.DiceCount : enemy.AttackDiceCount);
+            enemyStandee = EnemyStandeeView.Create(transform, catalog, enemy, panelBase, cam.transform.position);
             var infoSpot = BattleLayout.OnTable(BattleLayout.EnemyInfoBoardSpot, 1.6f);
-            enemyInfo = EnemyInfoBoardView.Create(transform, catalog, enemy, infoSpot, CameraPose.BattlePitch);
+            enemyInfo = EnemyInfoBoardView.Create(transform, catalog, enemy, infoSpot, CameraPose.BattlePitch,
+                BattleLayout.EnemyInfoBoardYawDegrees);
+            // 예고 칸(§6.14.3): 적 덱 행만. 공격 주사위 적은 칸 테두리까지 그리지 않는다.
+            if (enemy.Deck != null)
+                forecastRow = ForecastRowView.Create(transform, catalog, cam, CameraPose.BattlePitch);
         }
 
         private void BuildEnemy()
@@ -350,7 +366,7 @@ namespace Game.Presentation.Battle
             var enemyFaces = new List<BigInteger>();
             foreach (var face in new[] { 2, 3, 3, 4, 4, 5 }) enemyFaces.Add(face);
             for (var i = 0; i < opponentDice.Count; i++) opponentDice.SetFaces(i, enemyFaces);
-            opponentDice.ShowUnknown();
+            opponentDice.ShowReady();
         }
 
         private List<BigInteger> SampleFaceList(int die)
@@ -401,9 +417,8 @@ namespace Game.Presentation.Battle
         /// </summary>
         private void ShowSampleHand()
         {
-            var cards = SimulationDataLoader.LoadDefault().Settings.Shop.Cards.Products
-                .ToDictionary(product => product.Card.Id, product => product.Card);
-            var entries = new[] { "N1", "N7", "S1", "N5" }.Select(id => new HandEntry(cards[id])).ToArray();
+            var entries = SimulationDataLoader.LoadDefault().Settings.Shop.Cards.Products
+                .Take(4).Select(product => new HandEntry(product.Card)).ToArray();
             hand.SetCards(entries);
             hand.SetFatalWarning(2, true);
             drawPile.SetCount(8);

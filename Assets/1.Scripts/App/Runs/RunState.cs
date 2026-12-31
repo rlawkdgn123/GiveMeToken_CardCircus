@@ -23,6 +23,7 @@ namespace Game.App.Runs
         public IReadOnlyList<ShopOffer> ModificationOffers => shop?.Offers ?? Array.Empty<ShopOffer>();
         public IReadOnlyList<ShopCardOffer> CardOffers => shop?.CardOffers ?? Array.Empty<ShopCardOffer>();
         public BigInteger? NextRerollCost => shop?.NextRerollCost;
+        public BigInteger? NextCardRerollCost => shop?.NextCardRerollCost;
 
         public RunState(CombatData balance, IReadOnlyList<SixSidedDie> startingDice)
         {
@@ -37,7 +38,8 @@ namespace Game.App.Runs
         }
 
         public BattleState StartBattle(EnemyDefinition enemy, Random random, int leverageTenths,
-            BigInteger baseCardFaceBonus = default, int startingRerollStacks = 0, bool grantsVictoryReward = true)
+            BigInteger baseCardFaceBonus = default, int startingRerollStacks = 0, bool grantsVictoryReward = true,
+            Func<string, CardDefinition> enemyCards = null)
         {
             if (Health <= 0)
                 throw new InvalidOperationException("A dead run cannot start another battle.");
@@ -48,7 +50,7 @@ namespace Game.App.Runs
 
             var nextDice = Dice;
             var nextBattle = BattleState.Start(balance, enemy, nextDice, random, leverageTenths, Health,
-                baseCardFaceBonus, deck, startingRerollStacks, grantsVictoryReward);
+                baseCardFaceBonus, deck, startingRerollStacks, grantsVictoryReward, enemyCards);
             dice = nextDice;
             shop = null;
             Battle = nextBattle;
@@ -85,27 +87,38 @@ namespace Game.App.Runs
             shop?.PreviewPurchase(option, health);
 
         public HealthPaymentPreview? PreviewReroll() => shop?.PreviewReroll(health);
+        public HealthPaymentPreview? PreviewCardReroll() => shop?.PreviewCardReroll(health);
 
         /// <summary>이번 판에 완료한 카드 제거 횟수(T76 가격 누적 기준).</summary>
         public int CardRemovals { get; private set; }
 
-        /// <summary>열린 상점의 카드 제거 칸 가격·사용 가능 여부. 상점이 없으면 null.</summary>
-        public CardRemovalQuote? CardRemovalQuote => shop?.QuoteCardRemoval(CardRemovals, deck.Count);
+        /// <summary>
+        /// 열린 상점의 카드 제거 칸 가격·사용 가능 여부. 상점이 없으면 null. 덱에 제거할 수 있는 카드(<see cref="CardDefinition.Removable"/>)가
+        /// 하나도 없으면 NoRemovableCard로 막힌다(T104).
+        /// </summary>
+        public CardRemovalQuote? CardRemovalQuote =>
+            shop == null ? (CardRemovalQuote?)null : CardRemoval.WithDeck(shop.QuoteCardRemoval(CardRemovals, deck.Count), deck);
 
-        public HealthPaymentPreview? PreviewCardRemoval() =>
-            health > 0 ? shop?.PreviewCardRemoval(CardRemovals, deck.Count, health) : null;
+        public HealthPaymentPreview? PreviewCardRemoval()
+        {
+            var quote = CardRemovalQuote;
+            return health > 0 && quote.HasValue && quote.Value.IsAvailable
+                ? shop.PreviewCardRemoval(CardRemovals, deck.Count, health)
+                : null;
+        }
 
         /// <summary>
-        /// 덱의 deckIndex 위치 카드를 제거한다(T76, 기본 카드 포함 아무 카드). 결제로 사망하면 체력만 빠지고 카드는 남는다(T56).
+        /// 덱의 deckIndex 위치 카드를 제거한다(T76). 제거 불가 카드(기본 카드 등 Removable false)는 고를 수 없다(T104). 결제로 사망하면
+        /// 체력만 빠지고 카드는 남는다(T56).
         /// </summary>
         public bool TryRemoveCard(int deckIndex, out CardRemovalResult result)
         {
             result = null;
-            if (shop == null || health <= 0 || deckIndex < 0 || deckIndex >= deck.Count)
+            if (shop == null || health <= 0 || deckIndex < 0 || deckIndex >= deck.Count || !CardRemoval.IsRemovable(deck[deckIndex]))
                 return false;
 
-            var quote = shop.QuoteCardRemoval(CardRemovals, deck.Count);
-            if (!shop.TryPayCardRemoval(CardRemovals, deck.Count, health, out var payment))
+            var quote = CardRemoval.WithDeck(shop.QuoteCardRemoval(CardRemovals, deck.Count), deck);
+            if (!quote.IsAvailable || !shop.TryPayCardRemoval(CardRemovals, deck.Count, health, out var payment))
                 return false;
 
             health = payment.HealthAfterPayment;
@@ -134,6 +147,15 @@ namespace Game.App.Runs
                 return false;
 
             health = result.RemainingBalance;
+            return true;
+        }
+
+        public bool TryCardReroll(out BigInteger remainingHealth)
+        {
+            remainingHealth = Health;
+            if (shop == null || health <= 0 || !shop.TryCardReroll(health, out remainingHealth))
+                return false;
+            health = remainingHealth;
             return true;
         }
 

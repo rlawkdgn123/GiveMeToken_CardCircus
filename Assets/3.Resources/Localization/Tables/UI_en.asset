@@ -22,95 +22,95 @@ MonoBehaviour:
     m_Localized: Cardice Circus
     m_Metadata:
       m_Items: []
-  - m_Id: 228312319254528
-    m_Localized: Basic
+  - m_Id: 1604675223674894
+    m_Localized: Set the value to 0, then deal 0 to 30 random extra damage.
     m_Metadata:
       m_Items: []
-  - m_Id: 228312369586176
+  - m_Id: 1604675223674893
+    m_Localized: Gamble
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675223674892
+    m_Localized: If the value is a multiple of 3, value +9.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675223674891
+    m_Localized: Multiple of Three
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675223674890
+    m_Localized: If odd, value +6. If even, gain Block equal to the original value.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675223674889
+    m_Localized: Odd or Even
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675223674888
+    m_Localized: If the enemy has Block, value +10.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675223674887
+    m_Localized: Guard Breaker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675223674886
+    m_Localized: "If the value is this die's highest face, value \xD72."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675223674885
+    m_Localized: Top Double
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675223674884
+    m_Localized: If the value is 1, reuse (up to 2 times).
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675223674883
+    m_Localized: One More
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675223674882
+    m_Localized: If the value is 0, reroll (up to 2 times).
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675223674881
+    m_Localized: Zero Reroll
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675223674880
+    m_Localized: "If the value is 6 or less, value \xD73."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675219480581
+    m_Localized: Small Triple
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675219480580
+    m_Localized: Value +6.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675219480579
+    m_Localized: Plus Six
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675219480578
     m_Localized: Damage equal to die 1.
     m_Metadata:
       m_Items: []
-  - m_Id: 228312369586177
-    m_Localized: Odd Link
+  - m_Id: 1604675219480577
+    m_Localized: Basic Attack
     m_Metadata:
       m_Items: []
-  - m_Id: 228312373780480
-    m_Localized: "If die 1 is odd, die 2 \xD72. Damage: die 2."
+  - m_Id: 1604675219480576
+    m_Localized: 'Block: die {0} face'
     m_Metadata:
       m_Items: []
-  - m_Id: 228312373780481
-    m_Localized: Even Link
+  - m_Id: 1604675215286272
+    m_Localized: Block equal to die 1 + {bonus}.
     m_Metadata:
       m_Items: []
-  - m_Id: 228312373780482
-    m_Localized: "If die 1 is even, die 2 \xD72. Damage: die 2."
-    m_Metadata:
-      m_Items: []
-  - m_Id: 228312373780483
-    m_Localized: Odd Boost
-    m_Metadata:
-      m_Items: []
-  - m_Id: 228312373780484
-    m_Localized: "If die 3 is odd, die 3 \xD72. Damage: die 3."
-    m_Metadata:
-      m_Items: []
-  - m_Id: 228312373780485
-    m_Localized: Even Boost
-    m_Metadata:
-      m_Items: []
-  - m_Id: 228312373780486
-    m_Localized: "If die 4 is even, die 4 \xD72. Damage: die 4."
-    m_Metadata:
-      m_Items: []
-  - m_Id: 228312373780487
-    m_Localized: First Boost
-    m_Metadata:
-      m_Items: []
-  - m_Id: 228312373780488
-    m_Localized: "If die 1 is odd, die 1 \xD72. Damage: die 1."
-    m_Metadata:
-      m_Items: []
-  - m_Id: 228312373780489
-    m_Localized: Second Boost
-    m_Metadata:
-      m_Items: []
-  - m_Id: 228312373780490
-    m_Localized: "If die 2 is even, die 2 \xD72. Damage: die 2."
-    m_Metadata:
-      m_Items: []
-  - m_Id: 228312373780491
-    m_Localized: Half Sum
-    m_Metadata:
-      m_Items: []
-  - m_Id: 228312373780492
-    m_Localized: "Damage: each of dice 1 to 4, face \xD7 0.6 (rounded down)."
-    m_Metadata:
-      m_Items: []
-  - m_Id: 228312373780493
-    m_Localized: Full Boost
-    m_Metadata:
-      m_Items: []
-  - m_Id: 228312373780494
-    m_Localized: "If die 1 is odd, dice 2, 3 and 4 \xD72. Damage: each of dice 1 to 4, face \xD7 0.7 (rounded down)."
-    m_Metadata:
-      m_Items: []
-  - m_Id: 228312373780495
-    m_Localized: Dual Link
-    m_Metadata:
-      m_Items: []
-  - m_Id: 228312373780496
-    m_Localized: "If die 1 is odd, die 2 \xD72. If die 3 is even, die 4 \xD72. Damage: each of die 2 and die 4, face \xD7 0.75 (rounded down)."
-    m_Metadata:
-      m_Items: []
-  - m_Id: 228312373780497
-    m_Localized: Front Two Boost
-    m_Metadata:
-      m_Items: []
-  - m_Id: 228312373780498
-    m_Localized: "If die 1 is odd, die 2 \xD72. Damage: die 1, then die 2."
-    m_Metadata:
-      m_Items: []
-  - m_Id: 228312373780499
+  - m_Id: 1604675131400192
     m_Localized: Damage equal to die 1 + {bonus}.
     m_Metadata:
       m_Items: []
@@ -786,10 +786,6 @@ MonoBehaviour:
     m_Localized: 'Damage: die {0} face'
     m_Metadata:
       m_Items: []
-  - m_Id: 304911123210388
-    m_Localized: "Damage: sum of die {0} faces \xD7{1} (rounded down)"
-    m_Metadata:
-      m_Items: []
   - m_Id: 304911123210389
     m_Localized: This card's effect is not implemented yet
     m_Metadata:
@@ -823,11 +819,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 378007322615808
-    m_Localized: "Face total {0} \u2192 damage {1}"
+    m_Localized: "Hit total {0} \u2192 damage {1}"
     m_Metadata:
       m_Items: []
   - m_Id: 378007364558848
-    m_Localized: "Face total {0} \xD7 {1} (rounded up) \u2192 damage {2}"
+    m_Localized: "Hit total {0} \xD7 {1} (rounded up) \u2192 damage {2}"
     m_Metadata:
       m_Items: []
   - m_Id: 378872687222784
@@ -1036,6 +1032,938 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 420832823205888
     m_Localized: "Health {0} \u2192 {1} (restored)"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 718360068218880
+    m_Localized: "Acts in {0} cards \xB7 then {1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 718644941152256
+    m_Localized: "Next turn: {0} cards \xB7 {1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 718644983095296
+    m_Localized: Battle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 718644983095297
+    m_Localized: Event
+    m_Metadata:
+      m_Items: []
+  - m_Id: 718644983095298
+    m_Localized: Elite
+    m_Metadata:
+      m_Items: []
+  - m_Id: 718644983095299
+    m_Localized: Boss
+    m_Metadata:
+      m_Items: []
+  - m_Id: 718644983095300
+    m_Localized: Chapter {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 718644983095301
+    m_Localized: Cleared
+    m_Metadata:
+      m_Items: []
+  - m_Id: 718644983095302
+    m_Localized: Enter This Chapter
+    m_Metadata:
+      m_Items: []
+  - m_Id: 718644983095303
+    m_Localized: Other Packs
+    m_Metadata:
+      m_Items: []
+  - m_Id: 718644983095304
+    m_Localized: Boss
+    m_Metadata:
+      m_Items: []
+  - m_Id: 718644983095305
+    m_Localized: Stage {0} of 3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 718644983095306
+    m_Localized: Enter
+    m_Metadata:
+      m_Items: []
+  - m_Id: 718644983095307
+    m_Localized: Remaining
+    m_Metadata:
+      m_Items: []
+  - m_Id: 718844439027712
+    m_Localized: No phase change. Attacks the same way to the end.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 718844543885312
+    m_Localized: At half strength or less, rolls one more attack die.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 718844543885313
+    m_Localized: At half strength or less, acts after every card.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442393939968
+    m_Localized: 'Die {0}: {1}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442448465920
+    m_Localized: Strength {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442448465921
+    m_Localized: Flip {0} face-down card(s)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442448465922
+    m_Localized: Battle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442448465923
+    m_Localized: Trade
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442448465924
+    m_Localized: "Health \u2212{0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442448465925
+    m_Localized: "Health {0} \u2192 {1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442456854528
+    m_Localized: Choose one reward card
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442456854529
+    m_Localized: Choose one die modification
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442456854530
+    m_Localized: Die {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442456854531
+    m_Localized: 'Die {0}: {1}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442456854532
+    m_Localized: Cardice Circus
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442456854533
+    m_Localized: "Temporary title \xB7 Test menu"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442456854534
+    m_Localized: New Game
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442456854535
+    m_Localized: Battle Only
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442456854536
+    m_Localized: Shop Only
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442456854537
+    m_Localized: Event Battle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442456854538
+    m_Localized: Quit Game
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442456854539
+    m_Localized: Leverage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442456854540
+    m_Localized: Start at this rate
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442456854541
+    m_Localized: "Enemy attack damage \xD7 {0} (rounded up)"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1521442456854542
+    m_Localized: "Victory reward \xD7 {2} \u2192 {0} \xB7 {1} with overkill"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675223674895
+    m_Localized: Basic Guard
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675223674896
+    m_Localized: Block equal to die 1.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675223674897
+    m_Localized: Solid Guard
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675223674898
+    m_Localized: Value +6.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675227869184
+    m_Localized: Guard Again
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675227869185
+    m_Localized: If the value is not this die's highest face, reuse (once).
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675227869186
+    m_Localized: Low Brace
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675227869187
+    m_Localized: If the value is this die's lowest face, value +6.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675227869188
+    m_Localized: Counter Guard
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675227869189
+    m_Localized: If even, value +6. If odd, deal extra damage equal to the original value.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675227869190
+    m_Localized: Best of Two
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675232063488
+    m_Localized: Roll twice and use the higher.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675232063489
+    m_Localized: Zero Guard
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675232063490
+    m_Localized: If the value is 0, value +10.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675232063491
+    m_Localized: Distinct Faces
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675232063492
+    m_Localized: If all faces of this die are different, value +10.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675232063493
+    m_Localized: Double Hit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675232063494
+    m_Localized: Damage equal to dice 1 and 2.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675232063495
+    m_Localized: Big Pair
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675232063496
+    m_Localized: 'Dice 1 and 2: if the value is 6 or more, value +6.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675232063497
+    m_Localized: Undo One
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675232063498
+    m_Localized: 'Die 1: if the value is 1, reroll (up to 2 times). Die 2: if die 1 is 1, reuse (once).'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675232063499
+    m_Localized: Matching Pair
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675232063500
+    m_Localized: "Die 2: if equal to die 1, value \xD72."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675232063501
+    m_Localized: Double Ones
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675232063502
+    m_Localized: 'Die 2: if both dice are 1, value +30.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675232063503
+    m_Localized: Top Carry
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675232063504
+    m_Localized: 'Die 2: if die 1 shows its highest face, add die 1''s value.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675232063505
+    m_Localized: Threes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675232063506
+    m_Localized: 'Die 1: if a multiple of 3, value +3. Die 2: if both values are multiples of 3, value +12.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675232063507
+    m_Localized: Floor and Ceiling
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675232063508
+    m_Localized: 'Die 1: if it shows its lowest face, next die +10. Die 2: if the original value is its highest face, reuse (once).'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675232063509
+    m_Localized: Odd Flurry
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675232063510
+    m_Localized: 'Die 1: if odd, value +3. Die 2: if both original values are odd, reuse (once).'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675232063511
+    m_Localized: Strike and Guard
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675232063512
+    m_Localized: Damage equal to die 1, Block equal to die 2.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675232063513
+    m_Localized: Steady Hands
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675232063514
+    m_Localized: 'Dice 1 and 2: value +3.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675240452096
+    m_Localized: Crossed Parity
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675240452097
+    m_Localized: 'Die 1: if odd, value +6. Die 2: if even, value +6.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675240452098
+    m_Localized: Overtake
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675240452099
+    m_Localized: 'Die 2: if higher than die 1, deal extra damage equal to die 1.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675240452100
+    m_Localized: Catch Up
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675240452101
+    m_Localized: 'Die 2: if lower than die 1, set it to die 1''s value.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675240452102
+    m_Localized: Distinct Pair
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675240452103
+    m_Localized: 'Dice 1 and 2: if all faces of that die are different, value +6.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675240452104
+    m_Localized: Odd Bundle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675240452105
+    m_Localized: 'Die 1: if odd, value +6. Die 2: if both values are odd, add the lower of the two.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675240452106
+    m_Localized: Full Set
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675240452107
+    m_Localized: 'Die 1: if its faces are 1, 2, 3, 4, 5, 6, value +12.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675240452108
+    m_Localized: Guard and Strike
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675244646400
+    m_Localized: Block equal to die 1, damage equal to die 2.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675244646401
+    m_Localized: Zero Boost
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675244646402
+    m_Localized: "Die 1: if the value is 0, next die \xD72."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675244646403
+    m_Localized: Small Boost
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675244646404
+    m_Localized: 'Dice 1 and 2: if the value is 6 or less, value +6.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675244646405
+    m_Localized: Three Signal
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675244646406
+    m_Localized: 'Die 1: if a multiple of 3, next die +6.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675244646407
+    m_Localized: Wind Up
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675244646408
+    m_Localized: 'Die 1: if the value is 6 or less, set it to 0 and next die +12.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675244646409
+    m_Localized: Close Call
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675244646410
+    m_Localized: 'Die 2: if within 2 of die 1, value +10.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675248840704
+    m_Localized: Shield Bash
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675248840705
+    m_Localized: 'Die 1: if even, value +6. Die 2: if even, deal extra damage equal to your Block, then halve your Block (rounded up).'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675248840706
+    m_Localized: Narrow Faces
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675248840707
+    m_Localized: 'Dice 1 and 2: if that die''s highest and lowest faces differ by 2 or less, value +4.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675248840708
+    m_Localized: Double Guard
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675248840709
+    m_Localized: Block equal to dice 1 and 2.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675261423616
+    m_Localized: Spiked Guard
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675261423617
+    m_Localized: 'Dice 1 and 2: deal extra damage equal to half the value (rounded up).'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675261423618
+    m_Localized: Even Wall
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675269812224
+    m_Localized: 'Die 1: if even, value +4. Die 2: if both values are even, value +6.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675269812225
+    m_Localized: Triple Hit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675269812226
+    m_Localized: Damage equal to dice 1 to 3.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675269812227
+    m_Localized: Steady Three
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675269812228
+    m_Localized: 'Dice 1 to 3: value +2.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675269812229
+    m_Localized: Three Steps
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675269812230
+    m_Localized: 'Die 1: if a multiple of 3, value +3. Die 2: same, +6. Die 3: same, +9.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675269812231
+    m_Localized: All Threes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675269812232
+    m_Localized: 'Die 3: if all three values are multiples of 3, value +30.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675269812233
+    m_Localized: Low Gather
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675269812234
+    m_Localized: 'Dice 1 and 2: if the value is 3 or less, last die +3.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675269812235
+    m_Localized: Drain
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675269812236
+    m_Localized: 'Die 3: gain Block equal to the unblocked damage it dealt.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675269812237
+    m_Localized: Add the Lowest
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675269812238
+    m_Localized: 'Die 3: add the lowest of the three values.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675274006528
+    m_Localized: Crossed Two
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675274006529
+    m_Localized: 'Die 1: if odd, value +6. Die 2: if even, value +6.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675278200832
+    m_Localized: Ones Gather
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675278200833
+    m_Localized: 'Die 3: value +6 for each 1 among the three values.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675278200834
+    m_Localized: High and Low
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675278200835
+    m_Localized: 'Dice 1 and 2: if 6 or more, value +6. Die 3: if 3 or less, value +6.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675282395136
+    m_Localized: Step Back
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675282395137
+    m_Localized: "Die 1: value \u22124. Die 2: value +12."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675282395138
+    m_Localized: Blocked Return
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675282395139
+    m_Localized: 'Die 3: add the damage from this card that the enemy''s Block stopped.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675286589440
+    m_Localized: Hit Guard Hit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675286589441
+    m_Localized: Damage equal to dice 1 and 3, Block equal to die 2.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675286589442
+    m_Localized: Front Match
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675286589443
+    m_Localized: 'Die 3: if dice 1 and 2 are equal, value +12.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675286589444
+    m_Localized: Fork
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675286589445
+    m_Localized: 'Die 1: if odd, value +3. Die 2: if even, value +3. Die 3: if odd, deal extra damage equal to die 1; if even, gain Block equal to die 2.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675286589446
+    m_Localized: Three Chain
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675286589447
+    m_Localized: 'Dice 1 and 2: if a multiple of 3, next die +6. Die 3: if a multiple of 3, value +6.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675286589448
+    m_Localized: Both Ends
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675286589449
+    m_Localized: 'Die 1: value +3. Die 3: value +6.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675290783744
+    m_Localized: Hit and Hold
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675290783745
+    m_Localized: Damage equal to die 1, Block equal to dice 2 and 3.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675290783746
+    m_Localized: Strong Opener
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675290783747
+    m_Localized: 'Die 1: value +6.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675290783748
+    m_Localized: Top Repeat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675290783749
+    m_Localized: 'Die 1: if it shows its highest face, reuse (once).'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675290783750
+    m_Localized: Picked Opener
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675290783751
+    m_Localized: 'Die 1: roll twice and use the higher.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675290783752
+    m_Localized: Spiked Wall
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675290783753
+    m_Localized: "Die 1: value \u22126. Dice 2 and 3: deal extra damage equal to half the value (rounded up)."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675290783754
+    m_Localized: Underpin
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675290783755
+    m_Localized: 'Dice 2 and 3: if lower than die 1, value +6.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675290783756
+    m_Localized: Set Firm
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675294978048
+    m_Localized: 'Die 1: if below 6, set it to 6. Dice 2 and 3: value +3.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675294978049
+    m_Localized: Guard and Twin Hit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675294978050
+    m_Localized: Block equal to die 1, damage equal to dice 2 and 3.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675294978051
+    m_Localized: Double Signal
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675294978052
+    m_Localized: 'Die 1: if a multiple of 3, the next two dice +6 each.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675294978053
+    m_Localized: Distinct Signal
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675294978054
+    m_Localized: 'Die 1: if all its faces are different, the next two dice +6 each.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675294978055
+    m_Localized: Trade Off
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675294978056
+    m_Localized: "Die 1: value \u22126. Dice 2 and 3: value +6."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675294978057
+    m_Localized: Even Then Odds
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675294978058
+    m_Localized: 'Die 1: if even, value +4. Dice 2 and 3: if odd, value +6.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675294978059
+    m_Localized: Outpace
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675294978060
+    m_Localized: 'Die 3: on first use, reuse once for each earlier die lower than it (up to 2).'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675294978061
+    m_Localized: Shield Throw
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675294978062
+    m_Localized: 'Die 3: spend up to 12 of your Block and add the amount spent.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675294978063
+    m_Localized: Zero Gather
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675294978064
+    m_Localized: 'Dice 1 and 2: if the value is 0, last die +10.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675294978065
+    m_Localized: High Pair
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675294978066
+    m_Localized: 'Die 3: if both earlier values are 8 or more, value +10.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675299172352
+    m_Localized: Even Gather
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675299172353
+    m_Localized: 'Dice 1 and 2: if even, last die +4. Die 3: if odd, value +8.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675299172354
+    m_Localized: Three Gather
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675299172355
+    m_Localized: 'Dice 1 and 2: if a multiple of 3, last die +6. Die 3: if the original value is a multiple of 3, value +12.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675299172356
+    m_Localized: Quadruple
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675299172357
+    m_Localized: "Die 1: if its faces are not all different, halve the last die (rounded down). Die 2: if its faces are not all the same, halve the last die (rounded down). Die 3: value \xD74."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675299172358
+    m_Localized: Quad Hit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675299172359
+    m_Localized: Damage equal to dice 1 to 4.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675303366656
+    m_Localized: Three Stack
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675303366657
+    m_Localized: 'Dice 1 to 3: if a multiple of 3, last die +3. Die 4: if 15 or more, reuse (once).'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675303366658
+    m_Localized: Big Finish
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675303366659
+    m_Localized: 'Die 4: if 10 or more, value +12.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675303366660
+    m_Localized: Uphill
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675303366661
+    m_Localized: 'Dice 2 and 3: if higher than the previous die, value +3. Die 4: if higher than the previous die, value +6.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675303366662
+    m_Localized: All In
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675303366663
+    m_Localized: 'Dice 1 to 3: set the value to 0. Die 4: if dice 1 to 3 lost 18 or more in total, reuse twice.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675303366664
+    m_Localized: Hold Out
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675303366665
+    m_Localized: 'Die 4: if below 6, reroll (up to 2 times).'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675303366666
+    m_Localized: Sure Guard
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675303366667
+    m_Localized: 'Die 4: roll three times, use the lowest, then value +12.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675303366668
+    m_Localized: Three Shield
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675307560960
+    m_Localized: 'Die 3: if a multiple of 3, value +9.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675307560961
+    m_Localized: Two Signals
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675307560962
+    m_Localized: 'Die 1: if 1, die 3 +6. Die 2: if 0, die 4 +10.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675307560963
+    m_Localized: All Unique
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675307560964
+    m_Localized: 'Die 4: if each of the four dice has all different faces, add the original values of dice 1 to 3.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675307560965
+    m_Localized: Alternate
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675311755264
+    m_Localized: Damage equal to dice 1 and 3, Block equal to dice 2 and 4.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675311755265
+    m_Localized: Alternating Parity
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675311755266
+    m_Localized: 'Die 1: if odd, +3. Die 2: if even, +3. Die 3: if odd, +6. Die 4: if even, +6.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675311755267
+    m_Localized: Distinct Four
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675311755268
+    m_Localized: 'Dice 1 and 2: if all faces of that die are different, value +3. Dice 3 and 4: same, value +6.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675311755269
+    m_Localized: Top Four
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675311755270
+    m_Localized: 'Dice 1 to 4: if it shows its highest face, value +3.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675311755271
+    m_Localized: Flip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675311755272
+    m_Localized: 'Dice 1 to 4: if the value is 0, set it to 10; otherwise set it to 0.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675311755273
+    m_Localized: Guard and Triple
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675311755274
+    m_Localized: Block equal to die 1, damage equal to dice 2 to 4.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675311755275
+    m_Localized: No Repeats
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675311755276
+    m_Localized: 'Dice 2 and 3: if the original value equals the previous die''s original value, set it to 0. Die 4: if all four original values are different, reuse (once).'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675311755277
+    m_Localized: Lowest Support
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675311755278
+    m_Localized: 'Die 4: add the lowest of the three earlier values.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675311755279
+    m_Localized: Low Pile
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675311755280
+    m_Localized: 'Dice 1 and 2: if 1 or less, last die +3. Die 3: if 0, reuse the last die (once).'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675311755281
+    m_Localized: Ones Pile
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675311755282
+    m_Localized: 'Dice 1 to 3: if the value is 1, last die +4.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675311755283
+    m_Localized: Full Guard
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675320143872
+    m_Localized: Block equal to dice 1 to 4.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675320143873
+    m_Localized: Highest of {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675320143874
+    m_Localized: Lowest of {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675320143875
+    m_Localized: Reuse
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675320143876
+    m_Localized: Blocked {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675320143877
+    m_Localized: +{0} extra damage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675320143878
+    m_Localized: +{0} extra Block
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1604675320143879
+    m_Localized: "Block stopped {0} \xB7 Health \u2212{1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1619831295041536
+    m_Localized: No cards can be removed (basic cards can't be removed)
     m_Metadata:
       m_Items: []
   references:

@@ -5,10 +5,11 @@ using NUnit.Framework;
 
 namespace Game.Project.Tests
 {
+    // BOSS_EVENT_1 1-2 (N39, T87, T88): 8장 모두 뒷면 → 플레이어가 골라 뒤집기 → 앞면만 진입 → 복귀 때 뒤집어 3장 채움.
     public sealed class NodeProgressionTests
     {
         [Test]
-        public void InitialPreviewShowsKindsAndThenConcealsTheFiveFaceDownCards()
+        public void InitialPreviewShowsKindsAndThenLaysAllEightCardsFaceDown()
         {
             var chapter = new ChapterNodes(new Random(1));
             Assert.That(chapter.Phase, Is.EqualTo(ChapterNodePhase.InitialPreview));
@@ -16,52 +17,81 @@ namespace Game.Project.Tests
             Assert.That(chapter.Preview.Count(kind => kind == NodeKind.Event), Is.EqualTo(3));
             Assert.That(chapter.Available, Is.Empty);
             Assert.That(chapter.TrySelect(1, out _), Is.False);
+            Assert.That(chapter.TryFlip(1, out _), Is.False);
 
             Assert.That(chapter.ConfirmPreview(), Is.True);
             Assert.That(chapter.Preview, Is.Empty);
             Assert.That(chapter.Phase, Is.EqualTo(ChapterNodePhase.Choosing));
             Assert.That(chapter.Available.Count, Is.EqualTo(8));
-            Assert.That(chapter.Available.Count(card => card.IsFaceUp), Is.EqualTo(3));
+            Assert.That(chapter.Available.Any(card => card.IsFaceUp), Is.False, "nothing is revealed automatically");
             Assert.That(chapter.Available.Select(card => card.Id).Distinct().Count(), Is.EqualTo(8));
+            Assert.That(chapter.PendingFlips, Is.EqualTo(3));
             Assert.That(chapter.ConfirmPreview(), Is.False);
         }
 
         [Test]
-        public void ChosenCardsRevealImmediatelyAndFaceUpSlotsRefillOnlyOnCompletion()
+        public void PlayerFlipsThreeOneByOneAndEntersOnlyAFaceUpCard()
         {
-            var chapter = new ChapterNodes(new IdentityShuffleRandom());
+            var chapter = new ChapterNodes(new Random(5));
             chapter.ConfirmPreview();
-            int front = chapter.Available.First(card => card.IsFaceUp).Id;
-            int back = chapter.Available.Last(card => !card.IsFaceUp).Id;
+            var ids = chapter.Available.Select(card => card.Id).ToArray();
 
-            Assert.That(chapter.TrySelect(front, out var firstKind), Is.True);
-            Assert.That(firstKind, Is.EqualTo(NodeKind.GeneralBattle));
-            Assert.That(chapter.Used.Single().Id, Is.EqualTo(front));
+            Assert.That(chapter.TrySelect(ids[0], out _), Is.False, "no entry through a face-down card");
+            Assert.That(chapter.TryFlip(ids[6], out var firstKind), Is.True);
+            Assert.That(chapter.Available.Single(card => card.Id == ids[6]).Kind, Is.EqualTo(firstKind));
+            Assert.That(chapter.PendingFlips, Is.EqualTo(2));
+            Assert.That(chapter.TrySelect(ids[6], out _), Is.False, "the first three must be turned before entering");
+            Assert.That(chapter.TryFlip(ids[6], out _), Is.False, "already face up");
+            Assert.That(chapter.TryFlip(ids[1], out _), Is.True);
+            Assert.That(chapter.TryFlip(ids[3], out _), Is.True);
+            Assert.That(chapter.PendingFlips, Is.Zero);
+            Assert.That(chapter.CanFlip, Is.False);
+            Assert.That(chapter.TryFlip(ids[0], out _), Is.False, "three face-up cards at most");
+            Assert.That(chapter.TrySelect(ids[0], out _), Is.False, "still face down");
+
+            Assert.That(chapter.TrySelect(ids[1], out var kind), Is.True);
+            Assert.That(chapter.Active.Value.Id, Is.EqualTo(ids[1]));
+            Assert.That(chapter.Active.Value.Kind, Is.EqualTo(kind));
+            Assert.That(chapter.Used.Single().Id, Is.EqualTo(ids[1]));
             Assert.That(chapter.Phase, Is.EqualTo(ChapterNodePhase.Resolving));
-            Assert.That(chapter.CompletedGeneralBattles, Is.Zero);
-            Assert.That(chapter.Available.Count(card => card.IsFaceUp), Is.EqualTo(2));
-            Assert.That(chapter.TrySelect(back, out _), Is.False);
-            Assert.That(chapter.TryComplete(), Is.True);
-            Assert.That(chapter.CompletedGeneralBattles, Is.EqualTo(1));
-            Assert.That(chapter.Available.Count(card => card.IsFaceUp), Is.EqualTo(3));
-            Assert.That(chapter.TrySelect(front, out _), Is.False);
-
-            Assert.That(chapter.TrySelect(back, out var hiddenKind), Is.True);
-            Assert.That(hiddenKind, Is.EqualTo(NodeKind.Event));
-            Assert.That(chapter.Active.Value.Kind, Is.EqualTo(NodeKind.Event));
-            Assert.That(chapter.Used.Last().Kind, Is.EqualTo(NodeKind.Event));
-            Assert.That(chapter.TryComplete(), Is.True);
-            Assert.That(chapter.TryComplete(), Is.False);
-            Assert.That(chapter.CompletedGeneralBattles, Is.EqualTo(1));
+            Assert.That(chapter.TryFlip(ids[0], out _), Is.False, "no flipping while a node is being played");
         }
 
         [Test]
-        public void ElitePreviewReshufflesOnlyFaceDownCards()
+        public void ReturningRequiresTheChosenRefillFlipBeforeTheNextEntry()
+        {
+            var chapter = new ChapterNodes(new IdentityShuffleRandom());
+            chapter.ConfirmPreview();
+            FlipAllPending(chapter);
+            var front = chapter.Available.Where(card => card.IsFaceUp).ToArray();
+            var firstGeneral = front.First(card => card.Kind == NodeKind.GeneralBattle);
+
+            Assert.That(chapter.TrySelect(firstGeneral.Id, out _), Is.True);
+            Assert.That(chapter.TryComplete(), Is.True);
+            Assert.That(chapter.CompletedGeneralBattles, Is.EqualTo(1));
+            Assert.That(chapter.Phase, Is.EqualTo(ChapterNodePhase.Choosing));
+            Assert.That(chapter.Available.Count(card => card.IsFaceUp), Is.EqualTo(2), "no automatic refill");
+            Assert.That(chapter.PendingFlips, Is.EqualTo(1));
+            var kept = front.Where(card => card.Id != firstGeneral.Id).Select(card => card.Id).ToArray();
+            Assert.That(chapter.TrySelect(kept[0], out _), Is.False, "refill first (T87)");
+
+            int back = chapter.Available.First(card => !card.IsFaceUp).Id;
+            Assert.That(chapter.TryFlip(back, out _), Is.True);
+            Assert.That(chapter.Available.Where(card => card.IsFaceUp).Select(card => card.Id), Is.SupersetOf(kept),
+                "face-up cards are kept until the player uses them");
+            Assert.That(chapter.TrySelect(kept[0], out _), Is.True);
+            Assert.That(chapter.TryComplete(), Is.True);
+            Assert.That(chapter.TryComplete(), Is.False);
+        }
+
+        [Test]
+        public void ElitePreviewReshufflesOnlyFaceDownCardsAndTheEliteIsFlippedLikeAnyCard()
         {
             var chapter = new ChapterNodes(new IdentityShuffleRandom());
             chapter.ConfirmPreview();
             for (int index = 0; index < 3; index++)
             {
+                FlipAllPending(chapter); // 고정 순서: 뒷면 앞쪽이 일반 전투 5장, 뒤쪽이 이벤트 3장
                 int nextGeneral = chapter.Available.First(card => card.Kind == NodeKind.GeneralBattle).Id;
                 chapter.TrySelect(nextGeneral, out var kind);
                 Assert.That(kind, Is.EqualTo(NodeKind.GeneralBattle));
@@ -77,39 +107,46 @@ namespace Game.Project.Tests
             Assert.That(priorVisible.Length, Is.EqualTo(2));
             Assert.That(priorHidden.Length, Is.EqualTo(3));
             Assert.That(chapter.TrySelect(priorVisible[0], out _), Is.False);
+            Assert.That(chapter.TryFlip(priorHidden[0], out _), Is.False);
 
             Assert.That(chapter.ConfirmPreview(), Is.True);
-            Assert.That(chapter.Available.Where(card => card.IsFaceUp).Select(card => card.Id),
-                Is.SupersetOf(priorVisible));
-            Assert.That(chapter.Available.Any(card => priorHidden.Contains(card.Id)), Is.False);
-            Assert.That(chapter.Available.Count(card => card.IsFaceUp), Is.EqualTo(3));
-            Assert.That(chapter.Available.Count, Is.EqualTo(6));
+            Assert.That(chapter.Available.Where(card => card.IsFaceUp).Select(card => card.Id), Is.EquivalentTo(priorVisible));
+            Assert.That(chapter.Available.Any(card => priorHidden.Contains(card.Id)), Is.False, "face-down pile was reshuffled");
+            Assert.That(chapter.Available.Count(card => !card.IsFaceUp), Is.EqualTo(4), "3 face-down + elite");
+            Assert.That(chapter.PendingFlips, Is.EqualTo(1));
         }
 
         [Test]
-        public void EliteCanRefillAnEmptyHiddenPileAndLastCompletionUnlocksBoss()
+        public void EliteAloneFaceDownIsFlippedAtTheNextRefillAndLastCompletionUnlocksBoss()
         {
+            // 고정 순서(일반 전투 5 → 이벤트 3). 뒤쪽부터 뒤집어 이벤트를 먼저 쓰면, 세 번째 일반 전투를 끝낼 때 뒷면이 비어 있다.
             var chapter = new ChapterNodes(new IdentityShuffleRandom());
             chapter.ConfirmPreview();
-            for (int index = 0; index < 5; index++)
+            while (chapter.Phase != ChapterNodePhase.ElitePreview)
             {
-                int next = chapter.Available.Last(card => !card.IsFaceUp).Id;
-                chapter.TrySelect(next, out _);
-                chapter.TryComplete();
+                FlipAllPending(chapter, fromEnd: true);
+                var faceUp = chapter.Available.Where(card => card.IsFaceUp).ToArray();
+                var pick = faceUp.Any(card => card.Kind == NodeKind.Event)
+                    ? faceUp.First(card => card.Kind == NodeKind.Event)
+                    : faceUp.First(card => card.Kind == NodeKind.GeneralBattle);
+                Assert.That(chapter.TrySelect(pick.Id, out _), Is.True);
+                Assert.That(chapter.TryComplete(), Is.True);
             }
 
-            Assert.That(chapter.CompletedGeneralBattles, Is.EqualTo(2));
-            Assert.That(chapter.Available.All(card => card.IsFaceUp), Is.True);
-            chapter.TrySelect(chapter.Available[0].Id, out _);
-            chapter.TryComplete();
-            Assert.That(chapter.Phase, Is.EqualTo(ChapterNodePhase.ElitePreview));
+            Assert.That(chapter.CompletedGeneralBattles, Is.EqualTo(3));
+            Assert.That(chapter.Available.Count(card => !card.IsFaceUp), Is.Zero);
+            Assert.That(chapter.Available.Count(card => card.IsFaceUp), Is.EqualTo(2));
             Assert.That(chapter.ConfirmPreview(), Is.True);
-            Assert.That(chapter.Available.Count(card => card.Kind == NodeKind.Elite), Is.EqualTo(1));
+            var lone = chapter.Available.Single(card => !card.IsFaceUp);
+            Assert.That(chapter.PendingFlips, Is.EqualTo(1));
+            Assert.That(chapter.TryFlip(lone.Id, out var eliteKind), Is.True);
+            Assert.That(eliteKind, Is.EqualTo(NodeKind.Elite));
 
-            for (int remaining = 3; remaining > 0; remaining--)
+            int guard = 0;
+            while (chapter.Phase == ChapterNodePhase.Choosing && guard++ < 20)
             {
-                Assert.That(chapter.Phase, Is.EqualTo(ChapterNodePhase.Choosing));
-                chapter.TrySelect(chapter.Available[0].Id, out _);
+                FlipAllPending(chapter);
+                Assert.That(chapter.TrySelect(chapter.Available.First(card => card.IsFaceUp).Id, out _), Is.True);
                 Assert.That(chapter.Phase, Is.EqualTo(ChapterNodePhase.Resolving));
                 chapter.TryComplete();
             }
@@ -120,20 +157,39 @@ namespace Game.Project.Tests
             Assert.That(chapter.Used.Count(card => card.Kind == NodeKind.Elite), Is.EqualTo(1));
             Assert.That(chapter.CompletedGeneralBattles, Is.EqualTo(5));
             Assert.That(chapter.Available, Is.Empty);
+            Assert.That(chapter.CanFlip, Is.False);
         }
 
-        [Test]
-        public void InitialRevealMatchesAllFourHypergeometricOutcomes()
+        [TestCase(0, 1, 2)]
+        [TestCase(5, 6, 7)]
+        [TestCase(0, 4, 7)]
+        public void FirstThreeFlipsMatchAllFourHypergeometricOutcomesWhicheverPositionsArePicked(int a, int b, int c)
         {
             int[] counts = new int[4];
             for (int shuffle = 0; shuffle < 40320; shuffle++)
             {
                 var chapter = new ChapterNodes(new EnumeratedShuffleRandom(shuffle));
                 chapter.ConfirmPreview();
-                counts[chapter.Available.Count(card => card.Kind == NodeKind.Event)]++;
+                var ids = chapter.Available.Select(card => card.Id).ToArray();
+                int events = 0;
+                foreach (int position in new[] { a, b, c })
+                {
+                    chapter.TryFlip(ids[position], out var kind);
+                    if (kind == NodeKind.Event) events++;
+                }
+                counts[events]++;
             }
 
             Assert.That(counts, Is.EqualTo(new[] { 7200, 21600, 10800, 720 }));
+        }
+
+        private static void FlipAllPending(ChapterNodes chapter, bool fromEnd = false)
+        {
+            while (chapter.CanFlip)
+            {
+                var hidden = chapter.Available.Where(card => !card.IsFaceUp).ToArray();
+                Assert.That(chapter.TryFlip(hidden[fromEnd ? hidden.Length - 1 : 0].Id, out _), Is.True);
+            }
         }
 
         private sealed class IdentityShuffleRandom : Random

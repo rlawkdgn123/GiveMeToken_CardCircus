@@ -1,0 +1,2627 @@
+{
+    "normalPrice":  6,
+    "rarePrice":  10,
+    "rarityWeights":  [
+                          1,
+                          1,
+                          1
+                      ],
+    "diceWeights":  [
+                        1,
+                        1,
+                        1,
+                        1
+                    ],
+    "cards":  [
+                  {
+                      "number":  1,
+                      "name":  "묵힌 일격",
+                      "id":  "10010",
+                      "slots":  "공",
+                      "cost":  1,
+                      "rarity":  "일반",
+                      "description":  "정착 2\n① 누적당 +5"
+                  },
+                  {
+                      "number":  2,
+                      "name":  "숙성된 채찍",
+                      "id":  "10108",
+                      "slots":  "수",
+                      "cost":  1,
+                      "rarity":  "일반",
+                      "description":  "정착 3\n① 누적당 +3. 누적 3회 이상이면 추가 +6"
+                  },
+                  {
+                      "number":  3,
+                      "name":  "세 번째 막",
+                      "id":  "10011",
+                      "slots":  "공",
+                      "cost":  1,
+                      "rarity":  "희귀",
+                      "description":  "① 누적당 +4. 누적 3회 이상이면 재사용 1"
+                  },
+                  {
+                      "number":  4,
+                      "name":  "남겨둔 패",
+                      "id":  "10012",
+                      "slots":  "공",
+                      "cost":  2,
+                      "rarity":  "일반",
+                      "description":  "정착 2\n① 잔여당 +4"
+                  },
+                  {
+                      "number":  5,
+                      "name":  "비밀 상자",
+                      "id":  "10013",
+                      "slots":  "공",
+                      "cost":  2,
+                      "rarity":  "희귀",
+                      "description":  "제출 시 무작위 1장에 보존 2\n① 보존 카드당 +4"
+                  },
+                  {
+                      "number":  6,
+                      "name":  "소품 챙기기",
+                      "id":  "10109",
+                      "slots":  "수",
+                      "cost":  1,
+                      "rarity":  "일반",
+                      "description":  "① 무작위 1장에 결과 4당 보존 1(최대 3)"
+                  },
+                  {
+                      "number":  7,
+                      "name":  "막후 대기",
+                      "id":  "10014",
+                      "slots":  "공",
+                      "cost":  1,
+                      "rarity":  "일반",
+                      "description":  "제출 시 선택 1장에 보존 1\n① 잔여당 +3"
+                  },
+                  {
+                      "number":  8,
+                      "name":  "앙코르 보관",
+                      "id":  "10110",
+                      "slots":  "수",
+                      "cost":  1,
+                      "rarity":  "희귀",
+                      "description":  "사용 시 보존 카드 모두에 보존 1"
+                  },
+                  {
+                      "number":  9,
+                      "name":  "쌍둥이 지갑",
+                      "id":  "10015",
+                      "slots":  "공",
+                      "cost":  1,
+                      "rarity":  "일반",
+                      "description":  "제출 시 무작위 2장에 각각 보존 1"
+                  },
+                  {
+                      "number":  10,
+                      "name":  "아껴둔 묘기",
+                      "id":  "10111",
+                      "slots":  "수",
+                      "cost":  1,
+                      "rarity":  "희귀",
+                      "description":  "제출 시 선택 1장에 보존 2"
+                  },
+                  {
+                      "number":  11,
+                      "name":  "천막 다지기",
+                      "id":  "20009",
+                      "slots":  "공공",
+                      "cost":  2,
+                      "rarity":  "일반",
+                      "description":  "정착 2. 누적당 전체 +3"
+                  },
+                  {
+                      "number":  12,
+                      "name":  "맹수 훈련",
+                      "id":  "20208",
+                      "slots":  "수공",
+                      "cost":  2,
+                      "rarity":  "일반",
+                      "description":  "정착 2. 누적 3회 이상이면 추가 피해 10\n② 누적당 +2"
+                  },
+                  {
+                      "number":  13,
+                      "name":  "두 보따리",
+                      "id":  "20303",
+                      "slots":  "수수",
+                      "cost":  2,
+                      "rarity":  "희귀",
+                      "description":  "제출 시 무작위 2장에 각각 보존 1\n② 누적당 +6"
+                  },
+                  {
+                      "number":  14,
+                      "name":  "남은 풍선",
+                      "id":  "20209",
+                      "slots":  "수공",
+                      "cost":  2,
+                      "rarity":  "희귀",
+                      "description":  "① 잔여당 +3. ② 잔여 2 이상이면 재사용 1"
+                  },
+                  {
+                      "number":  15,
+                      "name":  "짝패 챙기기",
+                      "id":  "20108",
+                      "slots":  "공수",
+                      "cost":  2,
+                      "rarity":  "희귀",
+                      "description":  "제출 시 선택 2장에 각각 보존 1"
+                  },
+                  {
+                      "number":  16,
+                      "name":  "창고 대행진",
+                      "id":  "20010",
+                      "slots":  "공공",
+                      "cost":  3,
+                      "rarity":  "일반",
+                      "description":  "사용 시 보존 카드당 전체 +3(각 최대 +9)"
+                  },
+                  {
+                      "number":  17,
+                      "name":  "조련사 금고",
+                      "id":  "20210",
+                      "slots":  "수공",
+                      "cost":  2,
+                      "rarity":  "일반",
+                      "description":  "제출 시 무작위 1장에 보존 2"
+                  },
+                  {
+                      "number":  18,
+                      "name":  "깊은 모자",
+                      "id":  "20304",
+                      "slots":  "수수",
+                      "cost":  2,
+                      "rarity":  "희귀",
+                      "description":  "제출 시 선택 1장에 보존 3"
+                  },
+                  {
+                      "number":  19,
+                      "name":  "짐마차 출동",
+                      "id":  "20011",
+                      "slots":  "공공",
+                      "cost":  2,
+                      "rarity":  "희귀",
+                      "description":  "제출 시 손패 전체에 보존 1"
+                  },
+                  {
+                      "number":  20,
+                      "name":  "손수건 마술",
+                      "id":  "20211",
+                      "slots":  "수공",
+                      "cost":  2,
+                      "rarity":  "희귀",
+                      "description":  "제출 시 선택 1장에 보존 1\n② 무작위 1장에 결과 4당 보존 1(최대 2)"
+                  },
+                  {
+                      "number":  21,
+                      "name":  "삼단 숙성",
+                      "id":  "30007",
+                      "slots":  "공공공",
+                      "cost":  3,
+                      "rarity":  "일반",
+                      "description":  "정착 2\n① 누적당 +2. ③ 누적당 +5"
+                  },
+                  {
+                      "number":  22,
+                      "name":  "회전 무대",
+                      "id":  "30608",
+                      "slots":  "수수공",
+                      "cost":  3,
+                      "rarity":  "초희귀",
+                      "description":  "③ 누적 2회당 재사용 1(최대 3)"
+                  },
+                  {
+                      "number":  23,
+                      "name":  "삼색 되감기",
+                      "id":  "30205",
+                      "slots":  "공수공",
+                      "cost":  4,
+                      "rarity":  "초희귀",
+                      "description":  "정착 2\n① 누적 2회 이상이면 재사용 1. ② 누적당 +2. ③ 누적 4회 이상이면 재사용 1"
+                  },
+                  {
+                      "number":  24,
+                      "name":  "막간의 춤",
+                      "id":  "30106",
+                      "slots":  "공공수",
+                      "cost":  3,
+                      "rarity":  "희귀",
+                      "description":  "정착 1\n② 잔여당 +3. ③ 잔여 3 이상이면 재사용 1"
+                  },
+                  {
+                      "number":  25,
+                      "name":  "단원 총보관",
+                      "id":  "30501",
+                      "slots":  "수공수",
+                      "cost":  3,
+                      "rarity":  "초희귀",
+                      "description":  "제출 시 보존 카드 모두에 보존 2"
+                  },
+                  {
+                      "number":  26,
+                      "name":  "두둑한 가방",
+                      "id":  "30609",
+                      "slots":  "수수공",
+                      "cost":  4,
+                      "rarity":  "희귀",
+                      "description":  "③ 보존 카드당 +3. 2장 이상이면 재사용 1"
+                  },
+                  {
+                      "number":  27,
+                      "name":  "사방 천막",
+                      "id":  "40005",
+                      "slots":  "공공공공",
+                      "cost":  4,
+                      "rarity":  "희귀",
+                      "description":  "누적당 전체 +2"
+                  },
+                  {
+                      "number":  28,
+                      "name":  "대기만성 쇼",
+                      "id":  "40701",
+                      "slots":  "공수수수",
+                      "cost":  4,
+                      "rarity":  "일반",
+                      "description":  "정착 2\n① 누적당 +2. ④ 누적 3회 이상이면 +15"
+                  },
+                  {
+                      "number":  29,
+                      "name":  "겹겹 리허설",
+                      "id":  "41001",
+                      "slots":  "수공수공",
+                      "cost":  4,
+                      "rarity":  "희귀",
+                      "description":  "② 누적당 +2. ④ 누적당 +2. 누적 3회 이상이면 재사용 1"
+                  },
+                  {
+                      "number":  30,
+                      "name":  "기다림 행진",
+                      "id":  "40401",
+                      "slots":  "공수공공",
+                      "cost":  5,
+                      "rarity":  "초희귀",
+                      "description":  "정착 1. 잔여당 전체 +2"
+                  },
+                  {
+                      "number":  31,
+                      "name":  "이삿날 소동",
+                      "id":  "41301",
+                      "slots":  "수수공수",
+                      "cost":  4,
+                      "rarity":  "초희귀",
+                      "description":  "제출 시 손패 전체에 보존 1\n④ 선택 1장에 보존 2"
+                  },
+                  {
+                      "number":  32,
+                      "name":  "소품 왕국",
+                      "id":  "40204",
+                      "slots":  "공공수공",
+                      "cost":  5,
+                      "rarity":  "초희귀",
+                      "description":  "① 보존 카드당 +4. ② 보존 카드당 +4. ④ 보존 카드 3장 이상이면 재사용 1"
+                  },
+                  {
+                      "number":  33,
+                      "name":  "기세 모으기",
+                      "id":  "10112",
+                      "slots":  "수",
+                      "cost":  1,
+                      "rarity":  "일반",
+                      "description":  "① 기세 4 획득"
+                  },
+                  {
+                      "number":  34,
+                      "name":  "숨 참고 콩",
+                      "id":  "10113",
+                      "slots":  "수",
+                      "cost":  1,
+                      "rarity":  "희귀",
+                      "description":  "① 결과 -3. 기세 6 획득"
+                  },
+                  {
+                      "number":  35,
+                      "name":  "바닥 다지기",
+                      "id":  "10016",
+                      "slots":  "공",
+                      "cost":  1,
+                      "rarity":  "일반",
+                      "description":  "① 기세 4 이하이면 기세 4 획득"
+                  },
+                  {
+                      "number":  36,
+                      "name":  "흥 돋우기",
+                      "id":  "10017",
+                      "slots":  "공",
+                      "cost":  1,
+                      "rarity":  "희귀",
+                      "description":  "① 결과 3당 기세 1 획득(최대 5)"
+                  },
+                  {
+                      "number":  37,
+                      "name":  "불꽃 점프",
+                      "id":  "10018",
+                      "slots":  "공",
+                      "cost":  1,
+                      "rarity":  "일반",
+                      "description":  "① 기세 4 소모 → +6"
+                  },
+                  {
+                      "number":  38,
+                      "name":  "덤 점프",
+                      "id":  "10019",
+                      "slots":  "공",
+                      "cost":  1,
+                      "rarity":  "희귀",
+                      "description":  "① 기세 8 소모 → 재사용 1"
+                  },
+                  {
+                      "number":  39,
+                      "name":  "탈탈 털기",
+                      "id":  "10020",
+                      "slots":  "공",
+                      "cost":  1,
+                      "rarity":  "희귀",
+                      "description":  "① 기세 전량 소모. 소모량 2당 +2"
+                  },
+                  {
+                      "number":  40,
+                      "name":  "달아오른 북",
+                      "id":  "10114",
+                      "slots":  "수",
+                      "cost":  1,
+                      "rarity":  "일반",
+                      "description":  "① 기세 3당 +1"
+                  },
+                  {
+                      "number":  41,
+                      "name":  "만원 관객",
+                      "id":  "10021",
+                      "slots":  "공",
+                      "cost":  1,
+                      "rarity":  "희귀",
+                      "description":  "① 기세가 20이면 결과 +10. 기세가 15~19이면 결과 +5"
+                  },
+                  {
+                      "number":  42,
+                      "name":  "발구르기",
+                      "id":  "20109",
+                      "slots":  "공수",
+                      "cost":  2,
+                      "rarity":  "일반",
+                      "description":  "① 기세 1 획득. ② 기세 2 획득"
+                  },
+                  {
+                      "number":  43,
+                      "name":  "과한 허세",
+                      "id":  "20305",
+                      "slots":  "수수",
+                      "cost":  2,
+                      "rarity":  "희귀",
+                      "description":  "기세 10 획득. 전체 -4"
+                  },
+                  {
+                      "number":  44,
+                      "name":  "장단 맞추기",
+                      "id":  "20212",
+                      "slots":  "수공",
+                      "cost":  2,
+                      "rarity":  "희귀",
+                      "description":  "① 결과 3당 기세 1 획득(최대 5)"
+                  },
+                  {
+                      "number":  45,
+                      "name":  "함성 대포",
+                      "id":  "20012",
+                      "slots":  "공공",
+                      "cost":  2,
+                      "rarity":  "일반",
+                      "description":  "기세 8 소모 → 전체 +6"
+                  },
+                  {
+                      "number":  46,
+                      "name":  "추임새 펀치",
+                      "id":  "20213",
+                      "slots":  "수공",
+                      "cost":  2,
+                      "rarity":  "일반",
+                      "description":  "① 기세 2 획득. ② 기세 6 소모 → +9"
+                  },
+                  {
+                      "number":  47,
+                      "name":  "연속 회전",
+                      "id":  "20110",
+                      "slots":  "공수",
+                      "cost":  2,
+                      "rarity":  "희귀",
+                      "description":  "① 기세 4 소모 → +6. ② 기세 4 소모 → +6"
+                  },
+                  {
+                      "number":  48,
+                      "name":  "손뼉 두 번",
+                      "id":  "20306",
+                      "slots":  "수수",
+                      "cost":  2,
+                      "rarity":  "희귀",
+                      "description":  "① 기세 3 획득. ② 기세 3 획득"
+                  },
+                  {
+                      "number":  49,
+                      "name":  "열기 방출",
+                      "id":  "20013",
+                      "slots":  "공공",
+                      "cost":  2,
+                      "rarity":  "희귀",
+                      "description":  "기세 전량 소모. 소모량 3당 전체 +2"
+                  },
+                  {
+                      "number":  50,
+                      "name":  "뜨거운 이막",
+                      "id":  "20214",
+                      "slots":  "수공",
+                      "cost":  2,
+                      "rarity":  "일반",
+                      "description":  "② 기세 10 이상이면 +6"
+                  },
+                  {
+                      "number":  51,
+                      "name":  "쌍권 환호",
+                      "id":  "20215",
+                      "slots":  "수공",
+                      "cost":  3,
+                      "rarity":  "희귀",
+                      "description":  "① 기세 10 이상이면 +5. ② 기세 10 이상이면 +5"
+                  },
+                  {
+                      "number":  52,
+                      "name":  "북치기 돌진",
+                      "id":  "20014",
+                      "slots":  "공공",
+                      "cost":  3,
+                      "rarity":  "초희귀",
+                      "description":  "① 기세 2 획득. ② 기세 전량 소모. 소모량 2당 +3"
+                  },
+                  {
+                      "number":  53,
+                      "name":  "두 박자 북",
+                      "id":  "30206",
+                      "slots":  "공수공",
+                      "cost":  3,
+                      "rarity":  "일반",
+                      "description":  "① 기세 2 획득. ③ 기세 2 획득"
+                  },
+                  {
+                      "number":  54,
+                      "name":  "통 큰 선언",
+                      "id":  "30701",
+                      "slots":  "수수수",
+                      "cost":  3,
+                      "rarity":  "희귀",
+                      "description":  "기세 14 획득. 전체 -4"
+                  },
+                  {
+                      "number":  55,
+                      "name":  "대함성",
+                      "id":  "30008",
+                      "slots":  "공공공",
+                      "cost":  3,
+                      "rarity":  "희귀",
+                      "description":  "기세 12 소모 → 전체 +6"
+                  },
+                  {
+                      "number":  56,
+                      "name":  "열광 회오리",
+                      "id":  "30610",
+                      "slots":  "수수공",
+                      "cost":  4,
+                      "rarity":  "초희귀",
+                      "description":  "③ 최초에 기세 10당 10씩 소모. 소모량 10당 재사용 1(최대 2)"
+                  },
+                  {
+                      "number":  57,
+                      "name":  "절정의 외침",
+                      "id":  "30107",
+                      "slots":  "공공수",
+                      "cost":  4,
+                      "rarity":  "희귀",
+                      "description":  "① 기세 15 이상이면 +9. ② 기세 10 소모 → 재사용 1"
+                  },
+                  {
+                      "number":  58,
+                      "name":  "관객 총동원",
+                      "id":  "30702",
+                      "slots":  "수수수",
+                      "cost":  3,
+                      "rarity":  "일반",
+                      "description":  "기세 7 획득"
+                  },
+                  {
+                      "number":  59,
+                      "name":  "기립 박수",
+                      "id":  "41501",
+                      "slots":  "수수수수",
+                      "cost":  3,
+                      "rarity":  "초희귀",
+                      "description":  "기세 20 획득. 전체 -5"
+                  },
+                  {
+                      "number":  60,
+                      "name":  "삼단 줄타기",
+                      "id":  "40601",
+                      "slots":  "공수수공",
+                      "cost":  4,
+                      "rarity":  "희귀",
+                      "description":  "② 기세 2 획득. ③ 기세 2 획득. ④ 기세 12 소모 → +18"
+                  },
+                  {
+                      "number":  61,
+                      "name":  "천막 폭발",
+                      "id":  "40006",
+                      "slots":  "공공공공",
+                      "cost":  4,
+                      "rarity":  "희귀",
+                      "description":  "기세 16 소모 → 전체 +6"
+                  },
+                  {
+                      "number":  62,
+                      "name":  "쌍둥이 비상",
+                      "id":  "41002",
+                      "slots":  "수공수공",
+                      "cost":  5,
+                      "rarity":  "초희귀",
+                      "description":  "② 기세 10 소모 → 재사용 1. ④ 기세 10 소모 → 재사용 1"
+                  },
+                  {
+                      "number":  63,
+                      "name":  "만석의 축제",
+                      "id":  "40205",
+                      "slots":  "공공수공",
+                      "cost":  5,
+                      "rarity":  "초희귀",
+                      "description":  "기세 20이면 전체 +4"
+                  },
+                  {
+                      "number":  64,
+                      "name":  "행운의 동전",
+                      "id":  "10115",
+                      "slots":  "수",
+                      "cost":  1,
+                      "rarity":  "일반",
+                      "description":  "① 행운 1"
+                  },
+                  {
+                      "number":  65,
+                      "name":  "빈손의 도박",
+                      "id":  "10116",
+                      "slots":  "수",
+                      "cost":  1,
+                      "rarity":  "희귀",
+                      "description":  "① 결과를 0으로 변경. 행운 2"
+                  },
+                  {
+                      "number":  66,
+                      "name":  "꼴찌의 반전",
+                      "id":  "10022",
+                      "slots":  "공",
+                      "cost":  1,
+                      "rarity":  "희귀",
+                      "description":  "① 결과 1 이하이면 행운 2"
+                  },
+                  {
+                      "number":  67,
+                      "name":  "검은 고양이",
+                      "id":  "10023",
+                      "slots":  "공",
+                      "cost":  1,
+                      "rarity":  "일반",
+                      "description":  "① 상대 불운 1"
+                  },
+                  {
+                      "number":  68,
+                      "name":  "저주 꼬리",
+                      "id":  "10024",
+                      "slots":  "공",
+                      "cost":  1,
+                      "rarity":  "희귀",
+                      "description":  "① 결과 1 이하이면 상대 불운 2"
+                  },
+                  {
+                      "number":  69,
+                      "name":  "무리수 곡예",
+                      "id":  "10025",
+                      "slots":  "공",
+                      "cost":  2,
+                      "rarity":  "희귀",
+                      "description":  "① +12. 불운 2"
+                  },
+                  {
+                      "number":  70,
+                      "name":  "룰렛 앙코르",
+                      "id":  "10026",
+                      "slots":  "공",
+                      "cost":  2,
+                      "rarity":  "희귀",
+                      "description":  "모든 굴림 후 한 번만 불운 3\n① 재사용 1"
+                  },
+                  {
+                      "number":  71,
+                      "name":  "네잎 클로버",
+                      "id":  "10027",
+                      "slots":  "공",
+                      "cost":  1,
+                      "rarity":  "일반",
+                      "description":  "제출 시 행운 1\n① 불운 1"
+                  },
+                  {
+                      "number":  72,
+                      "name":  "홀짝 야바위",
+                      "id":  "10028",
+                      "slots":  "공",
+                      "cost":  3,
+                      "rarity":  "초희귀",
+                      "description":  "① 결과가 짝수면 행운 3, 홀수면 불운 4"
+                  },
+                  {
+                      "number":  73,
+                      "name":  "바닥의 기적",
+                      "id":  "20216",
+                      "slots":  "수공",
+                      "cost":  3,
+                      "rarity":  "희귀",
+                      "description":  "① 결과 1 이하이면 행운 2"
+                  },
+                  {
+                      "number":  74,
+                      "name":  "복권 재도전",
+                      "id":  "20307",
+                      "slots":  "수수",
+                      "cost":  3,
+                      "rarity":  "희귀",
+                      "description":  "② 행운 2"
+                  },
+                  {
+                      "number":  75,
+                      "name":  "액운 옴팡",
+                      "id":  "20111",
+                      "slots":  "공수",
+                      "cost":  2,
+                      "rarity":  "일반",
+                      "description":  "② 상대 불운 2"
+                  },
+                  {
+                      "number":  76,
+                      "name":  "아찔한 도약",
+                      "id":  "20112",
+                      "slots":  "공수",
+                      "cost":  3,
+                      "rarity":  "희귀",
+                      "description":  "① +16. 불운 2"
+                  },
+                  {
+                      "number":  77,
+                      "name":  "맞바꾼 운명",
+                      "id":  "20217",
+                      "slots":  "수공",
+                      "cost":  2,
+                      "rarity":  "희귀",
+                      "description":  "제출 시 불운 2\n② 행운 2"
+                  },
+                  {
+                      "number":  78,
+                      "name":  "갈림길 동전",
+                      "id":  "20218",
+                      "slots":  "수공",
+                      "cost":  2,
+                      "rarity":  "일반",
+                      "description":  "① 결과가 짝수면 행운 1, 홀수면 불운 1"
+                  },
+                  {
+                      "number":  79,
+                      "name":  "불길한 귓말",
+                      "id":  "30611",
+                      "slots":  "수수공",
+                      "cost":  3,
+                      "rarity":  "희귀",
+                      "description":  "③ 결과 5당 상대 불운 1(최대 3)"
+                  },
+                  {
+                      "number":  80,
+                      "name":  "삼단 무리수",
+                      "id":  "30405",
+                      "slots":  "수공공",
+                      "cost":  4,
+                      "rarity":  "희귀",
+                      "description":  "① 불운 2. ② +12. ③ +12"
+                  },
+                  {
+                      "number":  81,
+                      "name":  "금단 앙코르",
+                      "id":  "30612",
+                      "slots":  "수수공",
+                      "cost":  5,
+                      "rarity":  "초희귀",
+                      "description":  "모든 굴림 후 한 번만 불운 4\n③ 재사용 2"
+                  },
+                  {
+                      "number":  82,
+                      "name":  "대박 예감",
+                      "id":  "40802",
+                      "slots":  "수공공공",
+                      "cost":  6,
+                      "rarity":  "초희귀",
+                      "description":  "제출 시 행운 4\n④ 불운 1"
+                  },
+                  {
+                      "number":  83,
+                      "name":  "칼날 저글링",
+                      "id":  "10029",
+                      "slots":  "공",
+                      "cost":  1,
+                      "rarity":  "일반",
+                      "description":  "① 출혈 3"
+                  },
+                  {
+                      "number":  84,
+                      "name":  "스친 칼끝",
+                      "id":  "10030",
+                      "slots":  "공",
+                      "cost":  1,
+                      "rarity":  "일반",
+                      "description":  "① 막히지 않은 피해를 줬다면 출혈 4"
+                  },
+                  {
+                      "number":  85,
+                      "name":  "붉은 리본",
+                      "id":  "10031",
+                      "slots":  "공",
+                      "cost":  1,
+                      "rarity":  "희귀",
+                      "description":  "① 출혈 1 부여. 결과 4당 출혈 1 추가(이 효과로 부여하는 총 출혈 최대 5)"
+                  },
+                  {
+                      "number":  86,
+                      "name":  "벌어진 상처",
+                      "id":  "10032",
+                      "slots":  "공",
+                      "cost":  1,
+                      "rarity":  "일반",
+                      "description":  "① 출혈 2당 +1(최대 +5)"
+                  },
+                  {
+                      "number":  87,
+                      "name":  "핏빛 채찍",
+                      "id":  "10117",
+                      "slots":  "수",
+                      "cost":  1,
+                      "rarity":  "희귀",
+                      "description":  "① 출혈 1당 +1(최대 +10)"
+                  },
+                  {
+                      "number":  88,
+                      "name":  "깊은 발톱",
+                      "id":  "10033",
+                      "slots":  "공",
+                      "cost":  1,
+                      "rarity":  "희귀",
+                      "description":  "① 깊은 상처 1"
+                  },
+                  {
+                      "number":  89,
+                      "name":  "틈새 찢기",
+                      "id":  "10034",
+                      "slots":  "공",
+                      "cost":  1,
+                      "rarity":  "희귀",
+                      "description":  "① 출혈 5 이상이면 깊은 상처 2"
+                  },
+                  {
+                      "number":  90,
+                      "name":  "날 선 이빨",
+                      "id":  "10035",
+                      "slots":  "공",
+                      "cost":  2,
+                      "rarity":  "초희귀",
+                      "description":  "① 막히지 않은 피해를 줬다면 깊은 상처 2"
+                  },
+                  {
+                      "number":  91,
+                      "name":  "쌍칼 던지기",
+                      "id":  "20015",
+                      "slots":  "공공",
+                      "cost":  2,
+                      "rarity":  "일반",
+                      "description":  "① 출혈 1. ② 출혈 2"
+                  },
+                  {
+                      "number":  92,
+                      "name":  "숨은 면도날",
+                      "id":  "20219",
+                      "slots":  "수공",
+                      "cost":  2,
+                      "rarity":  "일반",
+                      "description":  "② 출혈 2"
+                  },
+                  {
+                      "number":  93,
+                      "name":  "붉은 연타",
+                      "id":  "20016",
+                      "slots":  "공공",
+                      "cost":  2,
+                      "rarity":  "희귀",
+                      "description":  "① 출혈 2. ② 막히지 않은 피해를 줬다면 출혈 3"
+                  },
+                  {
+                      "number":  94,
+                      "name":  "피 냄새",
+                      "id":  "20017",
+                      "slots":  "공공",
+                      "cost":  2,
+                      "rarity":  "희귀",
+                      "description":  "① 출혈 2. ② 출혈 1당 +1(최대 +10)"
+                  },
+                  {
+                      "number":  95,
+                      "name":  "칼춤 이막",
+                      "id":  "20018",
+                      "slots":  "공공",
+                      "cost":  3,
+                      "rarity":  "희귀",
+                      "description":  "① 깊은 상처 1. ② 출혈 2"
+                  },
+                  {
+                      "number":  96,
+                      "name":  "파고든 가시",
+                      "id":  "20220",
+                      "slots":  "수공",
+                      "cost":  2,
+                      "rarity":  "희귀",
+                      "description":  "② 깊은 상처 1"
+                  },
+                  {
+                      "number":  97,
+                      "name":  "흉터 새기기",
+                      "id":  "20019",
+                      "slots":  "공공",
+                      "cost":  3,
+                      "rarity":  "희귀",
+                      "description":  "① 출혈 2. ② 출혈 5 이상이면 깊은 상처 2"
+                  },
+                  {
+                      "number":  98,
+                      "name":  "날 선 부채",
+                      "id":  "20221",
+                      "slots":  "수공",
+                      "cost":  2,
+                      "rarity":  "희귀",
+                      "description":  "② 눈이 최댓값이면 깊은 상처 2"
+                  },
+                  {
+                      "number":  99,
+                      "name":  "맹수의 일격",
+                      "id":  "20308",
+                      "slots":  "수수",
+                      "cost":  3,
+                      "rarity":  "초희귀",
+                      "description":  "② 깊은 상처 2"
+                  },
+                  {
+                      "number":  100,
+                      "name":  "톱니 훑기",
+                      "id":  "20222",
+                      "slots":  "수공",
+                      "cost":  2,
+                      "rarity":  "희귀",
+                      "description":  "② 출혈 5당 깊은 상처 1(최대 3)"
+                  },
+                  {
+                      "number":  101,
+                      "name":  "칼비 앙코르",
+                      "id":  "20020",
+                      "slots":  "공공",
+                      "cost":  2,
+                      "rarity":  "초희귀",
+                      "description":  "① 출혈 10 이상이면 재사용 1. ② 출혈 2"
+                  },
+                  {
+                      "number":  102,
+                      "name":  "삼지창 돌격",
+                      "id":  "30207",
+                      "slots":  "공수공",
+                      "cost":  3,
+                      "rarity":  "일반",
+                      "description":  "① 출혈 1. ③ 출혈 1"
+                  },
+                  {
+                      "number":  103,
+                      "name":  "붉은 목마",
+                      "id":  "30009",
+                      "slots":  "공공공",
+                      "cost":  4,
+                      "rarity":  "희귀",
+                      "description":  "출혈 2당 전체 +1(각 최대 +5)"
+                  },
+                  {
+                      "number":  104,
+                      "name":  "연속 할퀴기",
+                      "id":  "30406",
+                      "slots":  "수공공",
+                      "cost":  3,
+                      "rarity":  "희귀",
+                      "description":  "② 막히지 않은 피해를 줬다면 출혈 3. ③ 막히지 않은 피해를 줬다면 출혈 3"
+                  },
+                  {
+                      "number":  105,
+                      "name":  "피의 서커스",
+                      "id":  "30407",
+                      "slots":  "수공공",
+                      "cost":  3,
+                      "rarity":  "희귀",
+                      "description":  "② 출혈 2. ③ 출혈 10 이상이면 깊은 상처 3"
+                  },
+                  {
+                      "number":  106,
+                      "name":  "굶주린 사자",
+                      "id":  "30208",
+                      "slots":  "공수공",
+                      "cost":  4,
+                      "rarity":  "초희귀",
+                      "description":  "① 출혈 2. ③ 출혈 15 이상이면 재사용 2"
+                  },
+                  {
+                      "number":  107,
+                      "name":  "사방 칼날",
+                      "id":  "40007",
+                      "slots":  "공공공공",
+                      "cost":  4,
+                      "rarity":  "희귀",
+                      "description":  "① 출혈 1. ② 출혈 1. ③ 출혈 1. ④ 출혈 1"
+                  },
+                  {
+                      "number":  108,
+                      "name":  "진홍빛 폭죽",
+                      "id":  "40402",
+                      "slots":  "공수공공",
+                      "cost":  5,
+                      "rarity":  "초희귀",
+                      "description":  "출혈 2당 전체 +2(각 최대 +6)"
+                  },
+                  {
+                      "number":  109,
+                      "name":  "흉터 대공연",
+                      "id":  "40206",
+                      "slots":  "공공수공",
+                      "cost":  4,
+                      "rarity":  "초희귀",
+                      "description":  "① 출혈 2. ② 출혈 2. ④ 출혈 전량 제거. 제거량 4당 깊은 상처 1(최대 5)"
+                  },
+                  {
+                      "number":  110,
+                      "name":  "솜사탕 방패",
+                      "id":  "10118",
+                      "slots":  "수",
+                      "cost":  1,
+                      "rarity":  "일반",
+                      "description":  "① 방벽 6"
+                  },
+                  {
+                      "number":  111,
+                      "name":  "통 굴리기",
+                      "id":  "10119",
+                      "slots":  "수",
+                      "cost":  1,
+                      "rarity":  "희귀",
+                      "description":  "① 결과만큼 방벽(최대 10)"
+                  },
+                  {
+                      "number":  112,
+                      "name":  "가시 풍선",
+                      "id":  "10120",
+                      "slots":  "수",
+                      "cost":  1,
+                      "rarity":  "희귀",
+                      "description":  "① 반격 4"
+                  },
+                  {
+                      "number":  113,
+                      "name":  "갑옷 던지기",
+                      "id":  "10036",
+                      "slots":  "공",
+                      "cost":  1,
+                      "rarity":  "희귀",
+                      "description":  "① 자신의 방어도 전량 제거. 제거량 2당 +1(최대 +20)"
+                  },
+                  {
+                      "number":  114,
+                      "name":  "철제 우리",
+                      "id":  "20309",
+                      "slots":  "수수",
+                      "cost":  2,
+                      "rarity":  "일반",
+                      "description":  "② 방벽 8"
+                  },
+                  {
+                      "number":  115,
+                      "name":  "방패 접시",
+                      "id":  "20223",
+                      "slots":  "수공",
+                      "cost":  2,
+                      "rarity":  "일반",
+                      "description":  "① 방벽 5"
+                  },
+                  {
+                      "number":  116,
+                      "name":  "고슴도치 춤",
+                      "id":  "20021",
+                      "slots":  "공공",
+                      "cost":  2,
+                      "rarity":  "일반",
+                      "description":  "① 반격 2. ② 반격 2"
+                  },
+                  {
+                      "number":  117,
+                      "name":  "되받아치기",
+                      "id":  "20113",
+                      "slots":  "공수",
+                      "cost":  2,
+                      "rarity":  "희귀",
+                      "description":  "② 반격 5"
+                  },
+                  {
+                      "number":  118,
+                      "name":  "쌓아올린 통",
+                      "id":  "30703",
+                      "slots":  "수수수",
+                      "cost":  3,
+                      "rarity":  "희귀",
+                      "description":  "③ 현재 방어도 2당 방벽 1(최대 15)"
+                  },
+                  {
+                      "number":  119,
+                      "name":  "쌍가시 채찍",
+                      "id":  "30108",
+                      "slots":  "공공수",
+                      "cost":  3,
+                      "rarity":  "희귀",
+                      "description":  "① 반격 3. ② 반격 3"
+                  },
+                  {
+                      "number":  120,
+                      "name":  "강철 천막",
+                      "id":  "41302",
+                      "slots":  "수수공수",
+                      "cost":  4,
+                      "rarity":  "희귀",
+                      "description":  "④ 결과 10 이상이면 방벽 18"
+                  },
+                  {
+                      "number":  121,
+                      "name":  "겹 울타리",
+                      "id":  "41502",
+                      "slots":  "수수수수",
+                      "cost":  4,
+                      "rarity":  "일반",
+                      "description":  "① 방벽 2. ② 방벽 2. ③ 방벽 2. ④ 방벽 2"
+                  },
+                  {
+                      "number":  122,
+                      "name":  "거울 광대",
+                      "id":  "41503",
+                      "slots":  "수수수수",
+                      "cost":  4,
+                      "rarity":  "일반",
+                      "description":  "④ 반격 4"
+                  },
+                  {
+                      "number":  123,
+                      "name":  "섬뜩한 분장",
+                      "id":  "10037",
+                      "slots":  "공",
+                      "cost":  1,
+                      "rarity":  "일반",
+                      "description":  "① 저주 5"
+                  },
+                  {
+                      "number":  124,
+                      "name":  "검은 인형",
+                      "id":  "10121",
+                      "slots":  "수",
+                      "cost":  1,
+                      "rarity":  "일반",
+                      "description":  "① 저주 4"
+                  },
+                  {
+                      "number":  125,
+                      "name":  "저주의 가면",
+                      "id":  "10038",
+                      "slots":  "공",
+                      "cost":  1,
+                      "rarity":  "희귀",
+                      "description":  "① 결과만큼 저주(최대 12)"
+                  },
+                  {
+                      "number":  126,
+                      "name":  "외눈의 주문",
+                      "id":  "10122",
+                      "slots":  "수",
+                      "cost":  1,
+                      "rarity":  "희귀",
+                      "description":  "① 눈 1 이하이면 저주 10"
+                  },
+                  {
+                      "number":  127,
+                      "name":  "짙은 그림자",
+                      "id":  "10039",
+                      "slots":  "공",
+                      "cost":  1,
+                      "rarity":  "일반",
+                      "description":  "① 저주 4당 +1(최대 +8)"
+                  },
+                  {
+                      "number":  128,
+                      "name":  "음산 오르골",
+                      "id":  "10123",
+                      "slots":  "수",
+                      "cost":  1,
+                      "rarity":  "희귀",
+                      "description":  "① 저주 3당 +1(최대 +12)"
+                  },
+                  {
+                      "number":  129,
+                      "name":  "곪은 악몽",
+                      "id":  "10040",
+                      "slots":  "공",
+                      "cost":  1,
+                      "rarity":  "일반",
+                      "description":  "① 저주 발현"
+                  },
+                  {
+                      "number":  130,
+                      "name":  "터지는 인형",
+                      "id":  "10041",
+                      "slots":  "공",
+                      "cost":  2,
+                      "rarity":  "희귀",
+                      "description":  "① 저주 15 이상이면 +6. 이후 저주 발현"
+                  },
+                  {
+                      "number":  131,
+                      "name":  "최후 가면극",
+                      "id":  "20022",
+                      "slots":  "공공",
+                      "cost":  2,
+                      "rarity":  "일반",
+                      "description":  "① 저주 3. ② 저주 3"
+                  },
+                  {
+                      "number":  132,
+                      "name":  "겹 속삭임",
+                      "id":  "20224",
+                      "slots":  "수공",
+                      "cost":  2,
+                      "rarity":  "일반",
+                      "description":  "① 저주 4. ② 저주가 있으면 +4"
+                  },
+                  {
+                      "number":  133,
+                      "name":  "원한 덧칠",
+                      "id":  "20114",
+                      "slots":  "공수",
+                      "cost":  2,
+                      "rarity":  "희귀",
+                      "description":  "① 저주 4. ② 저주 3당 +1(최대 +10)"
+                  },
+                  {
+                      "number":  134,
+                      "name":  "번지는 먹물",
+                      "id":  "20310",
+                      "slots":  "수수",
+                      "cost":  2,
+                      "rarity":  "희귀",
+                      "description":  "② 결과 2당 저주 3(최대 15)"
+                  },
+                  {
+                      "number":  135,
+                      "name":  "흉몽 풍선",
+                      "id":  "20023",
+                      "slots":  "공공",
+                      "cost":  2,
+                      "rarity":  "일반",
+                      "description":  "② 눈이 짝수면 저주 8"
+                  },
+                  {
+                      "number":  136,
+                      "name":  "짝수의 낙인",
+                      "id":  "20225",
+                      "slots":  "수공",
+                      "cost":  2,
+                      "rarity":  "일반",
+                      "description":  "② 눈이 홀수면 저주 발현"
+                  },
+                  {
+                      "number":  137,
+                      "name":  "홀수 종소리",
+                      "id":  "20024",
+                      "slots":  "공공",
+                      "cost":  2,
+                      "rarity":  "희귀",
+                      "description":  "① 저주 3. ② 눈이 3의 배수면 저주 9"
+                  },
+                  {
+                      "number":  138,
+                      "name":  "삼박자 저주",
+                      "id":  "20226",
+                      "slots":  "수공",
+                      "cost":  2,
+                      "rarity":  "희귀",
+                      "description":  "② 저주 4당 저주 1 추가(최대 10)"
+                  },
+                  {
+                      "number":  139,
+                      "name":  "자라는 그늘",
+                      "id":  "20115",
+                      "slots":  "공수",
+                      "cost":  3,
+                      "rarity":  "희귀",
+                      "description":  "② 저주 발현. 발현 피해는 방어도 무시"
+                  },
+                  {
+                      "number":  140,
+                      "name":  "뚫는 원혼",
+                      "id":  "20025",
+                      "slots":  "공공",
+                      "cost":  3,
+                      "rarity":  "초희귀",
+                      "description":  "① 저주 5. ② 눈 1 이하이면 저주 발현. 발현 피해 2배(추가분 최대 15)"
+                  },
+                  {
+                      "number":  141,
+                      "name":  "바닥의 비명",
+                      "id":  "30209",
+                      "slots":  "공수공",
+                      "cost":  3,
+                      "rarity":  "일반",
+                      "description":  "① 저주 4. ③ 저주 4"
+                  },
+                  {
+                      "number":  142,
+                      "name":  "겹겹의 주문",
+                      "id":  "30613",
+                      "slots":  "수수공",
+                      "cost":  3,
+                      "rarity":  "일반",
+                      "description":  "③ 저주 10 이상이면 +10"
+                  },
+                  {
+                      "number":  143,
+                      "name":  "깊은 밤",
+                      "id":  "30010",
+                      "slots":  "공공공",
+                      "cost":  4,
+                      "rarity":  "희귀",
+                      "description":  "저주 5당 전체 +1(각 최대 +6)"
+                  },
+                  {
+                      "number":  144,
+                      "name":  "먹구름 천막",
+                      "id":  "30307",
+                      "slots":  "공수수",
+                      "cost":  3,
+                      "rarity":  "희귀",
+                      "description":  "① 저주 5. ③ 저주 2당 +1(최대 +15)"
+                  },
+                  {
+                      "number":  145,
+                      "name":  "쌓이는 원한",
+                      "id":  "30408",
+                      "slots":  "수공공",
+                      "cost":  3,
+                      "rarity":  "희귀",
+                      "description":  "② 저주 4. ③ 저주 발현"
+                  },
+                  {
+                      "number":  146,
+                      "name":  "암전 폭발",
+                      "id":  "30109",
+                      "slots":  "공공수",
+                      "cost":  3,
+                      "rarity":  "희귀",
+                      "description":  "③ 원래 눈과 같은 면당 저주 3"
+                  },
+                  {
+                      "number":  147,
+                      "name":  "똑같은 가면",
+                      "id":  "30409",
+                      "slots":  "수공공",
+                      "cost":  4,
+                      "rarity":  "희귀",
+                      "description":  "③ 서로 다른 면 값 1종당 저주 2"
+                  },
+                  {
+                      "number":  148,
+                      "name":  "천의 얼굴",
+                      "id":  "30210",
+                      "slots":  "공수공",
+                      "cost":  4,
+                      "rarity":  "초희귀",
+                      "description":  "① 저주 5. ③ 저주 20 이상이면 재사용 1"
+                  },
+                  {
+                      "number":  149,
+                      "name":  "끝없는 악몽",
+                      "id":  "30614",
+                      "slots":  "수수공",
+                      "cost":  3,
+                      "rarity":  "초희귀",
+                      "description":  "③ 눈이 3의 배수면 저주 발현. 발현 피해 2배(추가분 최대 20)"
+                  },
+                  {
+                      "number":  150,
+                      "name":  "세 번째 종",
+                      "id":  "40602",
+                      "slots":  "공수수공",
+                      "cost":  4,
+                      "rarity":  "희귀",
+                      "description":  "① 저주 3. ④ 결과만큼 저주(최대 25)"
+                  },
+                  {
+                      "number":  151,
+                      "name":  "인형의 행진",
+                      "id":  "40901",
+                      "slots":  "수공공수",
+                      "cost":  4,
+                      "rarity":  "희귀",
+                      "description":  "④ 결과 3당 저주 5(최대 30)"
+                  },
+                  {
+                      "number":  152,
+                      "name":  "거대한 원귀",
+                      "id":  "40207",
+                      "slots":  "공공수공",
+                      "cost":  5,
+                      "rarity":  "초희귀",
+                      "description":  "① 저주 4. ② 저주 4. ④ 저주 발현. 결과만큼 발현 피해 증가(최대 +25)"
+                  },
+                  {
+                      "number":  153,
+                      "name":  "장송 팡파르",
+                      "id":  "41202",
+                      "slots":  "수수공공",
+                      "cost":  5,
+                      "rarity":  "초희귀",
+                      "description":  "④ 저주 발현. 결과 5당 발현 피해 +25%(최대 +100%, 추가 피해 최대 40)"
+                  },
+                  {
+                      "number":  154,
+                      "name":  "원혼 대폭발",
+                      "id":  "41003",
+                      "slots":  "수공수공",
+                      "cost":  4,
+                      "rarity":  "희귀",
+                      "description":  "④ 눈 1 이하이면 저주 20"
+                  },
+                  {
+                      "number":  155,
+                      "name":  "텅 빈 객석",
+                      "id":  "40103",
+                      "slots":  "공공공수",
+                      "cost":  4,
+                      "rarity":  "희귀",
+                      "description":  "④ 값이 1 이하인 면당 저주 4"
+                  },
+                  {
+                      "number":  156,
+                      "name":  "가면 대행렬",
+                      "id":  "40403",
+                      "slots":  "공수공공",
+                      "cost":  5,
+                      "rarity":  "초희귀",
+                      "description":  "④ 눈이 0이면 저주 발현 3배, 1이면 저주 발현 2배(추가분 최대 40)"
+                  },
+                  {
+                      "number":  157,
+                      "name":  "육색 마술",
+                      "id":  "41403",
+                      "slots":  "수수수공",
+                      "cost":  5,
+                      "rarity":  "초희귀",
+                      "description":  "④ 눈 1 이하이면 저주 15. 눈 15 이상이면 저주 발현 2배(추가분 최대 50)"
+                  },
+                  {
+                      "number":  158,
+                      "name":  "쌍둥이 저주",
+                      "id":  "40505",
+                      "slots":  "공수공수",
+                      "cost":  4,
+                      "rarity":  "희귀",
+                      "description":  "④ 원래 눈과 같은 면당 저주 4"
+                  },
+                  {
+                      "number":  159,
+                      "name":  "무지개 악몽",
+                      "id":  "41004",
+                      "slots":  "수공수공",
+                      "cost":  5,
+                      "rarity":  "희귀",
+                      "description":  "④ 서로 다른 면 값 1종당 +2. 여섯 면이 모두 다르고 최솟값 5 이상이면 추가 +6"
+                  },
+                  {
+                      "number":  160,
+                      "name":  "운명의 광대",
+                      "id":  "40208",
+                      "slots":  "공공수공",
+                      "cost":  5,
+                      "rarity":  "초희귀",
+                      "description":  "④ 여섯 면이 모두 같으면 저주 발현 2배(추가분 최대 30)"
+                  },
+                  {
+                      "number":  161,
+                      "name":  "삼중 그림자",
+                      "id":  "40803",
+                      "slots":  "수공공공",
+                      "cost":  5,
+                      "rarity":  "초희귀",
+                      "description":  "④ 여섯 면이 모두 다르면 저주 6 부여 후 저주 발현. 최솟값이 5 이상이면 부여량 12"
+                  },
+                  {
+                      "number":  162,
+                      "name":  "네 겹 장막",
+                      "id":  "40804",
+                      "slots":  "수공공공",
+                      "cost":  4,
+                      "rarity":  "희귀",
+                      "description":  "④ 눈이 짝수면 저주 14, 홀수면 저주 발현. 소모한 저주가 12 이상이면 발현 피해 +6"
+                  },
+                  {
+                      "number":  163,
+                      "name":  "자정 인형극",
+                      "id":  "40603",
+                      "slots":  "공수수공",
+                      "cost":  4,
+                      "rarity":  "초희귀",
+                      "description":  "④ 눈이 3의 배수면 저주 4 부여 후 상대의 저주 2당 저주 1 추가(추가분 최대 20)"
+                  },
+                  {
+                      "number":  164,
+                      "name":  "홀린 유령선",
+                      "id":  "40008",
+                      "slots":  "공공공공",
+                      "cost":  6,
+                      "rarity":  "초희귀",
+                      "description":  "① 저주 3. ② 저주 3. ③ 저주 3. ④ 눈이 3의 배수면 저주 발현 2배(추가분 최대 25)"
+                  },
+                  {
+                      "number":  165,
+                      "name":  "몸풀기 예열",
+                      "id":  "41101",
+                      "slots":  "수공수수",
+                      "cost":  4,
+                      "rarity":  "일반",
+                      "description":  "② 저주 6. ④ 결과 3당 저주 1(최대 6)"
+                  },
+                  {
+                      "number":  166,
+                      "name":  "김빠진 야유",
+                      "id":  "40604",
+                      "slots":  "공수수공",
+                      "cost":  4,
+                      "rarity":  "일반",
+                      "description":  "④ 저주 발현. 결과가 8 이상이면 발현 피해 +4"
+                  },
+                  {
+                      "number":  167,
+                      "name":  "뭉근한 가열",
+                      "id":  "10124",
+                      "slots":  "수",
+                      "cost":  1,
+                      "rarity":  "일반",
+                      "description":  "① 예열 2 획득"
+                  },
+                  {
+                      "number":  168,
+                      "name":  "힘 빼는 꾀",
+                      "id":  "10042",
+                      "slots":  "공",
+                      "cost":  1,
+                      "rarity":  "일반",
+                      "description":  "① 상대에게 약화 1 부여"
+                  },
+                  {
+                      "number":  169,
+                      "name":  "불 지피기",
+                      "id":  "10043",
+                      "slots":  "공",
+                      "cost":  1,
+                      "rarity":  "희귀",
+                      "description":  "① 결과 4당 예열 1 획득(최대 4)"
+                  },
+                  {
+                      "number":  170,
+                      "name":  "야유 보내기",
+                      "id":  "10125",
+                      "slots":  "수",
+                      "cost":  1,
+                      "rarity":  "희귀",
+                      "description":  "① 결과 -3. 상대에게 약화 2 부여"
+                  },
+                  {
+                      "number":  171,
+                      "name":  "화로 당기기",
+                      "id":  "20116",
+                      "slots":  "공수",
+                      "cost":  2,
+                      "rarity":  "일반",
+                      "description":  "② 예열 2 획득"
+                  },
+                  {
+                      "number":  172,
+                      "name":  "간지럼 작전",
+                      "id":  "20227",
+                      "slots":  "수공",
+                      "cost":  2,
+                      "rarity":  "일반",
+                      "description":  "② 상대에게 약화 1 부여"
+                  },
+                  {
+                      "number":  173,
+                      "name":  "삼단 점화",
+                      "id":  "20026",
+                      "slots":  "공공",
+                      "cost":  2,
+                      "rarity":  "일반",
+                      "description":  "제출 시 예열 2 획득"
+                  },
+                  {
+                      "number":  174,
+                      "name":  "김샌 풍선",
+                      "id":  "20311",
+                      "slots":  "수수",
+                      "cost":  2,
+                      "rarity":  "희귀",
+                      "description":  "② 결과 5당 상대에게 약화 1 부여(최대 2)"
+                  },
+                  {
+                      "number":  175,
+                      "name":  "불꽃 부채질",
+                      "id":  "30211",
+                      "slots":  "공수공",
+                      "cost":  3,
+                      "rarity":  "일반",
+                      "description":  "③ 예열 1 획득. 원래 눈이 3의 배수이면 추가로 예열 2 획득"
+                  },
+                  {
+                      "number":  176,
+                      "name":  "맥 끊기 춤",
+                      "id":  "30502",
+                      "slots":  "수공수",
+                      "cost":  3,
+                      "rarity":  "일반",
+                      "description":  "② 상대에게 약화 1 부여"
+                  },
+                  {
+                      "number":  177,
+                      "name":  "대형 화덕",
+                      "id":  "30615",
+                      "slots":  "수수공",
+                      "cost":  4,
+                      "rarity":  "희귀",
+                      "description":  "③ 예열 2 획득. 결과 8 이상이면 추가로 예열 2 획득"
+                  },
+                  {
+                      "number":  178,
+                      "name":  "줄줄이 야유",
+                      "id":  "30110",
+                      "slots":  "공공수",
+                      "cost":  3,
+                      "rarity":  "희귀",
+                      "description":  "① 상대에게 약화 1 부여. ③ 상대의 약화 1당 +2(최대 +6)"
+                  },
+                  {
+                      "number":  179,
+                      "name":  "서커스 난로",
+                      "id":  "40605",
+                      "slots":  "공수수공",
+                      "cost":  4,
+                      "rarity":  "일반",
+                      "description":  "④ 예열 2 획득. 결과 8 이상이면 추가로 예열 1 획득"
+                  },
+                  {
+                      "number":  180,
+                      "name":  "거듭된 조롱",
+                      "id":  "40902",
+                      "slots":  "수공공수",
+                      "cost":  4,
+                      "rarity":  "일반",
+                      "description":  "④ 상대에게 약화 1 부여. 결과 8 이상이면 추가로 약화 1 부여"
+                  },
+                  {
+                      "number":  181,
+                      "name":  "예열 곡예단",
+                      "id":  "40404",
+                      "slots":  "공수공공",
+                      "cost":  5,
+                      "rarity":  "희귀",
+                      "description":  "제출 시 예열 1 획득\n④ 결과 5당 예열 1 획득(최대 4)"
+                  },
+                  {
+                      "number":  182,
+                      "name":  "이중 조롱",
+                      "id":  "41005",
+                      "slots":  "수공수공",
+                      "cost":  5,
+                      "rarity":  "초희귀",
+                      "description":  "② 상대에게 약화 1 부여. ④ 결과 6당 상대에게 약화 1 부여(최대 2)"
+                  },
+                  {
+                      "number":  183,
+                      "name":  "알뜰 광대",
+                      "id":  "10126",
+                      "slots":  "수",
+                      "cost":  1,
+                      "rarity":  "희귀",
+                      "description":  "소멸\n① 절약 1 획득"
+                  },
+                  {
+                      "number":  184,
+                      "name":  "동전 줍기",
+                      "id":  "40506",
+                      "slots":  "공수공수",
+                      "cost":  4,
+                      "rarity":  "초희귀",
+                      "description":  "소멸\n④ 결과 5당 절약 1 획득(최대 3)"
+                  },
+                  {
+                      "number":  185,
+                      "name":  "외상 곡예",
+                      "id":  "20027",
+                      "slots":  "공공",
+                      "cost":  3,
+                      "rarity":  "희귀",
+                      "description":  "② 결과 +8. 자신에게 과소비 1 부여"
+                  },
+                  {
+                      "number":  186,
+                      "name":  "빚더미 묘기",
+                      "id":  "30410",
+                      "slots":  "수공공",
+                      "cost":  4,
+                      "rarity":  "초희귀",
+                      "description":  "② 결과 +6. ③ 결과 +6. 자신에게 과소비 2 부여"
+                  },
+                  {
+                      "number":  187,
+                      "name":  "넷째 자물쇠",
+                      "id":  "20228",
+                      "slots":  "수공",
+                      "cost":  2,
+                      "rarity":  "희귀",
+                      "description":  "② 결과가 8 이상이면 상대의 4번 주사위 봉인"
+                  },
+                  {
+                      "number":  188,
+                      "name":  "마술 족쇄",
+                      "id":  "40606",
+                      "slots":  "공수수공",
+                      "cost":  4,
+                      "rarity":  "초희귀",
+                      "description":  "소멸\n④ 결과가 12 이상이면 상대의 1~4번 주사위 중 무작위 1개 봉인"
+                  },
+                  {
+                      "number":  189,
+                      "name":  "달콤한 사탕",
+                      "id":  "10127",
+                      "slots":  "수",
+                      "cost":  1,
+                      "rarity":  "희귀",
+                      "description":  "소멸\n① 결과를 0으로 변경. 회복 2"
+                  },
+                  {
+                      "number":  190,
+                      "name":  "분장실 휴식",
+                      "id":  "30503",
+                      "slots":  "수공수",
+                      "cost":  3,
+                      "rarity":  "초희귀",
+                      "description":  "소멸\n③ 결과가 10 이상이면 회복 5"
+                  },
+                  {
+                      "number":  191,
+                      "name":  "챙겨둔 소품",
+                      "id":  "10128",
+                      "slots":  "수",
+                      "cost":  1,
+                      "rarity":  "일반",
+                      "description":  "잔향 · 유지된 카드 중 보존이 0인 무작위 1장에 보존 1\n① 선택 1장에 보존 1"
+                  },
+                  {
+                      "number":  192,
+                      "name":  "짐꾼의 손길",
+                      "id":  "20117",
+                      "slots":  "공수",
+                      "cost":  2,
+                      "rarity":  "일반",
+                      "description":  "잔향 · 유지된 카드 중 무작위 1장에 보존 1\n② 보존 카드당 +2"
+                  },
+                  {
+                      "number":  193,
+                      "name":  "폐표 회수",
+                      "id":  "30411",
+                      "slots":  "수공공",
+                      "cost":  3,
+                      "rarity":  "희귀",
+                      "description":  "잔향 · 유지된 카드 1장을 선택해 보존 1\n③ 이번 전투 누적 버림 1회당 +3(최대 +9)"
+                  },
+                  {
+                      "number":  194,
+                      "name":  "단짝 가방",
+                      "id":  "40607",
+                      "slots":  "공수수공",
+                      "cost":  4,
+                      "rarity":  "희귀",
+                      "description":  "잔향 · 유지된 카드가 2장이면 두 장 모두에 보존 1\n④ 결과 8 이상이면 선택 1장에 보존 2"
+                  },
+                  {
+                      "number":  195,
+                      "name":  "박수갈채",
+                      "id":  "10044",
+                      "slots":  "공",
+                      "cost":  1,
+                      "rarity":  "일반",
+                      "description":  "잔향 · 기세 1 획득\n① 기세 2 획득"
+                  },
+                  {
+                      "number":  196,
+                      "name":  "뜨거운 환대",
+                      "id":  "20229",
+                      "slots":  "수공",
+                      "cost":  2,
+                      "rarity":  "일반",
+                      "description":  "잔향 · 기세 4 이하이면 기세 2 획득\n② 기세 6 이상이면 +4"
+                  },
+                  {
+                      "number":  197,
+                      "name":  "아홉수 북",
+                      "id":  "41006",
+                      "slots":  "수공수공",
+                      "cost":  4,
+                      "rarity":  "희귀",
+                      "description":  "잔향 · 기세가 8~9 또는 18~19이면 각각 10 또는 20이 되도록 기세 획득\n④ 기세 10 소모 → 재사용 1"
+                  },
+                  {
+                      "number":  198,
+                      "name":  "액땜 부적",
+                      "id":  "20230",
+                      "slots":  "수공",
+                      "cost":  2,
+                      "rarity":  "일반",
+                      "description":  "잔향 · 자신에게 불운이 있으면 행운 1 획득\n② 결과 1 이하이면 행운 1 획득"
+                  },
+                  {
+                      "number":  199,
+                      "name":  "깜짝 행운표",
+                      "id":  "30212",
+                      "slots":  "공수공",
+                      "cost":  3,
+                      "rarity":  "희귀",
+                      "description":  "잔향 · 제출한 카드가 3주 이상이고 자신에게 행운이 없으면 행운 1 획득\n② 상대에게 불운 1 부여"
+                  },
+                  {
+                      "number":  200,
+                      "name":  "첫 핏방울",
+                      "id":  "10045",
+                      "slots":  "공",
+                      "cost":  1,
+                      "rarity":  "일반",
+                      "description":  "잔향 · 상대에게 출혈이 없으면 출혈 1\n① 출혈 2"
+                  },
+                  {
+                      "number":  201,
+                      "name":  "아찔한 칼끝",
+                      "id":  "20118",
+                      "slots":  "공수",
+                      "cost":  2,
+                      "rarity":  "희귀",
+                      "description":  "잔향 · 상대의 출혈이 4, 9, 14 중 하나이면 출혈 1\n① 출혈 2. ② 출혈 3당 +1(최대 +5)"
+                  },
+                  {
+                      "number":  202,
+                      "name":  "곪은 틈새",
+                      "id":  "30412",
+                      "slots":  "수공공",
+                      "cost":  3,
+                      "rarity":  "희귀",
+                      "description":  "잔향 · 상대의 출혈이 5 이상이고 깊은 상처가 없으면 깊은 상처 1\n③ 막히지 않은 피해를 줬다면 출혈 3"
+                  },
+                  {
+                      "number":  203,
+                      "name":  "접시 방패",
+                      "id":  "10129",
+                      "slots":  "수",
+                      "cost":  1,
+                      "rarity":  "일반",
+                      "description":  "잔향 · 방벽 2\n① 방벽 3"
+                  },
+                  {
+                      "number":  204,
+                      "name":  "가시 망토",
+                      "id":  "20028",
+                      "slots":  "공공",
+                      "cost":  2,
+                      "rarity":  "일반",
+                      "description":  "잔향 · 반격 1\n② 반격 2"
+                  },
+                  {
+                      "number":  205,
+                      "name":  "잔해 반격",
+                      "id":  "30213",
+                      "slots":  "공수공",
+                      "cost":  3,
+                      "rarity":  "희귀",
+                      "description":  "잔향 · 자신의 방어도가 8 이상이면 반격 2\n③ 이번 전투 누적 버림 1회당 +2(최대 +6)"
+                  },
+                  {
+                      "number":  206,
+                      "name":  "꺼림칙 인사",
+                      "id":  "20119",
+                      "slots":  "공수",
+                      "cost":  2,
+                      "rarity":  "일반",
+                      "description":  "잔향 · 상대에게 저주가 없으면 저주 3\n② 저주 4"
+                  },
+                  {
+                      "number":  207,
+                      "name":  "끝없는 귓말",
+                      "id":  "41007",
+                      "slots":  "수공수공",
+                      "cost":  4,
+                      "rarity":  "희귀",
+                      "description":  "잔향 · 상대의 저주가 1~19이면 저주 2\n④ 결과 8 이상이면 저주 2 부여. 이후 결과와 무관하게 저주 발현"
+                  },
+                  {
+                      "number":  208,
+                      "name":  "준비 운동",
+                      "id":  "30504",
+                      "slots":  "수공수",
+                      "cost":  3,
+                      "rarity":  "일반",
+                      "description":  "잔향 · 현재 예열이 0이면 예열 1 획득\n③ 예열 2 획득"
+                  },
+                  {
+                      "number":  209,
+                      "name":  "기운 빼기",
+                      "id":  "40507",
+                      "slots":  "공수공수",
+                      "cost":  4,
+                      "rarity":  "희귀",
+                      "description":  "잔향 · 상대에게 약화가 없으면 상대에게 약화 1 부여\n④ 결과 8 이상이면 상대에게 약화 2 부여"
+                  },
+                  {
+                      "number":  210,
+                      "name":  "다시 던지기",
+                      "id":  "10046",
+                      "slots":  "공",
+                      "cost":  1,
+                      "rarity":  "일반",
+                      "description":  "① 원래 눈이 2 이하이면 재굴림 1. 재굴림했다면 결과 +3"
+                  },
+                  {
+                      "number":  211,
+                      "name":  "재기의 기회",
+                      "id":  "10130",
+                      "slots":  "수",
+                      "cost":  1,
+                      "rarity":  "일반",
+                      "description":  "① 원래 눈이 3 이하이면 재굴림 1. 재굴림했다면 결과 +2"
+                  },
+                  {
+                      "number":  212,
+                      "name":  "벼랑 묘기",
+                      "id":  "20231",
+                      "slots":  "수공",
+                      "cost":  2,
+                      "rarity":  "희귀",
+                      "description":  "② 원래 눈이 1 이하이면 재굴림 1. 재굴림했다면 결과 +6"
+                  },
+                  {
+                      "number":  213,
+                      "name":  "양손 투척",
+                      "id":  "30214",
+                      "slots":  "공수공",
+                      "cost":  3,
+                      "rarity":  "일반",
+                      "description":  "①③ 각각 원래 눈이 2 이하이면 재굴림 1"
+                  },
+                  {
+                      "number":  214,
+                      "name":  "네 발 재주",
+                      "id":  "40903",
+                      "slots":  "수공공수",
+                      "cost":  4,
+                      "rarity":  "일반",
+                      "description":  "①④ 각각 원래 눈이 3 이하이면 재굴림 1. 재굴림한 슬롯은 결과 +2"
+                  },
+                  {
+                      "number":  215,
+                      "name":  "평균 뒤집기",
+                      "id":  "40608",
+                      "slots":  "공수수공",
+                      "cost":  4,
+                      "rarity":  "희귀",
+                      "description":  "④ 원래 눈이 이 주사위의 여섯 면 평균 미만이면 재굴림 1. 재굴림했다면 결과 +5"
+                  },
+                  {
+                      "number":  216,
+                      "name":  "멈춘 시계",
+                      "id":  "20232",
+                      "slots":  "수공",
+                      "cost":  4,
+                      "rarity":  "초희귀",
+                      "description":  "소멸\n② 적 행동 카운트가 1이면 지연 1"
+                  },
+                  {
+                      "number":  217,
+                      "name":  "거인의 정지",
+                      "id":  "40508",
+                      "slots":  "공수공수",
+                      "cost":  6,
+                      "rarity":  "초희귀",
+                      "description":  "소멸\n④ 원래 눈이 10 이상이면 지연 1"
+                  },
+                  {
+                      "number":  218,
+                      "name":  "돌아온 공",
+                      "id":  "10131",
+                      "slots":  "수",
+                      "cost":  1,
+                      "rarity":  "일반",
+                      "description":  "귀환\n① 결과 +2"
+                  },
+                  {
+                      "number":  219,
+                      "name":  "홀수 부메랑",
+                      "id":  "20120",
+                      "slots":  "공수",
+                      "cost":  2,
+                      "rarity":  "일반",
+                      "description":  "귀환\n① 원래 눈이 홀수이면 결과 +4"
+                  },
+                  {
+                      "number":  220,
+                      "name":  "짝꿍 귀환",
+                      "id":  "30413",
+                      "slots":  "수공공",
+                      "cost":  3,
+                      "rarity":  "희귀",
+                      "description":  "귀환\n②③ 각각 원래 눈이 짝수이면 결과 +3"
+                  },
+                  {
+                      "number":  221,
+                      "name":  "삼박자 귀환",
+                      "id":  "40609",
+                      "slots":  "공수수공",
+                      "cost":  4,
+                      "rarity":  "희귀",
+                      "description":  "귀환\n④ 원래 눈이 3의 배수이면 결과 +6"
+                  },
+                  {
+                      "number":  222,
+                      "name":  "바늘귀 통과",
+                      "id":  "10047",
+                      "slots":  "공",
+                      "cost":  1,
+                      "rarity":  "일반",
+                      "description":  "① 관통"
+                  },
+                  {
+                      "number":  223,
+                      "name":  "짝수 다트",
+                      "id":  "20233",
+                      "slots":  "수공",
+                      "cost":  2,
+                      "rarity":  "일반",
+                      "description":  "② 원래 눈이 짝수이면 관통"
+                  },
+                  {
+                      "number":  224,
+                      "name":  "장막 가르기",
+                      "id":  "20029",
+                      "slots":  "공공",
+                      "cost":  2,
+                      "rarity":  "희귀",
+                      "description":  "① 관통. ② 상대 방어도가 남아 있으면 결과 +5"
+                  },
+                  {
+                      "number":  225,
+                      "name":  "홀수 투창",
+                      "id":  "30215",
+                      "slots":  "공수공",
+                      "cost":  3,
+                      "rarity":  "희귀",
+                      "description":  "①③ 각각 원래 눈이 홀수이면 관통"
+                  },
+                  {
+                      "number":  226,
+                      "name":  "대포알 광대",
+                      "id":  "40209",
+                      "slots":  "공공수공",
+                      "cost":  4,
+                      "rarity":  "일반",
+                      "description":  "④ 관통"
+                  },
+                  {
+                      "number":  227,
+                      "name":  "쌍관통 쇼",
+                      "id":  "41008",
+                      "slots":  "수공수공",
+                      "cost":  4,
+                      "rarity":  "초희귀",
+                      "description":  "② 관통. ④ 관통. 상대 방어도가 10 이상이면 ④ 결과 +6"
+                  },
+                  {
+                      "number":  228,
+                      "name":  "일회용 폭죽",
+                      "id":  "10048",
+                      "slots":  "공",
+                      "cost":  2,
+                      "rarity":  "일반",
+                      "description":  "소멸\n① 결과 +9"
+                  },
+                  {
+                      "number":  229,
+                      "name":  "쌍둥이 폭죽",
+                      "id":  "20312",
+                      "slots":  "수수",
+                      "cost":  3,
+                      "rarity":  "일반",
+                      "description":  "소멸\n①② 각각 결과 +6"
+                  },
+                  {
+                      "number":  230,
+                      "name":  "마지막 불꽃",
+                      "id":  "20234",
+                      "slots":  "수공",
+                      "cost":  3,
+                      "rarity":  "희귀",
+                      "description":  "소멸\n① 결과 +5. ② 결과 +10"
+                  },
+                  {
+                      "number":  231,
+                      "name":  "양끝 폭탄",
+                      "id":  "30216",
+                      "slots":  "공수공",
+                      "cost":  4,
+                      "rarity":  "희귀",
+                      "description":  "소멸\n①③ 각각 결과 +8"
+                  },
+                  {
+                      "number":  232,
+                      "name":  "피날레 대포",
+                      "id":  "40210",
+                      "slots":  "공공수공",
+                      "cost":  5,
+                      "rarity":  "초희귀",
+                      "description":  "소멸. 전체 +6"
+                  },
+                  {
+                      "number":  233,
+                      "name":  "꼴찌의 재주",
+                      "id":  "10132",
+                      "slots":  "수",
+                      "cost":  1,
+                      "rarity":  "일반",
+                      "description":  "① 원래 눈이 1 이하이면 재사용 1"
+                  },
+                  {
+                      "number":  234,
+                      "name":  "삼박 춤사위",
+                      "id":  "20121",
+                      "slots":  "공수",
+                      "cost":  3,
+                      "rarity":  "희귀",
+                      "description":  "① 원래 눈이 3의 배수이면 재사용 1"
+                  },
+                  {
+                      "number":  235,
+                      "name":  "밑바닥 재기",
+                      "id":  "30414",
+                      "slots":  "수공공",
+                      "cost":  3,
+                      "rarity":  "일반",
+                      "description":  "③ 원래 눈이 1 이하이면 재사용 1"
+                  },
+                  {
+                      "number":  236,
+                      "name":  "짝수 되감기",
+                      "id":  "30111",
+                      "slots":  "공공수",
+                      "cost":  3,
+                      "rarity":  "희귀",
+                      "description":  "③ 원래 눈이 짝수이면 재사용 1"
+                  },
+                  {
+                      "number":  237,
+                      "name":  "홀수 재공연",
+                      "id":  "40405",
+                      "slots":  "공수공공",
+                      "cost":  5,
+                      "rarity":  "희귀",
+                      "description":  "④ 원래 눈이 홀수이면 재사용 1"
+                  },
+                  {
+                      "number":  238,
+                      "name":  "오색 앙코르",
+                      "id":  "41009",
+                      "slots":  "수공수공",
+                      "cost":  5,
+                      "rarity":  "초희귀",
+                      "description":  "④ 여섯 면의 값이 모두 다르면 재사용 1. 이때 원래 눈이 최댓값이면 대신 재사용 2"
+                  },
+                  {
+                      "number":  239,
+                      "name":  "빈 면 환호",
+                      "id":  "20235",
+                      "slots":  "수공",
+                      "cost":  2,
+                      "rarity":  "일반",
+                      "description":  "② 원래 눈이 0이면 기세 8 획득"
+                  },
+                  {
+                      "number":  240,
+                      "name":  "빈 화로",
+                      "id":  "40509",
+                      "slots":  "공수공수",
+                      "cost":  4,
+                      "rarity":  "일반",
+                      "description":  "④ 원래 눈이 0이면 예열 4 획득"
+                  },
+                  {
+                      "number":  241,
+                      "name":  "구멍 난 북",
+                      "id":  "41010",
+                      "slots":  "수공수공",
+                      "cost":  4,
+                      "rarity":  "일반",
+                      "description":  "④ 값이 0인 면 하나당 기세 2 획득(최대 6)"
+                  },
+                  {
+                      "number":  242,
+                      "name":  "외톨이 가시",
+                      "id":  "30217",
+                      "slots":  "공수공",
+                      "cost":  3,
+                      "rarity":  "일반",
+                      "description":  "③ 원래 눈이 1이면 반격 5"
+                  },
+                  {
+                      "number":  243,
+                      "name":  "홀로 선 창",
+                      "id":  "41011",
+                      "slots":  "수공수공",
+                      "cost":  4,
+                      "rarity":  "일반",
+                      "description":  "④ 원래 눈이 1이면 반격 6"
+                  },
+                  {
+                      "number":  244,
+                      "name":  "짝수 울타리",
+                      "id":  "40510",
+                      "slots":  "공수공수",
+                      "cost":  4,
+                      "rarity":  "일반",
+                      "description":  "④ 원래 눈이 짝수이면 방벽 10"
+                  },
+                  {
+                      "number":  245,
+                      "name":  "짝수의 야유",
+                      "id":  "30415",
+                      "slots":  "수공공",
+                      "cost":  3,
+                      "rarity":  "일반",
+                      "description":  "③ 원래 눈이 짝수이면 상대에게 약화 2 부여"
+                  },
+                  {
+                      "number":  246,
+                      "name":  "홀수 면도칼",
+                      "id":  "40904",
+                      "slots":  "수공공수",
+                      "cost":  4,
+                      "rarity":  "일반",
+                      "description":  "④ 원래 눈이 홀수이면 상대에게 출혈 3 부여"
+                  },
+                  {
+                      "number":  247,
+                      "name":  "행운의 칠",
+                      "id":  "30218",
+                      "slots":  "공수공",
+                      "cost":  3,
+                      "rarity":  "일반",
+                      "description":  "③ 원래 눈이 홀수이면 상대에게 출혈 2 부여. 그 눈이 7 이상인 홀수라면 대신 출혈 4 부여"
+                  },
+                  {
+                      "number":  248,
+                      "name":  "삼박자 발톱",
+                      "id":  "40610",
+                      "slots":  "공수수공",
+                      "cost":  4,
+                      "rarity":  "일반",
+                      "description":  "④ 원래 눈이 3의 배수이면 상대에게 깊은 상처 1 부여"
+                  },
+                  {
+                      "number":  249,
+                      "name":  "곪은 곳 콕",
+                      "id":  "40905",
+                      "slots":  "수공공수",
+                      "cost":  4,
+                      "rarity":  "희귀",
+                      "description":  "④ 원래 눈이 3의 배수이고 상대 출혈이 5 이상이면 상대에게 깊은 상처 2 부여"
+                  },
+                  {
+                      "number":  250,
+                      "name":  "정점의 도약",
+                      "id":  "41203",
+                      "slots":  "수수공공",
+                      "cost":  4,
+                      "rarity":  "일반",
+                      "description":  "④ 원래 눈이 최댓값이면 결과 +5 및 관통"
+                  },
+                  {
+                      "number":  251,
+                      "name":  "든든 분장함",
+                      "id":  "41102",
+                      "slots":  "수공수수",
+                      "cost":  4,
+                      "rarity":  "일반",
+                      "description":  "④ 최솟값이 5 이상이면 손패 1장을 선택해 보존 2 부여"
+                  },
+                  {
+                      "number":  252,
+                      "name":  "밑단 재주",
+                      "id":  "40211",
+                      "slots":  "공공수공",
+                      "cost":  4,
+                      "rarity":  "일반",
+                      "description":  "④ 여섯 면의 값이 모두 다르고 원래 눈이 낮은 두 면 중 하나이면 재사용 1"
+                  },
+                  {
+                      "number":  253,
+                      "name":  "닮은 보따리",
+                      "id":  "40906",
+                      "slots":  "수공공수",
+                      "cost":  4,
+                      "rarity":  "일반",
+                      "description":  "④ 원래 눈이 1이고 최댓값이 8 이상이면 재굴림 1. 재굴림했다면 결과 +4"
+                  },
+                  {
+                      "number":  254,
+                      "name":  "두 얼굴",
+                      "id":  "40611",
+                      "slots":  "공수수공",
+                      "cost":  4,
+                      "rarity":  "일반",
+                      "description":  "④ 원래 눈과 같은 값을 가진 면 2개당 손패의 무작위 1장에 보존 1 부여(최대 3)"
+                  },
+                  {
+                      "number":  255,
+                      "name":  "첫판 승부수",
+                      "id":  "40612",
+                      "slots":  "공수수공",
+                      "cost":  4,
+                      "rarity":  "일반",
+                      "description":  "④ 면 값이 두 종류일 때 원래 눈이 낮은 값이면 기세 5 획득, 높은 값이면 기세 4 소모 → 결과 +8"
+                  },
+                  {
+                      "number":  256,
+                      "name":  "대기실 점검",
+                      "id":  "40907",
+                      "slots":  "수공공수",
+                      "cost":  4,
+                      "rarity":  "희귀",
+                      "description":  "④ 최초 굴림에서만 면 값이 두 종류일 때 원래 눈이 낮은 값이면 기세 6 획득, 높은 값이면 기세 6 소모 → 재사용 1"
+                  },
+                  {
+                      "number":  257,
+                      "name":  "묵힌 환호성",
+                      "id":  "10133",
+                      "slots":  "수",
+                      "cost":  1,
+                      "rarity":  "일반",
+                      "description":  "제출 시 손패 1장 선택, 보존 1 부여\n① 예열 1 획득"
+                  },
+                  {
+                      "number":  258,
+                      "name":  "숙성 화덕",
+                      "id":  "20122",
+                      "slots":  "공수",
+                      "cost":  2,
+                      "rarity":  "일반",
+                      "description":  "정착 2\n② 누적 1회당 기세 2 획득(최대 6)"
+                  },
+                  {
+                      "number":  259,
+                      "name":  "예비 소품함",
+                      "id":  "30505",
+                      "slots":  "수공수",
+                      "cost":  3,
+                      "rarity":  "희귀",
+                      "description":  "정착 2. 제출 시 잔여 1당 예열 1 획득(최대 3)"
+                  },
+                  {
+                      "number":  260,
+                      "name":  "벼락 재주",
+                      "id":  "40613",
+                      "slots":  "공수수공",
+                      "cost":  4,
+                      "rarity":  "일반",
+                      "description":  "제출 시 손패 1장 선택, 보존 1 부여\n④ 원래 눈이 0이면 기세 6 획득. 그 외에는 기세 2 획득"
+                  },
+                  {
+                      "number":  261,
+                      "name":  "함성 저축",
+                      "id":  "10049",
+                      "slots":  "공",
+                      "cost":  1,
+                      "rarity":  "일반",
+                      "description":  "① 원래 눈이 1 이하이면 기세 2 소모 → 재굴림 1. 재굴림했다면 마지막 결과 +7"
+                  },
+                  {
+                      "number":  262,
+                      "name":  "기합 돌파",
+                      "id":  "20236",
+                      "slots":  "수공",
+                      "cost":  2,
+                      "rarity":  "일반",
+                      "description":  "① 기세 2 획득. ② 기세 4 소모 → 예열 3 획득"
+                  },
+                  {
+                      "number":  263,
+                      "name":  "행운 구매",
+                      "id":  "30219",
+                      "slots":  "공수공",
+                      "cost":  3,
+                      "rarity":  "희귀",
+                      "description":  "① 기세 2 획득. ③ 상대 방어도가 남아 있으면 기세 6 소모 → 결과 +6 및 관통"
+                  },
+                  {
+                      "number":  264,
+                      "name":  "철벽과 야유",
+                      "id":  "41012",
+                      "slots":  "수공수공",
+                      "cost":  5,
+                      "rarity":  "희귀",
+                      "description":  "③ 기세 6 소모 → 행운 1 획득"
+                  },
+                  {
+                      "number":  265,
+                      "name":  "조롱의 가시",
+                      "id":  "20237",
+                      "slots":  "수공",
+                      "cost":  3,
+                      "rarity":  "일반",
+                      "description":  "① 방벽 5. ② 상대에게 약화 1 부여"
+                  },
+                  {
+                      "number":  266,
+                      "name":  "문지기 곰",
+                      "id":  "30220",
+                      "slots":  "공수공",
+                      "cost":  3,
+                      "rarity":  "일반",
+                      "description":  "① 상대에게 약화 1 부여. ③ 상대 약화 1당 반격 2(최대 4)"
+                  },
+                  {
+                      "number":  267,
+                      "name":  "짝수 요새",
+                      "id":  "30616",
+                      "slots":  "수수공",
+                      "cost":  3,
+                      "rarity":  "희귀",
+                      "description":  "① 방벽 6. ③ 자신의 방어도가 10 이상이면 반격 4"
+                  },
+                  {
+                      "number":  268,
+                      "name":  "찌르고 덤",
+                      "id":  "40511",
+                      "slots":  "공수공수",
+                      "cost":  4,
+                      "rarity":  "일반",
+                      "description":  "② 방벽 6. ④ 원래 눈이 짝수이면 상대에게 약화 2 부여"
+                  },
+                  {
+                      "number":  269,
+                      "name":  "핏빛 야유",
+                      "id":  "10050",
+                      "slots":  "공",
+                      "cost":  1,
+                      "rarity":  "일반",
+                      "description":  "① 출혈 2. 기세 2 소모 → 추가 출혈 3"
+                  },
+                  {
+                      "number":  270,
+                      "name":  "홀수의 칼춤",
+                      "id":  "20238",
+                      "slots":  "수공",
+                      "cost":  3,
+                      "rarity":  "일반",
+                      "description":  "② 출혈 2 부여 후 상대 출혈이 5 이상이면 상대에게 약화 1 부여"
+                  },
+                  {
+                      "number":  271,
+                      "name":  "총공세 단막",
+                      "id":  "30221",
+                      "slots":  "공수공",
+                      "cost":  4,
+                      "rarity":  "희귀",
+                      "description":  "① 출혈 2. ③ 최초 원래 눈이 홀수이면 재사용 1. ③은 굴림마다 출혈 1"
+                  },
+                  {
+                      "number":  272,
+                      "name":  "묵은 원한",
+                      "id":  "40908",
+                      "slots":  "수공공수",
+                      "cost":  4,
+                      "rarity":  "희귀",
+                      "description":  "② 출혈 2. ③ 상대에게 약화 1 부여. ④ 원래 눈이 3의 배수이고 상대 출혈이 5 이상이면 깊은 상처 1"
+                  },
+                  {
+                      "number":  273,
+                      "name":  "저주 북",
+                      "id":  "10134",
+                      "slots":  "수",
+                      "cost":  1,
+                      "rarity":  "일반",
+                      "description":  "정착 2\n① 누적 1회당 저주 3(최대 9)"
+                  },
+                  {
+                      "number":  274,
+                      "name":  "원귀의 창",
+                      "id":  "20123",
+                      "slots":  "공수",
+                      "cost":  2,
+                      "rarity":  "일반",
+                      "description":  "① 저주 4. ② 상대 저주 5당 기세 1 획득(최대 4)"
+                  },
+                  {
+                      "number":  275,
+                      "name":  "함성과 저주",
+                      "id":  "30416",
+                      "slots":  "수공공",
+                      "cost":  3,
+                      "rarity":  "희귀",
+                      "description":  "② 저주 4. ③ 상대 저주 12 이상이면 관통 및 결과 +5"
+                  },
+                  {
+                      "number":  276,
+                      "name":  "불씨 살리기",
+                      "id":  "40614",
+                      "slots":  "공수수공",
+                      "cost":  4,
+                      "rarity":  "초희귀",
+                      "description":  "④ 상대에게 저주가 있으면 기세 5 소모 → 저주 발현. 발현 피해는 소모한 저주와 ④ 결과 중 작은 값만큼 증가(최대 +16)"
+                  },
+                  {
+                      "number":  277,
+                      "name":  "갈라진 가면",
+                      "id":  "40909",
+                      "slots":  "수공공수",
+                      "cost":  4,
+                      "rarity":  "일반",
+                      "description":  "④ 원래 눈이 1 이하이면 재굴림 1. 재굴림했다면 예열 2 획득"
+                  },
+                  {
+                      "number":  278,
+                      "name":  "행운과 창끝",
+                      "id":  "40615",
+                      "slots":  "공수수공",
+                      "cost":  4,
+                      "rarity":  "일반",
+                      "description":  "④ 면 값이 두 종류일 때 원래 눈이 낮은 값이면 기세 4 획득. 높은 값이면 기세 3 소모 → 반격 5"
+                  },
+                  {
+                      "number":  279,
+                      "name":  "오색 예열",
+                      "id":  "41013",
+                      "slots":  "수공수공",
+                      "cost":  4,
+                      "rarity":  "희귀",
+                      "description":  "③ 원래 눈이 1 이하이면 행운 1 획득. ④ 원래 눈이 최댓값이면 관통"
+                  },
+                  {
+                      "number":  280,
+                      "name":  "돌아온 북채",
+                      "id":  "40512",
+                      "slots":  "공수공수",
+                      "cost":  5,
+                      "rarity":  "초희귀",
+                      "description":  "제출 시 예열 1 획득\n④ 여섯 면이 모두 다르면 재사용 1"
+                  },
+                  {
+                      "number":  281,
+                      "name":  "귀환 도장",
+                      "id":  "10135",
+                      "slots":  "수",
+                      "cost":  1,
+                      "rarity":  "일반",
+                      "description":  "귀환. 정착 1\n① 누적 1회 이상이면 결과 +4"
+                  },
+                  {
+                      "number":  282,
+                      "name":  "돌아온 기세",
+                      "id":  "20239",
+                      "slots":  "수공",
+                      "cost":  2,
+                      "rarity":  "일반",
+                      "description":  "귀환\n② 기세가 4 이하이면 기세 3 획득"
+                  },
+                  {
+                      "number":  283,
+                      "name":  "귀환 난로",
+                      "id":  "30222",
+                      "slots":  "공수공",
+                      "cost":  3,
+                      "rarity":  "희귀",
+                      "description":  "귀환\n③ 예열 1 획득. 원래 눈이 0이면 대신 예열 3 획득"
+                  },
+                  {
+                      "number":  284,
+                      "name":  "귀환 인형",
+                      "id":  "40616",
+                      "slots":  "공수수공",
+                      "cost":  4,
+                      "rarity":  "일반",
+                      "description":  "귀환\n④ 원래 눈이 짝수이면 저주 6 부여. 홀수이면 저주 발현"
+                  },
+                  {
+                      "number":  285,
+                      "name":  "선두 흉내",
+                      "id":  "20240",
+                      "slots":  "수공",
+                      "cost":  2,
+                      "rarity":  "일반",
+                      "description":  "② ①의 눈이 2 이하이면 결과 +6"
+                  },
+                  {
+                      "number":  286,
+                      "name":  "공중그네",
+                      "id":  "20124",
+                      "slots":  "공수",
+                      "cost":  2,
+                      "rarity":  "일반",
+                      "description":  "② ①의 눈 2당 결과 +1(최대 +6)"
+                  },
+                  {
+                      "number":  287,
+                      "name":  "키다리 광대",
+                      "id":  "30223",
+                      "slots":  "공수공",
+                      "cost":  3,
+                      "rarity":  "일반",
+                      "description":  "③ ①과 ②의 눈 합이 8 이상이면 결과 +7"
+                  },
+                  {
+                      "number":  288,
+                      "name":  "삼인 합주",
+                      "id":  "41014",
+                      "slots":  "수공수공",
+                      "cost":  4,
+                      "rarity":  "일반",
+                      "description":  "④ 자신의 눈이 ①의 눈보다 크면 결과 +8"
+                  },
+                  {
+                      "number":  289,
+                      "name":  "계단 인간탑",
+                      "id":  "40301",
+                      "slots":  "공공수수",
+                      "cost":  4,
+                      "rarity":  "일반",
+                      "description":  "④ ②의 눈과 자신의 눈의 합이 3의 배수이면 결과 +9"
+                  },
+                  {
+                      "number":  290,
+                      "name":  "발아래 관객",
+                      "id":  "40617",
+                      "slots":  "공수수공",
+                      "cost":  4,
+                      "rarity":  "희귀",
+                      "description":  "④ 자신의 눈보다 작은 앞 슬롯의 눈 하나당 결과 +4(최대 +12)"
+                  }
+              ]
+}

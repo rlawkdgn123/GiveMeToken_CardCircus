@@ -1,5 +1,6 @@
 using BigInteger = System.Numerics.BigInteger;
 using System.Collections.Generic;
+using System.Linq;
 using Game.Core.Combat;
 using Game.Presentation.Art;
 using Game.Presentation.Common;
@@ -29,6 +30,7 @@ namespace Game.Presentation.Battle
         private float currentRoll;
 
         private GameObject outline;
+        private CardDieStripView diceStrip;
         private TextMeshPro costText;
         private GameObject warning;
         private GameObject dim;
@@ -36,6 +38,8 @@ namespace Game.Presentation.Battle
         public CardDefinition Definition { get; private set; }
         /// <summary>실제 전투 카드(없으면 샘플·미리보기용).</summary>
         public BattleCard Card { get; private set; }
+        /// <summary>주사위 칸 줄(공·수 도형, 굴림 방식, 재사용 표식). 카드 재생 때 칸을 빛내고 표식을 켠다.</summary>
+        public CardDieStripView DiceStrip => diceStrip;
         public bool IsHovered { get; private set; }
         public bool IsSelected { get; private set; }
 
@@ -53,6 +57,7 @@ namespace Game.Presentation.Battle
             ICardTextSource textSource, BigInteger baseCardFaceBonus)
         {
             Definition = definition;
+            KeywordTips.Bind(gameObject,definition);
             Card = card;
 
             var box = gameObject.AddComponent<BoxCollider>();
@@ -78,11 +83,12 @@ namespace Game.Presentation.Battle
             if (art.FillKind == ArtFillKind.Placeholder)
             {
                 var symbol = PrimitiveFactory.Empty(transform, "Symbol", art.transform.localPosition + Vector3.back * 0.006f);
-                BattleCardArt.AddSymbol(symbol.transform, definition.Id == "basic");
-                if (definition.Id == "basic")
+                BattleCardArt.AddSymbol(symbol.transform, definition.IsBasic);
+                if (definition.IsBasic)
                 {
-                    var number = definition.Damage != null && definition.Damage.Dice.Count > 0
-                        ? definition.Damage.Dice[0] : 1;
+                    // 옛 Damage.Dice[0]: 공(Attack) 주사위 번호. 공 주사위가 없으면(10100 수) 1.
+                    var attackDie = definition.Dice.FirstOrDefault(die => die.Kind == CardDieKind.Attack);
+                    var number = attackDie != null ? attackDie.Number : 1;
                     PrimitiveFactory.Text(symbol.transform, "DieNumber", BigNumberFormat.ToText(number), 3.1f,
                         ArtPalette.Ink, Vector3.back * 0.01f, true);
                     if (baseCardFaceBonus > 0)
@@ -95,7 +101,7 @@ namespace Game.Presentation.Battle
                     }
                 }
             }
-            AddDiceLabels(definition);
+            diceStrip = CardDieStripView.Build(transform, definition);
             var costPos = new Vector3(-Width * 0.5f + Width * 0.15f, Height * 0.5f - Height * 0.08f, -0.01f);
             var cost = ArtResolver.CreateSlot(transform, ArtSlotKeys.CardCost, catalog, costPos);
             cost.transform.localScale = Vector3.one * (Width * 0.22f);
@@ -133,7 +139,17 @@ namespace Game.Presentation.Battle
                 // 글꼴 하한에서도 넘치는 여러 줄 문구에만 TMP의 줄 간격 축소를 허용한다.
                 body.fontSizeMax = body.fontSizeMin;
                 body.lineSpacingAdjustment = -18f;
+                body.fontSizeMin = 0.74f;
                 body.ForceMeshUpdate(true);
+            }
+
+            if (card != null && (card.Preservation > 0 || card.Retentions > 0))
+            {
+                var mark = PrimitiveFactory.Text(transform, "Preservation", $"보존 {card.Preservation} · 유지 {card.Retentions}",
+                    1.3f, ArtPalette.Candle, new Vector3(0f, Height * 0.5f + 0.13f, -0.032f), true); // 그림의 주사위 번호와 겹치지 않게 카드 위 꼬리표로 단다
+                PanelModels.Create(transform, "PreservationPlate", new Vector2(Width * 0.92f, 0.24f),
+                    new Vector3(0f, Height * 0.5f + 0.13f, -0.012f), ArtPalette.Soot, 0.03f);
+                Fit(mark, Width * 0.82f);
             }
 
             dim = ModelMesh.Part(transform, "DisabledCard", MaterialLibrary.Unlit(
@@ -142,6 +158,13 @@ namespace Game.Presentation.Battle
             dim.transform.localPosition = Vector3.back * 0.045f;
             dim.SetActive(false);
             ApplyImmediate(Vector3.zero, 0f, 1f);
+        }
+
+        public void ShowPayableCost(int cost)
+        {
+            if (cost == Definition.Cost) return;
+            costText.text = BigNumberFormat.ToText(cost);
+            Fit(costText, 0.27f);
         }
 
         public void SetSupported(bool supported) => dim.SetActive(!supported);
@@ -179,23 +202,7 @@ namespace Game.Presentation.Battle
             if (needed > width) label.fontSize *= width / needed;
         }
 
-        private void AddDiceLabels(CardDefinition definition)
-        {
-            if (definition.Damage == null || definition.Damage.Dice.Count == 0) return;
-            // 계산 순서는 그대로 두고 표시용 번호만 왼쪽부터 오름차순으로 정렬한다.
-            var dice = new List<int>(definition.Damage.Dice);
-            dice.Sort();
-            for (var i = 0; i < dice.Count; i++)
-            {
-                var pos = new Vector3(0.55f - (dice.Count - 1 - i) * 0.21f, -0.015f, -0.02f);
-                var badge = ModelMesh.Part(transform, "TargetDie", MaterialLibrary.Unlit(ArtPalette.Bone),
-                    m => m.Panel(0.16f, 0f));
-                badge.transform.localPosition = pos;
-                badge.transform.localScale = new Vector3(0.18f, 0.18f, 1f);
-                PrimitiveFactory.Text(transform, "TargetNumber", BigNumberFormat.ToText(dice[i]), 1.45f,
-                    ArtPalette.Ink, pos + Vector3.back * 0.004f, true);
-            }
-        }
+        // 주사위 칸 줄(공·수 도형, 굴림 방식)은 CardDieStripView가 만든다.
 
         /// <summary>손패 루트 기준 로컬 목표를 정한다(다음 프레임부터 부드럽게 이동).</summary>
         public void SetTarget(Vector3 localPosition, float rollDegrees, float scale)

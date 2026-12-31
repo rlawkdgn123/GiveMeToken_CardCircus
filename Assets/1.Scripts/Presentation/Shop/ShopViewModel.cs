@@ -37,6 +37,7 @@ namespace Game.Presentation.Shop
         ShopFatalPreview? ForModification(ShopPurchaseOption option);
         ShopFatalPreview? ForCard(ShopCardOffer offer);
         ShopFatalPreview? ForReroll();
+        ShopFatalPreview? ForCardReroll() => null;
         /// <summary>카드 제거의 결제 후 체력(Core 값). 기본 구현은 null(경고 없음).</summary>
         ShopFatalPreview? ForCardRemoval() => null;
     }
@@ -142,6 +143,8 @@ namespace Game.Presentation.Shop
         public IReadOnlyList<SixSidedDie> Dice { get; }
         public BigInteger Health { get; }
         public BigInteger? NextRerollCost { get; }
+        public BigInteger? NextCardRerollCost { get; }
+        public ShopFatalPreview? CardRerollFatal { get; }
         /// <summary>리롤의 결제 후 체력(Core 값). 공급자가 없으면 null.</summary>
         public ShopFatalPreview? RerollFatal { get; }
         public bool RerollWouldBeFatal => RerollFatal.HasValue && RerollFatal.Value.WouldBeFatal;
@@ -159,7 +162,8 @@ namespace Game.Presentation.Shop
         public ShopViewModel(IReadOnlyList<ShopItemView> diceItems, IReadOnlyList<ShopItemView> cardItems,
             IReadOnlyList<SixSidedDie> dice, BigInteger health, BigInteger? nextRerollCost,
             ShopFatalPreview? rerollFatal = null, bool isOpen = true, IReadOnlyList<CardDefinition> deck = null,
-            ShopRemovalView removal = null, int? minimumDeckSize = null, Func<CardDefinition, int> cardGradeRank = null)
+            ShopRemovalView removal = null, int? minimumDeckSize = null, Func<CardDefinition, int> cardGradeRank = null,
+            BigInteger? nextCardRerollCost = null, ShopFatalPreview? cardRerollFatal = null)
         {
             MinimumDeckSize = minimumDeckSize;
             CardGradeRank = cardGradeRank ?? (_ => 2);
@@ -170,6 +174,8 @@ namespace Game.Presentation.Shop
             Dice = dice;
             Health = health;
             NextRerollCost = nextRerollCost;
+            NextCardRerollCost = nextCardRerollCost;
+            CardRerollFatal = cardRerollFatal;
             RerollFatal = rerollFatal;
             IsOpen = isOpen;
         }
@@ -189,7 +195,8 @@ namespace Game.Presentation.Shop
                 ? new ShopRemovalView(quote.Value.Price, quote.Value.Block, fatality?.ForCardRemoval())
                 : null;
             return new ShopViewModel(diceItems, cardItems, run.Dice, run.Health, run.NextRerollCost,
-                fatality?.ForReroll(), true, run.Deck, removal, run.MinimumDeckSize, run.CardGradeRank);
+                fatality?.ForReroll(), true, run.Deck, removal, run.MinimumDeckSize, run.CardGradeRank,
+                run.NextCardRerollCost, fatality?.ForCardReroll());
         }
     }
 }

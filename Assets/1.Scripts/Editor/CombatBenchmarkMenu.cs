@@ -18,7 +18,7 @@ namespace Game.Editor
         private const int BattleSeed = 138149;
         private const int MaxCardsPerTrial = 2000;
         private static readonly int[] Checkpoints = { 0, 6, 12, 18 };
-        private static readonly int[] LeveragedTenths = { 10, 20, 30, 40, 50 };
+        private static readonly int[] LeveragedTenths = { 10, 15, 20, 25, 30 };
 
         [MenuItem("CardCircus/Run Combat Balance Benchmark")]
         public static void Run()
@@ -44,18 +44,23 @@ namespace Game.Editor
                 foreach (int leverage in LeveragedTenths)
                 {
                     var result = benchmark.Measure(combat, enemy, leverage, snapshots, CohortCount * TrialsPerMember,
-                        BattleSeed, maxCardsPerTrial: MaxCardsPerTrial);
+                        BattleSeed, maxCardsPerTrial: MaxCardsPerTrial, enemyCards: CardLookup(shopData));
                     results.Add(new CombatBenchmarkRow(enemy, archetype, checkpoint, leverage, result));
                 }
             }
 
             string project = Path.GetDirectoryName(UnityEngine.Application.dataPath);
             string output = Path.Combine(project, "Document", "Programming", "COMBAT_BALANCE_REPORT.md");
+            // (적 덱 카드 조회는 상점 카드 카탈로그, 기본 카드는 전투가 직접 찾는다)
             var report = CombatBenchmarkReport.Format(results, builds.SelectMany(group => group), CohortCount,
                 TrialsPerMember, CohortSeed, BattleSeed, combat, MaxCardsPerTrial);
             File.WriteAllText(output, report, new System.Text.UTF8Encoding(false));
             UnityEngine.Debug.Log($"Combat benchmark: {results.Count} cells, {results.Sum(row => row.Result.Trials)} trials. Document/Programming/COMBAT_BALANCE_REPORT.md");
         }
+
+        /// <summary>적 덱(N40) 카드 id → 상점 카드 카탈로그의 카드.</summary>
+        internal static Func<string, Game.Core.Combat.CardDefinition> CardLookup(Game.Data.Simulation.SimulationData data) =>
+            id => data.Settings.Shop.Cards?.Products.FirstOrDefault(product => product.Card.Id == id)?.Card;
     }
 
     internal sealed class CombatBenchmarkRow

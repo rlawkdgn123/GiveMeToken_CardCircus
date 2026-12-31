@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
@@ -18,10 +18,10 @@ namespace Game.Presentation.Shop
     /// 상점 화면 진입점(SCREEN_PLAN P6~P7, ART_BIBLE §6.6). 씬에는 빈 루트 + 이 컴포넌트 하나만 두고,
     /// 모든 사물은 Initialize가 런타임에 코드로 만든다.
     /// 화면은 규칙을 계산하지 않는다: ShopViewModel(Core 상태 스냅샷)을 보이고, 입력은 IShopCommands로만 보낸다.
-    /// 좌표계: 전투와 같은 16 × 9 테이블(XZ 평면) 위에 3D 노점(뒷벽·지붕·계단식 선반)을 세우고, 미리보기·확대 카드·모달은
+    /// 좌표계: 전투와 같은 16 × 9 테이블(XZ 평면)에 좌우 진열판을 놓고, 미리보기·확대 카드·모달은
     /// 카메라 앞 공중의 화면 평행 보드(Board)에 둔다(-z가 보는 쪽).
     /// </summary>
-    public sealed class ShopScreen : MonoBehaviour
+    public sealed partial class ShopScreen : MonoBehaviour
     {
         private enum Mode { Browse, PickDie, PickFace, Confirm }
 
@@ -38,10 +38,18 @@ namespace Game.Presentation.Shop
             public Vector3 BasePosition;
         }
 
-        // 호버: 위로 커지지 않고 카메라 쪽(앞)으로 나와 커 보이게 한다(천막·옆 표지를 덮지 않음).
+        // 호버: 테이블 위로 들어 올리고 원래 자리를 기준으로 조금 확대한다.
         private const float HoverScale = 0.03f;
-        private const float HoverLift = 0.5f;
+        private const float HoverLift = 0.26f;
         private const float TextZ = -0.05f;
+
+        // 토스트(보드 로컬 단위): 글자는 폭 한도 안에서 줄바꿈하고, 뒷판은 글자 크기에 여백을 더한다(글자를 줄이지 않는다).
+        private const float ToastMinWidth = 2.4f;
+        private const float ToastMinHeight = 0.5f;
+        private const float ToastMaxWidth = 7.0f;
+        private const float ToastPad = 0.5f;
+        private const float ToastPlateZ = -0.1f;  // 미리보기 띠(z 0.02)와 같은 자리라 그 앞에 둔다
+        private const float ToastTextZ = -0.16f;
 
         private Func<ShopViewModel> capture;
         private IShopCommands commands;
@@ -65,22 +73,19 @@ namespace Game.Presentation.Shop
         private Transform enlargedRoot;
         private Transform modalRoot;
         private Battle.HealthMeterView healthMeter;
-        private BigNumberText rerollCostText;
         private Transform leverArm;
         private Transform leverSlot;
-        private Transform leverCostRoot;
         private Transform vignette;
         private TextMeshPro toast;
         private Transform toastPlate;
-        private Transform leverWarn;
         private TextMeshPro warnBubble;
         private Coroutine toastRoutine;
         private ShopHotspot leverHotspot;
+        private ShopHotspot cardRerollHotspot;
         private ShopHotspot exitHotspot;
         private ShopHotspot hovered;
         private CardListPanel deckPanel;
         private bool deckWasOpen;
-        private Transform removeRoot;
         private ShopHotspot removeHotspot;
         private readonly List<ItemView> itemViews = new List<ItemView>();
 
@@ -96,7 +101,20 @@ namespace Game.Presentation.Shop
         /// <summary>렌더 직전마다 비네트를 그 카메라의 실제 출력 비율에 맞춘다(전투와 같은 방식).</summary>
         private void OnBeginCameraRendering(UnityEngine.Rendering.ScriptableRenderContext context, Camera rendering)
         {
-            if (rendering == cam) FitVignette();
+            if (rendering != cam) return;
+            FitShopCamera();
+            FitVignette();
+        }
+
+        // 16:9보다 좁은 창에서도 양쪽 리롤과 오른쪽 아래 나가기가 프레임에 들어오도록 가로 시야를 유지한다.
+        private void FitShopCamera()
+        {
+            var ratio = cam.pixelHeight > 0 ? (float)cam.pixelWidth / cam.pixelHeight : cam.aspect;
+            if (ratio <= 0f) return;
+            var factor = Mathf.Max(1f, (16f / 9f) / ratio);
+            var halfAngle = CameraPose.DefaultFov * 0.5f * Mathf.Deg2Rad;
+            var target = 2f * Mathf.Atan(Mathf.Tan(halfAngle) * factor) * Mathf.Rad2Deg;
+            if (!Mathf.Approximately(cam.fieldOfView, target)) cam.fieldOfView = target;
         }
 
         private void FitVignette()
@@ -140,7 +158,7 @@ namespace Game.Presentation.Shop
             }
 
             texts = textSource ?? new DefaultShopTextSource();
-            cam = camera != null ? camera : (Camera.main != null ? Camera.main : new GameObject("ShopCamera").AddComponent<Camera>());
+            cam = camera != null ? camera : (Camera.main != null ? Camera.main : new GameObject("ShopCamera") { tag = "MainCamera" }.AddComponent<Camera>());
 
             Battle.BattleTableArt.RegisterAll();
             Battle.BattleCardArt.RegisterAll();
@@ -160,6 +178,7 @@ namespace Game.Presentation.Shop
             cam.nearClipPlane = 0.3f;
             cam.farClipPlane = 80f;
             CameraPose.Orbit(ShopLayout.CameraTarget, ShopLayout.CameraDistance, ShopLayout.CameraPitch).ApplyTo(cam);
+            FitShopCamera();
 
             // 비네트는 카메라 자식(전투와 같은 슬롯·같은 맞춤 방식)
             var vignetteSlot = ArtResolver.CreateSlot(cam.transform, ArtSlotKeys.FrameVignette, catalog);
@@ -287,54 +306,53 @@ namespace Game.Presentation.Shop
                 ArtPalette.Darken(ArtPalette.Rail, 0.35f), 0.14f);
 
             BuildLever();
+            BuildCardReroll();
             BuildExit();
-            BuildDeckSign();
-            removeRoot = Empty(transform, "RemoveSlotRoot");
+            BuildDeck();
+            BuildRemoval();
             BuildHealth();
 
-            // 토스트 뒷판(3D 판 2.4x0.5): 메시지가 있을 때만 보인다.
-            toastPlate = PanelModels.Create(board, "ToastPlate", new Vector2(2.4f, 0.5f),
-                new Vector3(ShopLayout.BoardToastCenter.x, ShopLayout.BoardToastCenter.y, 0.02f),
+            // 토스트 뒷판(3D 판): 메시지가 있을 때만 보이고, 크기는 ShowToast가 글자에 맞춘다(기본 2.4x0.5).
+            toastPlate = PanelModels.Create(board, "ToastPlate", new Vector2(ToastMinWidth, ToastMinHeight),
+                new Vector3(ShopLayout.BoardToastCenter.x, ShopLayout.BoardToastCenter.y, ToastPlateZ),
                 ArtPalette.Soot, 0.08f).transform;
+            PanelModels.AsScreenPanel(toastPlate);
             toastPlate.gameObject.SetActive(false);
             toast = PrimitiveFactory.Text(board, "Toast", string.Empty, 2.2f, ArtPalette.Candle,
-                new Vector3(ShopLayout.BoardToastCenter.x, ShopLayout.BoardToastCenter.y, TextZ), true);
+                new Vector3(ShopLayout.BoardToastCenter.x, ShopLayout.BoardToastCenter.y, ToastTextZ), true);
+            toast.textWrappingMode = TextWrappingModes.Normal;
+            toast.rectTransform.sizeDelta = new Vector2(ToastMaxWidth, ToastMinHeight);
             // 사망 경고(§6.11): 체력 간판 위 「현재 → 결제 후」(HealthMeterView)와 호버 말풍선 한 줄. 평소엔 비어 있다.
             warnBubble = Label(board, "WarnBubble", string.Empty, 0.18f, ArtPalette.Blood, ShopLayout.BoardWarnCenter);
         }
 
-        /// <summary>
-        /// 노점: 테이블 뒤쪽 뒷벽 상자 + 줄무늬 지붕 + 계단식 선반 두 단(두께 있는 Cube).
-        /// 뒤·위 단 상면 높이 1.2에 주사위 6칸, 앞·아래 단 상면 높이 0.4에 카드 3칸.
-        /// </summary>
+        // 낮은 두 진열판에 개조와 카드 상품을 따로 눕혀 놓는다.
         private void BuildStall()
         {
             var stall = Empty(transform, "Stall");
-            var diceWidth = ShopLayout.DiceShelfHalfWidth * 2f;
-            var cardWidth = ShopLayout.CardShelfHalfWidth * 2f;
+            Tray("Dice", ShopLayout.DiceCenter, ShopLayout.DiceSlotPitch * ShopLayout.DiceColumns, ArtPalette.Teal);
+            Tray("Card", ShopLayout.CardCenter, ShopLayout.CardSlotPitch * ShopLayout.CardColumns, ArtPalette.Stripe);
 
-            AddBlock(stall, "Wall", new Vector3(0f, ShopLayout.WallHeight * 0.5f, ShopLayout.WallFrontZ + ShopLayout.WallThickness * 0.5f),
-                new Vector3(15.6f, ShopLayout.WallHeight, ShopLayout.WallThickness));
-            AddBlock(stall, "DiceShelf",
-                new Vector3(0f, ShopLayout.DiceShelfTop * 0.5f, (ShopLayout.DiceShelfFrontZ + ShopLayout.WallFrontZ) * 0.5f),
-                new Vector3(diceWidth, ShopLayout.DiceShelfTop, ShopLayout.WallFrontZ - ShopLayout.DiceShelfFrontZ));
-            AddBlock(stall, "CardShelf",
-                new Vector3(0f, ShopLayout.CardShelfTop * 0.5f, (ShopLayout.CardShelfFrontZ + ShopLayout.DiceShelfFrontZ) * 0.5f),
-                new Vector3(cardWidth, ShopLayout.CardShelfTop, ShopLayout.DiceShelfFrontZ - ShopLayout.CardShelfFrontZ));
+            void Tray(string name, float x, float width, Color accent)
+            {
+                const float depth = 6.45f;
+                const float center = 0.23f;
+                const float height = ShopLayout.CardShelfTop - 0.06f;
+                AddBlock(stall, name + "Shelf", new Vector3(x, height * 0.5f, center),
+                    new Vector3(width, height, depth));
+                PrimitiveFactory.Quad(stall, name + "Cloth", new Vector2(width - 0.12f, depth - 0.12f),
+                    MaterialLibrary.Unlit(Color.Lerp(ArtPalette.Soot, accent, 0.18f)),
+                    new Vector3(x, height + 0.004f, center), facingUp: true);
+                var edge = MaterialLibrary.Unlit(ArtPalette.Mustard);
+                foreach (int side in new[] { -1, 1 })
+                    PrimitiveFactory.Quad(stall, name + "Edge", new Vector2(width, 0.028f), edge,
+                        new Vector3(x, height + 0.009f, center + side * (depth * 0.5f - 0.06f)), facingUp: true);
+            }
 
-            // 선반 앞 모서리의 Mustard 띠(윗면)
-            var edge = MaterialLibrary.Unlit(ArtPalette.Mustard);
-            PrimitiveFactory.Quad(stall, "DiceEdge", new Vector2(diceWidth, 0.06f), edge,
-                new Vector3(0f, ShopLayout.DiceShelfTop + 0.005f, ShopLayout.DiceShelfFrontZ + 0.04f), facingUp: true);
-            PrimitiveFactory.Quad(stall, "CardEdge", new Vector2(cardWidth, 0.06f), edge,
-                new Vector3(0f, ShopLayout.CardShelfTop + 0.005f, ShopLayout.CardShelfFrontZ + 0.04f), facingUp: true);
-
-            // 줄무늬 지붕: 앞이 낮은 12도 판. 슬롯 scale = (너비, 판 길이, 1), 기본 쿼드가 위를 보게 X축 78도.
-            var canopy = ArtResolver.CreateSlot(stall, ArtSlotKeys.ShopCanopy, catalog, new Vector3(0f, 3.95f, 4.3f));
+            var canopy = ArtResolver.CreateSlot(stall, ArtSlotKeys.ShopCanopy, catalog, new Vector3(0f, 0.7f, 4.83f));
             canopy.name = "Slot[Shop.Canopy]";
-            canopy.transform.localRotation = Quaternion.Euler(78f, 0f, 0f);
-            canopy.transform.localScale = new Vector3(15.6f, 1.65f, 1f);
-
+            canopy.transform.localRotation = Quaternion.Euler(82f, 0f, 0f);
+            canopy.transform.localScale = new Vector3(15.6f, 1.15f, 1f);
             AddStandingSign(stall, "DiceRowSign", ShopLayout.DiceRowSignFoot, ShopLayout.RowSignSize, ShopStrings.DiceRow);
             AddStandingSign(stall, "CardRowSign", ShopLayout.CardRowSignFoot, ShopLayout.RowSignSize, ShopStrings.CardRow);
         }
@@ -347,7 +365,7 @@ namespace Game.Presentation.Shop
             slot.transform.localScale = size;
         }
 
-        /// <summary>발밑 피벗에서 카메라 pitch의 절반만 뒤로 기울인 줄 이름 간판.</summary>
+        /// <summary>카메라와 평행한 진열대 이름 간판.</summary>
         private void AddStandingSign(Transform parent, string name, Vector3 foot, Vector2 size, string label)
         {
             var root = Empty(parent, name, foot);
@@ -355,145 +373,6 @@ namespace Game.Presentation.Shop
             var slot = ArtResolver.CreateSlot(root, ArtSlotKeys.ShopRowSign, catalog, new Vector3(0f, size.y * 0.5f, 0f));
             slot.transform.localScale = new Vector3(size.x, size.y, 1f);
             Label(root, "SignText", label, 0.2f, ArtPalette.Bone, new Vector2(0f, size.y * 0.5f));
-        }
-
-        /// <summary>리롤 레버: 테이블 오른쪽 위 사물. 다음 리롤 비용은 앞 명판(가격 원)에 NextRerollCost 그대로 올린다.</summary>
-        private void BuildLever()
-        {
-            var leverRoot = Empty(transform, "Lever", ShopLayout.LeverFoot);
-            leverRoot.localRotation = Quaternion.Euler(ShopLayout.StandLean, 0f, 0f);
-            var slot = ArtResolver.CreateSlot(leverRoot, ArtSlotKeys.ShopRerollLever, catalog, new Vector3(0f, 0.95f, 0f));
-            slot.transform.localScale = Vector3.one * 1.7f;
-            leverSlot = slot.transform;
-            leverArm = slot.transform.Find("RerollLever/" + ShopPlaceholderArt.ArmName);
-            Label(leverRoot, "LeverLabel", ShopStrings.Reroll, 0.2f, ArtPalette.Bone, new Vector2(0f, 2.05f));
-
-            // 비용 명판: 가격표(Mustard 원판)를 테이블에 눕혀(65도) 잉크색 숫자를 올린다.
-            leverCostRoot = Empty(transform, "LeverCost", ShopLayout.LeverCostFoot + Vector3.up * (0.375f * Mathf.Cos(ShopLayout.PriceTilt * Mathf.Deg2Rad)));
-            leverCostRoot.localRotation = Quaternion.Euler(ShopLayout.PriceTilt, 0f, 0f);
-            // 명판: 두께 있는 3D 판(PanelModels 1.1x0.75, Mustard 면 + 잉크색 숫자)
-            PanelModels.Create(leverCostRoot, "CostPlate", new Vector2(1.1f, 0.75f), Vector3.zero, ArtPalette.Mustard, 0.1f);
-            var cost = Label(leverCostRoot, "LeverCostText", "-", 0.3f, ArtPalette.Ink, Vector2.zero, -0.06f);
-            rerollCostText = cost.gameObject.AddComponent<BigNumberText>();
-
-            leverHotspot = Hit(leverRoot, "LeverHit", new Vector2(1.3f, 2.1f), new Vector2(0f, 1.0f));
-            leverHotspot.Click = () => OnLeverClicked(false);
-            leverHotspot.Hover = OnLeverHover;
-        }
-
-        /// <summary>나가기: 테이블 왼쪽 앞에 세운 팻말(기둥 + 기울인 판).</summary>
-        private void BuildExit()
-        {
-            var exitRoot = Empty(transform, "Exit", ShopLayout.ExitFoot);
-            PrimitiveFactory.Cube(exitRoot, "Post", new Vector3(0.12f, 0.9f, 0.12f),
-                MaterialLibrary.Lit(ArtPalette.Rail, 0.25f), new Vector3(0f, 0.45f, 0f));
-            var sign = Empty(exitRoot, "Sign", new Vector3(0f, 0.9f, 0f));
-            sign.localRotation = Quaternion.Euler(ShopLayout.StandLean, 0f, 0f);
-
-            var c = new Vector2(0f, 0.31f);
-            var slot = ArtResolver.CreateSlot(sign, ArtSlotKeys.ShopExitSign, catalog, new Vector3(c.x, c.y, 0f));
-            slot.transform.localScale = new Vector3(1.9f, 0.62f, 1f);
-            // 왼쪽을 가리키는 화살표(회전한 직육면체 두 개 + 가로 막대)
-            var arrow = Empty(sign, "ExitArrow");
-            var mat = MaterialLibrary.Unlit(ArtPalette.Bone);
-            var ax = c.x - 0.62f;
-            PrimitiveFactory.Cube(arrow, "Bar", new Vector3(0.32f, 0.06f, 0.01f), mat, new Vector3(ax + 0.08f, c.y, -0.03f));
-            var up = PrimitiveFactory.Cube(arrow, "Up", new Vector3(0.2f, 0.06f, 0.01f), mat, new Vector3(ax - 0.04f, c.y + 0.07f, -0.03f));
-            up.transform.localRotation = Quaternion.Euler(0f, 0f, 45f);
-            var down = PrimitiveFactory.Cube(arrow, "Down", new Vector3(0.2f, 0.06f, 0.01f), mat, new Vector3(ax - 0.04f, c.y - 0.07f, -0.03f));
-            down.transform.localRotation = Quaternion.Euler(0f, 0f, -45f);
-            Label(sign, "ExitText", ShopStrings.Exit, 0.24f, ArtPalette.Bone, new Vector2(c.x + 0.25f, c.y));
-
-            exitHotspot = Hit(sign, "ExitHit", new Vector2(1.9f, 0.62f), c);
-            exitHotspot.Click = OnExitClicked;
-        }
-
-        /// <summary>덱 보기: 테이블 앞 왼쪽에 세운 팻말(기둥 + 기울인 판). 누르면 공용 카드 목록을 보기 전용으로 연다.</summary>
-        private void BuildDeckSign()
-        {
-            var size = ShopLayout.DeckSignSize;
-            var root = Empty(transform, "DeckSign", ShopLayout.DeckSignFoot);
-            PrimitiveFactory.Cube(root, "Post", new Vector3(0.12f, 0.6f, 0.12f),
-                MaterialLibrary.Lit(ArtPalette.Rail, 0.25f), new Vector3(0f, 0.3f, 0f));
-            var sign = Empty(root, "Sign", new Vector3(0f, 0.6f, 0f));
-            sign.localRotation = Quaternion.Euler(ShopLayout.StandLean, 0f, 0f);
-            var c = new Vector2(0f, size.y * 0.5f);
-            var slot = ArtResolver.CreateSlot(sign, ArtSlotKeys.ShopRowSign, catalog, new Vector3(c.x, c.y, 0f));
-            slot.transform.localScale = new Vector3(size.x, size.y, 1f);
-            var text = Label(sign, "DeckText", ShopStrings.DeckView, 0.22f, ArtPalette.Bone, c);
-            FitText(text, new Vector2(size.x * 0.9f, size.y * 0.8f), 1f, 2.2f, false);
-
-            var hotspot = Hit(sign, "DeckHit", size, c);
-            hotspot.Hover = on => text.color = on ? (Color)ArtPalette.Candle : ArtPalette.Bone;
-            hotspot.Click = OnDeckClicked;
-        }
-
-        /// <summary>
-        /// 카드 제거 서비스 칸(고정 1칸, T76): 아랫단 선반 오른쪽 연장 자리, Blood 띠 테두리. 가격·가능 여부·이유는
-        /// Core 견적(vm.Removal) 그대로. 상점을 다시 읽을 때마다 새로 그린다. NotOffered(vm.Removal null)면 칸을 숨긴다.
-        /// </summary>
-        private void RefreshRemoveSlot()
-        {
-            ClearChildren(removeRoot);
-            removeHotspot = null;
-            var removal = vm.Removal;
-            if (removal == null) return;
-
-            var root = Empty(removeRoot, "RemoveSlot", ShopLayout.RemoveSlotFoot);
-            var stand = Empty(root, "Stand");
-            stand.localRotation = Quaternion.Euler(ShopLayout.StandLean, 0f, 0f);
-            var face = Empty(stand, "Face", new Vector3(0f, ShopLayout.CardHeight * 0.5f, 0f));
-            Quad(face, "BloodBorder", new Vector2(ShopLayout.CardWidth + 0.14f, ShopLayout.CardHeight + 0.14f),
-                ArtPalette.Blood, new Vector3(0f, 0f, 0.02f));
-            var card = ArtResolver.CreateSlot(face, ArtSlotKeys.ShopItemCard, catalog);
-            card.transform.localScale = new Vector3(ShopLayout.CardWidth, ShopLayout.CardHeight, 1f);
-            var nameLabel = Label(face, "Name", ShopStrings.RemoveName, 0.24f, ArtPalette.Ink, new Vector2(0f, 0.45f));
-            FitText(nameLabel, new Vector2(1.3f, 0.4f), 1f, 2.4f, false);
-            if (removal.IsAvailable)
-            {
-                var effectLabel = Label(face, "Effect", ShopStrings.RemoveEffect, 0.15f, ArtPalette.Ink, new Vector2(0f, -0.2f));
-                FitText(effectLabel, new Vector2(1.3f, 0.7f), 0.7f, 1.5f, true);
-            }
-            else
-            {
-                // 불가: 효과 문구는 숨기고 같은 자리에 이유 문구만 둔다(겹침 방지).
-                // 반투명 덮개는 글자 정렬에 묻히므로, 불투명 어두운 판을 효과 자리에 깔고 그 앞(-z)에 Bone 글자를 둔다.
-                Quad(face, "ReasonPlate", new Vector2(ShopLayout.CardWidth * 0.9f, 0.85f),
-                    ArtPalette.Soot, new Vector3(0f, -0.2f, -0.04f));
-                var reason = Label(face, "Reason", RemovalReason(removal.Block), 0.15f, ArtPalette.Bone,
-                    new Vector2(0f, -0.2f), -0.12f);
-                FitText(reason, new Vector2(1.3f, 0.7f), 0.6f, 1.5f, true);
-            }
-
-            // 가격 원: 선반 앞 모서리에 65도로 눕힘. 값은 Core 견적 그대로, 치명이면 Blood 링 + 경고 아이콘.
-            var price = Empty(root, "Price",
-                new Vector3(0f, ShopLayout.PriceDiameter * 0.5f * Mathf.Cos(ShopLayout.PriceTilt * Mathf.Deg2Rad) + 0.02f,
-                    -ShopLayout.PriceFrontOffset));
-            price.localRotation = Quaternion.Euler(ShopLayout.PriceTilt, 0f, 0f);
-            var fatal = removal.IsAvailable && removal.WouldBeFatal;
-            if (fatal)
-            {
-                var ring = PrimitiveFactory.Cylinder(price, "FatalRing", 0.66f, 0.08f,
-                    MaterialLibrary.Unlit(ArtPalette.Blood), new Vector3(0f, 0f, 0.014f));
-                ring.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-                AddWarningIcon(price, new Vector2(-0.55f, 0f));
-            }
-
-            var coin = ArtResolver.CreateSlot(price, ArtSlotKeys.ShopPriceTag, catalog, Vector3.zero);
-            coin.transform.localScale = new Vector3(ShopLayout.PriceDiameter, ShopLayout.PriceDiameter, 1f);
-            var priceColor = fatal ? ArtPalette.Blood : ArtPalette.Ink;
-            var priceLabel = Label(price, "Price", "-", 0.3f, priceColor, Vector2.zero, -0.06f);
-            if (removal.Price.HasValue)
-                priceLabel.gameObject.AddComponent<BigNumberText>().Show(removal.Price.Value, 4.4f, priceColor);
-
-            removeHotspot = Hit(face, "Hit", new Vector2(ShopLayout.CardWidth, ShopLayout.CardHeight), Vector2.zero);
-            removeHotspot.Interactable = mode == Mode.Browse;
-            removeHotspot.Hover = on =>
-            {
-                if (mode != Mode.Browse) return;
-                ShowFatalHint(on && fatal ? removal.Fatal : null);
-            };
-            removeHotspot.Click = OnRemoveClicked;
         }
 
         private string RemovalReason(CardRemovalBlock block)
@@ -504,6 +383,7 @@ namespace Game.Presentation.Shop
                 case CardRemovalBlock.DeckAtMinimum:
                     // 최소 덱 장수는 Core 설정 값(RunProgression.MinimumDeckSize, 화면 상수 아님). 없으면 숫자 없는 문구.
                     return ShopStrings.RemoveBlocked(vm.MinimumDeckSize);
+                case CardRemovalBlock.NoRemovableCard: return ShopStrings.RemoveNoRemovableCard;
                 default: return string.Empty;
             }
         }
@@ -543,6 +423,7 @@ namespace Game.Presentation.Shop
 
         private void DoRemove(int deckIndex)
         {
+            var removed = vm.Deck[deckIndex];
             if (!commands.TryRemoveCard(deckIndex))
             {
                 CancelPick();
@@ -552,15 +433,7 @@ namespace Game.Presentation.Shop
 
             mode = Mode.Browse;
             ClearChildren(modalRoot);
-            SetItemsInteractable(true);
-            Refresh(false);
-            if (!vm.IsOpen)
-            {
-                StartCoroutine(DeathSequence());
-                return;
-            }
-
-            ShowToast(ShopStrings.Removed);
+            StartCoroutine(RemoveSequence(removed));
         }
 
         /// <summary>덱 보기: RunProgression 덱을 공용 목록에 넘긴다(묶음·정렬은 패널 도우미). 열린 동안 상점 입력은 잠긴다.</summary>
@@ -605,27 +478,10 @@ namespace Game.Presentation.Shop
             for (var i = 0; i < vm.CardItems.Count && i < ShopLayout.CardSlotCount; i++)
                 AddItem(vm.CardItems[i], ShopLayout.CardSlotCenter(i), ShopLayout.DiceSlotCount + i, popIn);
 
-            RefreshRemoveSlot();
+            RefreshTableObjects();
             healthMeter.Show(vm.Health);
-            ShowCost(vm.NextRerollCost);
             ShowPreviewHint();
             ShowFatalHint(null);
-            if (leverWarn != null) Destroy(leverWarn.gameObject);
-            leverWarn = Empty(leverCostRoot, "LeverWarn");
-            if (vm.RerollWouldBeFatal)
-            {
-                rerollCostText.Label.color = ArtPalette.Blood;
-                // 가격 숫자(Blood, 위에서 설정)와 명판 테두리도 Blood로.
-                PanelModels.Create(leverWarn, "FatalRim", new Vector2(1.24f, 0.88f), new Vector3(0f, 0f, 0.05f),
-                    ArtPalette.Blood, 0.1f);
-                AddWarningIcon(leverWarn, new Vector2(-0.85f, 0f));
-            }
-        }
-
-        private void ShowCost(BigInteger? cost)
-        {
-            if (cost.HasValue) rerollCostText.Show(cost.Value, 6.6f, ArtPalette.Ink); // 가격 원(지름 0.6, 4.4)과 같은 비율로 명판(지름 0.9)에 맞춤
-            else rerollCostText.Label.text = ShopLayout.RerollCostText(null);
         }
 
         // ───────────────────────── 진열 칸 ─────────────────────────
@@ -637,7 +493,7 @@ namespace Game.Presentation.Shop
             var view = new ItemView { Item = item, Root = root, BasePosition = root.localPosition };
             itemViews.Add(view);
             var stand = Empty(root, "Stand");
-            stand.localRotation = Quaternion.Euler(ShopLayout.StandLean, 0f, 0f);
+            stand.localRotation = Quaternion.Euler(90f, 0f, 0f);
             var face = Empty(stand, "Face", new Vector3(0f, ShopLayout.CardHeight * 0.5f, 0f));
 
             if (item.IsSold)
@@ -657,6 +513,8 @@ namespace Game.Presentation.Shop
                 BuildPriceTag(root, item);
 
                 view.Hotspot = Hit(face, "Hit", new Vector2(ShopLayout.CardWidth, ShopLayout.CardHeight), Vector2.zero);
+                if (item.Kind == ShopItemKind.Card)
+                    Game.Presentation.Battle.KeywordTips.Bind(view.Hotspot.gameObject, item.Card);
                 view.Hotspot.Interactable = mode == Mode.Browse;
                 view.Hotspot.Hover = on => OnItemHover(view, on);
                 view.Hotspot.Click = () => OnItemClicked(view);
@@ -699,7 +557,7 @@ namespace Game.Presentation.Shop
                 var ring = PrimitiveFactory.Cylinder(parent, "StrongRing", 0.64f, 0.08f,
                     MaterialLibrary.Unlit(ArtPalette.Candle), offset + new Vector3(0f, 0f, 0.012f));
                 ring.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-                Label(parent, "StrongText", ShopStrings.Strong, 0.16f, ArtPalette.Candle,
+                Label(parent, "StrongText", item.Card?.DraftRarity ?? ShopStrings.Strong, 0.16f, ArtPalette.Candle,
                     new Vector2(0.72f, offset.y), TextZ);
             }
 
@@ -816,12 +674,6 @@ namespace Game.Presentation.Shop
             }
         }
 
-        private void OnLeverHover(bool on)
-        {
-            if (mode != Mode.Browse) return;
-            ShowFatalHint(on ? vm.RerollFatal : null);
-        }
-
         /// <summary>
         /// 사망 경고 호버 표시(§6.11): 체력 옆 「체력 현재 → 결제 후」(Blood, 음수는 부호 그대로)와 한 줄 문구.
         /// 값은 Core가 준 결제 후 체력이고 경고가 아니면 비운다.
@@ -856,11 +708,15 @@ namespace Game.Presentation.Shop
                 // 확대 카드 받침: 카드 뒤의 두께 있는 3D 판(2.3x3.1)
                 PanelModels.Create(enlargedRoot, "CardBase", new Vector2(2.3f, 3.1f), new Vector3(0f, 0f, 0.05f),
                     ArtPalette.Soot, 0.1f);
-                BuildCardFace(enlargedRoot, item.Card, ShopLayout.EnlargedCardWidth);
+                var enlarged=BuildCardFace(enlargedRoot, item.Card, ShopLayout.EnlargedCardWidth);
+                var preview= enlarged.GetComponentInChildren<Collider>();
+                foreach (var anchor in itemsRoot.GetComponentsInChildren<Battle.KeywordAnchor>())
+                    if (anchor.Card == item.Card) anchor.Preview=preview;
                 Label(previewRoot, "CardTitle", Battle.DefaultCardTextSource.GetName(item.Card), 0.3f,
                     ArtPalette.Bone, c + new Vector2(0f, 0.2f), -0.02f);
-                var tier = item.CardTier == ShopCardTier.Strong ? "  ·  " + ShopStrings.Strong : string.Empty;
-                Label(previewRoot, "CardSub", $"{ShopLayout.PriceText(item.Price)}{tier}", 0.2f, ArtPalette.BoneDim,
+                var tier = item.Card?.DraftRarity != null ? "  ·  " + item.Card.DraftRarity :
+                    item.CardTier == ShopCardTier.Strong ? "  ·  " + ShopStrings.Strong : string.Empty;
+                Label(previewRoot, "CardSub", $"구매 {ShopLayout.PriceText(item.Price)}{tier}  ·  사용 {item.Card.Cost}칩", 0.2f, ArtPalette.BoneDim,
                     c + new Vector2(0f, -0.3f), -0.02f);
                 return;
             }
@@ -1105,14 +961,21 @@ namespace Game.Presentation.Shop
             ClearChildren(previewRoot);
             ClearChildren(enlargedRoot);
             ClearChildren(modalRoot);
+            HideToast(); // 직전 「구매 완료」가 고를 면을 가리지 않게 한다
             if (previewPanel != null) previewPanel.gameObject.SetActive(true);
-            Label(previewRoot, "ModalTitle", title, 0.22f, ArtPalette.Candle,
-                ShopLayout.PreviewCenter + new Vector2(0f, 0.9f), -0.02f);
-            Label(previewRoot, "ModalCancel", ShopStrings.CancelHint, 0.14f, ArtPalette.BoneDim,
-                ShopLayout.PreviewCenter + new Vector2(4.6f, 0.9f), -0.02f);
-            Quad(modalRoot, "Dim", new Vector2(ShopLayout.TableWidth * 1.1f, 6f),
+            // 제목·취소 안내는 진열대와 겹치므로 명판 위에 적는다.
+            var titlePlate = PanelModels.Create(previewRoot, "ModalTitlePlate", new Vector2(5.4f, 0.5f),
+                new Vector3(ShopLayout.PreviewCenter.x, ShopLayout.PreviewCenter.y + 0.98f, 0f), ArtPalette.Soot, 0.06f).transform;
+            PanelModels.AsScreenPanel(titlePlate);
+            var modalTitle = Label(previewRoot, "ModalTitle", title, 0.22f, ArtPalette.Candle,
+                ShopLayout.PreviewCenter + new Vector2(-0.75f, 0.98f), -0.06f);
+            FitText(modalTitle, new Vector2(3.5f, 0.4f), 1f, 2.2f, false);
+            var cancelHint = Label(previewRoot, "ModalCancel", UiText.Get("shop.cancelRight", "우클릭으로 취소"), 0.14f, ArtPalette.BoneDim,
+                ShopLayout.PreviewCenter + new Vector2(1.85f, 0.98f), -0.06f);
+            FitText(cancelHint, new Vector2(1.4f, 0.4f), 0.8f, 1.4f, false);
+            Quad(modalRoot, "Dim", new Vector2(ShopLayout.TableWidth * 1.3f, ShopLayout.TableDepth * 1.3f),
                 new Color32(ArtPalette.Void.r, ArtPalette.Void.g, ArtPalette.Void.b, 150),
-                new Vector3(0f, -0.6f, 0.2f), true); // 미리보기 판 뒤(z +)에 깔아 판 위 제목·줄은 어둡히지 않는다.
+                new Vector3(0f, 0f, 0.2f), true); // 미리보기 판 뒤(z +)에 깔아 판 위 제목·줄은 어둡히지 않는다.
         }
 
         private void CancelPick()
@@ -1197,11 +1060,12 @@ namespace Game.Presentation.Shop
             sign.transform.localScale = new Vector3(4.8f, 3.2f, 1f);
             if (warning) AddWarningIcon(modalRoot, new Vector2(0f, 0.8f), 0.8f);
             var confirmText = Label(modalRoot, "ConfirmText", message ?? ShopStrings.FatalConfirm, 0.28f, ArtPalette.Bone,
-                new Vector2(0f, 0.0f), -0.9f);
+                new Vector2(0f, warning ? 0.0f : 0.45f), -0.9f);
             if (message != null) FitText(confirmText, new Vector2(4.4f, 1.1f), 1f, 2.8f, true);
 
             AddConfirmButton("Continue", ShopStrings.Continue, ArtPalette.Blood, ArtPalette.Bone, new Vector2(-1.15f, -0.95f), proceed);
             AddConfirmButton("Cancel", ShopStrings.Cancel, ArtPalette.Bone, ArtPalette.Ink, new Vector2(1.15f, -0.95f), CancelPick);
+            PanelModels.AsScreenPanel(modalRoot);
         }
 
         private void AddConfirmButton(string name, string text, Color32 fill, Color32 textColor, Vector2 position, Action click)
@@ -1236,13 +1100,14 @@ namespace Game.Presentation.Shop
             onLeave?.Invoke();
         }
 
-        private void OnLeverClicked(bool confirmed)
+        private void OnLeverClicked(bool confirmed, bool cards = false)
         {
             if (mode != Mode.Browse && !(confirmed && mode == Mode.Confirm)) return;
             if (closed) return;
-            if (vm.RerollWouldBeFatal && !confirmed)
+            var fatal = cards ? vm.CardRerollFatal : vm.RerollFatal;
+            if (fatal?.WouldBeFatal == true && !confirmed)
             {
-                AskConfirm(() => OnLeverClicked(true));
+                AskConfirm(() => OnLeverClicked(true, cards));
                 return;
             }
 
@@ -1253,21 +1118,27 @@ namespace Game.Presentation.Shop
                 SetItemsInteractable(true);
             }
 
-            StartCoroutine(PullLever());
-            if (commands.TryReroll())
+            if (!cards) StartCoroutine(PullLever());
+            if (cards ? commands.TryCardReroll() : commands.TryReroll())
             {
-                Refresh(true);
+                if (cards)
+                {
+                    StartCoroutine(CardRerollSequence());
+                    return;
+                }
+
+                Refresh(false);
                 if (!vm.IsOpen)
                 {
                     StartCoroutine(DeathSequence());
                     return;
                 }
 
-                ShowToast(ShopStrings.Rerolled);
+                ShowToast($"{ShopStrings.DiceRow} {ShopStrings.Rerolled}");
             }
             else
             {
-                Reject(leverSlot);
+                Reject(cards ? cardReroll.Body : leverSlot);
             }
         }
 
@@ -1299,14 +1170,17 @@ namespace Game.Presentation.Shop
             }
 
             if (leverHotspot != null) leverHotspot.Interactable = value;
+            if (cardRerollHotspot != null) cardRerollHotspot.Interactable = value;
             if (exitHotspot != null) exitHotspot.Interactable = value;
             if (removeHotspot != null) removeHotspot.Interactable = value;
+            if (deckStack != null) deckStack.Hotspot.Interactable = value;
         }
 
         // ───────────────────────── 매 프레임 ─────────────────────────
 
         private void Update()
         {
+            if (Game.Presentation.SettingsOverlay.Blocked) return;
             AnimateHover(Time.unscaledDeltaTime);
             if (pointer == null || cam == null || closed) return;
 
@@ -1336,8 +1210,14 @@ namespace Game.Presentation.Shop
             }
 
             if (skipClick) return;
+            if (mode == Mode.Browse && cardRerollHotspot.Interactable && vm.NextCardRerollCost.HasValue &&
+                UnityEngine.InputSystem.Keyboard.current?.rKey.wasPressedThisFrame == true)
+            {
+                OnLeverClicked(false, true);
+                return;
+            }
             if (pointer.PrimaryPressedThisFrame && hovered != null) hovered.Click?.Invoke();
-            if (pointer.SecondaryPressedThisFrame || pointer.CancelPressedThisFrame) CancelPick();
+            if (pointer.SecondaryPressedThisFrame) CancelPick();
         }
 
         private ShopHotspot PickHotspot()
@@ -1365,7 +1245,7 @@ namespace Game.Presentation.Shop
                 view.Hover = Mathf.MoveTowards(view.Hover, view.Hovered ? 1f : 0f, dt * 8f);
                 var t = Ease.OutCubic(view.Hover);
                 view.Root.localScale = Vector3.one * (Mathf.Max(view.Pop, 0.001f) * (1f + HoverScale * t));
-                view.Root.localPosition = view.BasePosition + new Vector3(view.ShakeX, 0f, -HoverLift * t);
+                view.Root.localPosition = view.BasePosition + new Vector3(view.ShakeX, HoverLift * t, -HoverScale * ShopLayout.CardHeight * 0.5f * t);
             }
 
             if (leverArm != null && !pulling)
@@ -1406,8 +1286,25 @@ namespace Game.Presentation.Shop
             if (toastRoutine != null) StopCoroutine(toastRoutine);
             toast.text = message;
             toast.color = ArtPalette.Candle;
-            if (toastPlate != null) toastPlate.gameObject.SetActive(true);
+            // TMP가 잰 글자 크기(폭 한도 안에서 줄바꿈)에 판을 맞춘다. 긴 문구도 판 밖으로 나가지 않는다.
+            var preferred = toast.GetPreferredValues(message, ToastMaxWidth, 0f);
+            toast.rectTransform.sizeDelta = new Vector2(ToastMaxWidth, preferred.y);
+            if (toastPlate != null)
+            {
+                toastPlate.localScale = new Vector3(Mathf.Max(ToastMinWidth, Mathf.Min(preferred.x, ToastMaxWidth) + ToastPad),
+                    Mathf.Max(ToastMinHeight, preferred.y + ToastPad * 0.5f), toastPlate.localScale.z);
+                toastPlate.gameObject.SetActive(true);
+            }
+
             toastRoutine = StartCoroutine(FadeToast());
+        }
+
+        private void HideToast()
+        {
+            if (toastRoutine != null) StopCoroutine(toastRoutine);
+            toastRoutine = null;
+            if (toast != null) toast.text = string.Empty;
+            if (toastPlate != null) toastPlate.gameObject.SetActive(false);
         }
 
         private IEnumerator FadeToast()
