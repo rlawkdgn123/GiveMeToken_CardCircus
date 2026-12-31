@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>카드 서커스 · 개조 실험실</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1120px;padding:32px 24px 100px;background:#151823;color:#ece6d6;font:16px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+h1{margin:2px 0 18px}h2{font-size:20px;color:#ffcf83}small,.muted{color:#a7b1c5}nav,form,.row{display:flex;align-items:end;gap:10px;flex-wrap:wrap}nav{border-bottom:1px solid #424554;padding-bottom:16px;margin-bottom:16px}
+button,input,select{display:block;max-width:100%;padding:10px 12px;border:1px solid #505770;border-radius:8px;background:#242b3b;color:inherit;font:inherit}
+button{cursor:pointer}button:hover{border-color:#ffcd87}button:disabled{opacity:.44;cursor:default}.active,.primary{background:#ffcd87;color:#27202a;font-weight:700}label{font-size:14px;color:#bec7d8}
+input[type=number]{width:135px}label input,label select{color:white;font-size:16px;margin-top:5px}
+article,details{border-radius:12px;background:#202635;padding:16px 18px;margin:12px 0}summary{cursor:pointer}b{color:#a4e7d9}table{border-collapse:collapse;width:100%;text-align:right;white-space:nowrap;font-size:14px}th,td{padding:6px 10px;border-bottom:1px solid #414555}th{text-align:right;color:#c2c8d5}th:first-child,td:first-child{text-align:left}.scroll{overflow:auto}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}.cards article{margin:0}
+#note{color:#ffcd87;min-height:26px}p{margin:.5em 0}section{margin-top:24px}[hidden]{display:none!important}pre{white-space:pre-wrap}
+</style>
+<header><small>CARDICE CIRCUS &nbsp; / &nbsp; 1.1.0</small><h1>주사위 개조 실험실</h1></header>
+<nav><button data-mode="batch" class="active">성장 측정</button><button data-mode="replay">실행 기록</button><button data-mode="manual">수동 상점</button><button data-mode="test">상품 검증</button></nav>
+<form id="controls">
+<label>시드<input type="number" name="seed" value="42" min="0" max="2147383647" required></label>
+<label>시작 세트<select name="set"><option value="basic">기본형</option><option value="gamble">도박형</option><option value="stable">안정형</option></select></label>
+<label>구매 전략<select name="policy"><option value="0">균등 투자</option><option value="1">단일 집중</option><option value="2">이중 집중</option><option value="3">무작위</option></select></label>
+<label>반복 횟수<input type="number" name="count" value="100" min="1" max="100000" required></label>
+<label hidden>상품<select name="product"></select></label>
+<label hidden>개조 전 눈<input name="faces" value="1 2 3 4 5 6"></label>
+<label hidden>선택할 면<input name="face" type="number" value="1" min="1" max="6"></label>
+<button class="primary">실행</button>
+</form>
+<p id="note" role="status"></p><main id="result"></main>
+<script>
+const $=s=>document.querySelector(s), form=$('#controls'), fields=form.elements, out=$('#result'), note=$('#note');
+let mode='batch', products=[], commands=[], pending=false, current;
+const fmt=x=>Number(x).toFixed(2);
+function openMode(next){
+ mode=next; commands=[]; out.replaceChildren(); note.textContent='';
+ for(const b of document.querySelectorAll('nav button')) b.classList.toggle('active',b.dataset.mode===mode);
+ for (const [name,hidden] of Object.entries({set:mode==='test',policy:['test','manual'].includes(mode),count:mode!=='batch',product:mode!=='test',faces:mode!=='test',face:mode!=='test'}))
+   fields[name].parentElement.hidden=hidden;
+ form.querySelector('button').textContent=mode==='manual'?'새 상점':'실행';
+}
+function params(){
+ const q=Object.fromEntries(new FormData(form));for(const k of ['seed','policy','count','product','face'])q[k]=+q[k];
+ q.faces=mode==='test'?q.faces.trim().split(/[ ,]+/).map(Number):[];return {...q,mode};
+}
+function stats(dice){
+ const titles='주사위|눈|기댓값|합|최솟값|최댓값|분산|표준편차|중복 면|중복 값|비중복 면|홀|짝|0|1|3의 배수';
+ return '<div class="scroll"><table><tr>'+titles.split('|').map(t=>'<th>'+t+'</th>').join('')+'</tr>'+dice.map((d,i)=>'<tr>'+[i+1,d.faces,fmt(d.mean),d.total,d.min,d.max,fmt(d.variance),fmt(d.standardDeviation),d.repeatedFaces,d.repeatedValues,d.singleOccurrenceFaces,d.oddFaces,d.evenFaces,d.zeroFaces,d.oneFaces,d.multiplesOfThree].map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</table></div>';
+}
+function render(d){
+ if(mode==='batch'){
+  out.innerHTML='<h2>15회 상점 · '+d.count+'판</h2><div class="cards">'+
+  d.phases.map((p,i)=>'<article><small>'+(i+1)+'보스 직전 · 참고 '+[16.5,20.25,25.25][i]+'</small><h2>'+fmt(d.visits[5*i+4])+'</h2>구간 성장 +'+fmt(p)+' · 회당 +'+fmt(p/5)+'</article>').join('')+'</div>'+
+  '<article>주사위별 평균 &nbsp; <b>'+d.byDie.map(fmt).join(' / ')+'</b><p>최종 합계 표준편차 '+fmt(d.sd)+' · 평균 격차 '+fmt(d.spread)+'</p><p>최댓값 평균 '+fmt(d.meanMax)+' · 90 / 99백분위 '+d.p90+' / '+d.p99+' · 상위 10 / 1% 평균 '+fmt(d.top10)+' / '+fmt(d.top1)+'</p>'+
+  '<div class="row"><button data-seed="'+d.peakSeed+'">최고 눈 '+d.peak+' · 시드 '+d.peakSeed+' 재생</button><button data-seed="'+d.bestSeed+'">최고 기댓값 '+fmt(d.best)+' · 시드 '+d.bestSeed+' 재생</button></div></article>'+
+  '<details><summary>상점별 기댓값 합계</summary>'+d.visits.map((v,i)=>'<p>'+(i+1)+'회 &nbsp; '+fmt(v)+' &nbsp; (+'+fmt(v-(i?d.visits[i-1]:14))+')</p>').join('')+'</details>';
+ } else if(mode==='replay'){
+  out.innerHTML='<h2>시드 '+d.seed+' · '+d.strategy+'</h2><p>시작 눈 '+d.start[0]+'</p>'+d.visits.map(v=>'<details><summary>상점 '+v.number+' &nbsp; · &nbsp; '+v.spent+' / '+v.budget+'칩 &nbsp; · &nbsp; 기댓값 '+fmt(v.dice.reduce((a,x)=>a+x.mean,0))+'</summary><pre>'+v.actions.join('\n')+'</pre>'+stats(v.dice)+'</details>').join('');
+ } else if(mode==='manual'){
+  out.innerHTML='<h2>상점 '+d.visit+' / 15 &nbsp; · &nbsp; '+d.chips+'칩 남음</h2>'+stats(d.dice)+'<p class="muted">주사위와 면은 1부터 셉니다. 구매한 칸과 적용할 수 없는 칸은 비웁니다.</p><div class="cards">'+Array.from({length:6},(_,s)=>{
+   const a=d.options.filter(o=>o.slot===s);if(!a.length)return '<article>빈칸</article>';
+   const product=products[a[0].product-1];
+   return '<article><b>'+product.name+'</b><p>'+product.effect+'</p><div class="row">'+a.map(o=>'<button data-buy="'+o.id+'" '+(o.cost>d.chips?'disabled':'')+'>'+o.target+'번'+(o.face?' '+o.face+'면':'')+' · '+o.cost+'칩</button>').join('')+'</div></article>';
+  }).join('')+'</div><section class="row"><button data-buy="-2" '+(d.chips<d.reroll?'disabled':'')+'>리롤 '+d.reroll+'칩</button><button data-buy="-1" '+(d.visit===15?'disabled':'')+'>다음 상점</button><button id="undo" '+(commands.length?'':'disabled')+'>되돌리기</button></section><article><pre>'+d.history.join('\n')+'</pre></article>';
+ } else out.innerHTML='<article>'+products[current.product-1].effect+'<h2>'+d.before+' → '+d.after+'</h2>실제 성장량 '+fmt(d.growth)+'</article>';
+}
+async function run(q,list=[]){
+ if(pending)return; pending=true;note.textContent='계산 중…';
+ try{
+  const res=await fetch('/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...q,commands:list})});
+  if(!res.ok)throw Error(await res.text()||'입력값 확인');
+  const d=await res.json();if(mode!==q.mode)return;
+  current=q; commands=list;note.textContent='';render(d);
+ }catch(e){note.textContent=e.message;}finally{pending=false;}
+}
+form.onsubmit=e=>{e.preventDefault();run(params());};
+document.onclick=e=>{
+ if(pending)return;
+ const a=e.target.dataset;
+ if(a.mode)openMode(a.mode);
+ if(a.seed){openMode('replay');fields.seed.value=a.seed;fields.policy.value=current.policy;fields.set.value=current.set;run(params());}
+ if(a.buy)run(current,[...commands,+a.buy]);
+ if(e.target.id==='undo')run(current,commands.slice(0,-1));
+};
+fetch('/products').then(r=>r.json()).then(d=>{products=d;for(const p of d)fields.product.add(new Option(p.id+' · '+p.name,p.id));run(params());});
+</script>
+</html>
