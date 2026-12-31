@@ -119,7 +119,7 @@ namespace Game.Rules.Tests
         }
 
         [Test]
-        public void RerollOnlySpendsItsFeeAndStaleOfferCannotAlterDeckOrHealth()
+        public void CardRerollOnlySpendsItsFeeAndStaleOfferCannotAlterDeckOrHealth()
         {
             var run = new RunState(Balance(), StartingDice());
             WinBattle(run);
@@ -129,7 +129,7 @@ namespace Game.Rules.Tests
             var deck = run.Deck.ToArray();
             BigInteger health = run.Health;
 
-            Assert.That(run.TryReroll(out var remainingHealth), Is.True);
+            Assert.That(run.TryCardReroll(out var remainingHealth), Is.True);
             Assert.That(remainingHealth, Is.EqualTo(health - shop.RerollPriceStep));
             Assert.That(run.Health, Is.EqualTo(remainingHealth));
             Assert.That(run.CardOffers[0], Is.Not.SameAs(staleOffer));

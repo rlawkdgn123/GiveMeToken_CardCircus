@@ -24,6 +24,7 @@ namespace BalanceTuner.Eval.Default
                 Eliminated = result.IsEliminated,
                 Score = result.Score,
                 Battles = result.BattleCount,
+                Reasons = result.Eliminations,
                 Fingerprint = result.Fingerprint(),
                 Summary = string.Create(CultureInfo.InvariantCulture,
                     $"eliminations={result.Eliminations.Count} score={result.Score:F4}")

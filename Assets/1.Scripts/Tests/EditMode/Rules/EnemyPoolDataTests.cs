@@ -70,6 +70,21 @@ namespace Game.Rules.Tests
             }
         }
 
+        // T145: 행동 간격과 한 턴 장수를 한 값으로 고정하지 않는다. 모든 행이 1장 간격을 포함한 1~3장 간격을 섞고, 한 턴 장수도 두 가지 이상이며, 카드 종류가 3가지 이상이다.
+        [Test]
+        public void EveryLiveRowVariesItsIntervalTurnSizeAndCards()
+        {
+            foreach (var row in LivePool().Enemies.All)
+            {
+                var intervals = Enumerable.Range(0, 6).Select(row.Deck.Refill.ValueAt).Distinct().ToArray();
+                Assert.That(intervals.Length, Is.GreaterThanOrEqualTo(2), row.Id + " interval");
+                Assert.That(intervals, Does.Contain(1), row.Id + " interval");
+                Assert.That(intervals, Is.All.InRange(1, 3), row.Id + " interval");
+                Assert.That(row.Deck.PlaysPerTurn.Distinct().Count(), Is.GreaterThanOrEqualTo(2), row.Id + " cards per turn");
+                Assert.That(row.Deck.CardIds.Distinct().Count(), Is.GreaterThanOrEqualTo(3), row.Id + " card kinds");
+            }
+        }
+
         // ENEMY_DECK_1 1절·4-1: 팩 1 보스는 전환 효과 없음, 팩 2는 연속 제출 +1, 팩 3은 리필을 고정 1로. 전환 조건은 인력 50 %.
         [TestCase(1, 0, false)]
         [TestCase(2, 1, false)]

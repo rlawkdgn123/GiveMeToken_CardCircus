@@ -13,7 +13,9 @@ namespace Game.Core.Combat
         Drawn,
 
         /// <summary>낸 카드를 카드 처리 뒤 버린 더미로 보냈다.</summary>
-        PlayedDiscarded
+        PlayedDiscarded,
+        PlayedExhausted,
+        PlayedReturned
     }
 
     /// <summary>

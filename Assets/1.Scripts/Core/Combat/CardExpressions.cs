@@ -416,7 +416,8 @@ namespace Game.Core.Combat
         HalveBlock,
         SpendBlock,
         Reroll,
-        Reuse
+        Reuse,
+        ResultAdd
     }
 
     /// <summary>결과(6-6). 불변, 팩터리로만 만든다.</summary>
@@ -452,6 +453,7 @@ namespace Game.Core.Combat
         private static CardValue Need(CardValue value) => value ?? throw new ArgumentNullException(nameof(value));
 
         public static CardOp Add(CardTarget to, CardValue value) => new CardOp(CardOpKind.Add, to, Need(value));
+        public static CardOp ResultAdd(CardValue value) => new CardOp(CardOpKind.ResultAdd, value: Need(value));
         public static CardOp Sub(CardTarget to, CardValue value) => new CardOp(CardOpKind.Sub, to, Need(value));
         public static CardOp Mul(CardTarget to, CardValue value) => new CardOp(CardOpKind.Mul, to, Need(value));
         public static CardOp Set(CardTarget to, CardValue value) => new CardOp(CardOpKind.Set, to, Need(value));

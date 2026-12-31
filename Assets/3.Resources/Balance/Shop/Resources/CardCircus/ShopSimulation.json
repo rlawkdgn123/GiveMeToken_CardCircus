@@ -4,7 +4,7 @@
   "choiceTargetSlots": 1,
   "rerollPriceStep": 3,
   "cards": {
-    "slotCount": 3,
+    "slotCount": 4,
     "normalPrice": 6,
     "strongPrice": 10,
     "normalWeight": 80,

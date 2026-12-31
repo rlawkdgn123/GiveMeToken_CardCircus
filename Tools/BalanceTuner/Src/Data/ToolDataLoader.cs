@@ -81,7 +81,7 @@ namespace BalanceTuner.Data
             var rewards = data.bossRewards;
             return new CombatData(
                 new CombatRules(rules.startingHealth, rules.minimumLeverageTenths, rules.maximumLeverageTenths,
-                    rules.leverageStepTenths, rules.overkillReward, rules.bossFaceBonus),
+                    rules.leverageStepTenths, rules.overkillReward, rules.bossFaceBonus, rules.leverageRewardPercent),
                 new EnemyCatalog(data.enemies.Select(ToEnemy), data.generalBattleOrder.Select(ParseTier)),
                 cards,
                 setup == null ? null : new BattleSetup(setup.startingDeck ?? Array.Empty<string>(), setup.openingHandCount),
@@ -274,6 +274,7 @@ namespace BalanceTuner.Data
             public int leverageStepTenths;
             public int overkillReward;
             public int bossFaceBonus;
+            public int leverageRewardPercent = 100; // 비우면 보상도 배율 그대로
         }
 
         private sealed class EnemyJson

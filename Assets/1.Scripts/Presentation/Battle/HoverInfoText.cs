@@ -24,7 +24,7 @@ namespace Game.Presentation.Battle
         /// 카드 호버. grade가 null이면 적 덱 카드(예고 카드)라 비용·등급 줄을 쓰지 않는다(적은 비용을 내지 않고 상점 등급이 없다).
         /// effect는 카드 문구 공급자의 효과 문구 전문(`card.{id}.text`, 기본 카드 보너스면 `.text.bonus`).
         /// </summary>
-        public static string Card(CardDefinition card, string effect, CardGrade? grade)
+        public static string Card(CardDefinition card, string effect, CardGrade? grade, int? payableCost = null)
         {
             if (card == null) throw new ArgumentNullException(nameof(card));
             var text = new StringBuilder();
@@ -32,8 +32,10 @@ namespace Game.Presentation.Battle
 
             if (grade.HasValue)
             {
-                text.Append('\n').Append(Head("battle.hover.cost", "비용")).Append(' ').Append(BigNumberFormat.ToText(card.Cost));
-                text.Append("   ").Append(Head("battle.hover.grade", "등급")).Append(' ').Append(GradeName(grade.Value));
+                text.Append('\n').Append(Head("battle.hover.cost", "비용")).Append(' ').Append(BigNumberFormat.ToText(payableCost ?? card.Cost));
+                if (payableCost.HasValue && payableCost.Value != card.Cost)
+                    text.Append(" (기본 ").Append(card.Cost).Append(')');
+                text.Append("   ").Append(Head("battle.hover.grade", "등급")).Append(' ').Append(card.DraftRarity ?? GradeName(grade.Value));
             }
 
             text.Append('\n').Append(Head("battle.hover.dice", "주사위"));
@@ -41,6 +43,34 @@ namespace Game.Presentation.Battle
 
             if (!string.IsNullOrEmpty(effect)) text.Append("\n\n").Append(effect);
             return text.ToString();
+        }
+
+        public static string Conditions(BattleState battle, bool player)
+        {
+            var state = player ? battle.Self : battle.Foe;
+            var parts = new List<string>();
+            void Add(string name, int value)
+            {
+                if (value > 0) parts.Add($"{name} {value}");
+            }
+
+            Add("기세", state.Momentum);
+            Add("예열", state.Warmup);
+            Add("약화", state.Weak);
+            Add("절약", state.Saving);
+            Add("과소비", state.Excess);
+            Add("행운", state.Luck);
+            Add("불운", state.Unluck);
+            Add("방벽", state.Barrier);
+            Add("반격", state.Counter);
+            Add("출혈", state.Bleed);
+            Add("깊은 상처", state.Wound);
+            Add("저주", state.Curse);
+            if (state.Sealed != 0)
+                parts.Add("봉인 " + string.Join("·", Enumerable.Range(1, 4)
+                    .Where(i => (state.Sealed & (1 << (i - 1))) != 0)) + "번");
+            if (parts.Count == 0) return string.Empty;
+            return "\n<color=" + HeadColor + ">" + (player ? "나" : "상대") + "</color>  " + string.Join(" · ", parts);
         }
 
         /// <summary>적 호버: 이름, 인력, 방어도, 행동까지 남은 장수(·다음 채움), 주사위 면, 보스 단계, 다음 행동(예고).</summary>
@@ -82,6 +112,7 @@ namespace Game.Presentation.Battle
             if (enemy.BossPhase != null)
                 text.Append('\n').Append(Head("battle.hover.phase", "단계")).Append(' ').Append(battle.IsBossPhaseActive ? "2" : "1");
 
+            text.Append(Conditions(battle, false));
             var forecast = battle.EnemyForecast;
             if (forecast.Count > 0)
                 text.Append('\n').Append(UiText.Format("battle.enemy.next", "다음 행동: {0}장 · {1}",

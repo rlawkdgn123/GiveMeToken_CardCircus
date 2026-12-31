@@ -19,13 +19,13 @@ namespace Game.Rules.Tests
             Assert.That(balance.Enemies.Get(1, EnemyTier.Boss).BossPhase, Is.Null);
 
             var second = balance.Enemies.Get(2, EnemyTier.Boss);
-            Assert.That(second.Manpower, Is.EqualTo(72));
+            Assert.That(second.Manpower, Is.EqualTo(42));
             Assert.That(second.BossPhase.HealthThresholdPercent, Is.EqualTo(50));
             Assert.That(second.BossPhase.CardsPerAction, Is.EqualTo(2));
             Assert.That(second.BossPhase.AttackDiceCount, Is.EqualTo(3));
 
             var third = balance.Enemies.Get(3, EnemyTier.Boss);
-            Assert.That(third.Manpower, Is.EqualTo(128));
+            Assert.That(third.Manpower, Is.EqualTo(130));
             Assert.That(third.BossPhase.HealthThresholdPercent, Is.EqualTo(50));
             Assert.That(third.BossPhase.CardsPerAction, Is.EqualTo(1));
             Assert.That(third.BossPhase.AttackDiceCount, Is.EqualTo(2));

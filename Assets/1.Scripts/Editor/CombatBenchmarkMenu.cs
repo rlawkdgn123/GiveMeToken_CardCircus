@@ -18,7 +18,7 @@ namespace Game.Editor
         private const int BattleSeed = 138149;
         private const int MaxCardsPerTrial = 2000;
         private static readonly int[] Checkpoints = { 0, 6, 12, 18 };
-        private static readonly int[] LeveragedTenths = { 10, 20, 30, 40, 50 };
+        private static readonly int[] LeveragedTenths = { 10, 15, 20, 25, 30 };
 
         [MenuItem("CardCircus/Run Combat Balance Benchmark")]
         public static void Run()

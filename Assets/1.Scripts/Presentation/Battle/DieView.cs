@@ -65,14 +65,14 @@ namespace Game.Presentation.Battle
                 face.transform.localScale = new Vector3(Size * FaceInset, Size * FaceInset, 1f);
                 dim[i] = PrimitiveFactory.Quad(anchor, "Zero", Vector2.one * (Size * FaceInset),
                     MaterialLibrary.Unlit(ArtPalette.BoneDim), Vector3.back * 0.001f);
-                var tmp = PrimitiveFactory.Text(anchor, "Number", "?", 4f, ArtPalette.Ink, Vector3.back * 0.003f, true);
+                var tmp = PrimitiveFactory.Text(anchor, "Number", "", 4f, ArtPalette.Ink, Vector3.back * 0.003f, true);
                 numbers[i] = tmp.gameObject.AddComponent<BigNumberText>();
             }
             // 윗면보다 0.25 높게, 번호판 쪽 앞 모서리 옆에 둬 상대 줄과 윗면 숫자를 모두 비운다.
             detail = PrimitiveFactory.Text(transform, "FullValue", "", DetailFontSize, ArtPalette.Bone,
                 new Vector3(BattleLayout.NumberPlateOffset.x, Size * 0.5f + 0.25f, -Size * 0.5f), true);
             detail.transform.localRotation = Quaternion.Euler(CameraPose.BattlePitch, 0f, 0f);
-            ShowUnknown();
+            ShowReady(null, 0);
         }
 
         private void Unknown(int index)
@@ -81,13 +81,22 @@ namespace Game.Presentation.Battle
             var label = numbers[index].Label;
             label.fontSize = TextFaceHeight * DiceFaceSizing.OneOrTwoCharRatio;
             label.color = ArtPalette.BoneDim;
-            label.text = "?";
+            label.text = string.Empty;
         }
 
-        public void ShowUnknown()
+        // 첫 굴림 전에는 실제 여섯 면을 정렬된 자세로 보여 주되 굴림 결과로 기록하지 않는다.
+        public void ShowReady(IReadOnlyList<BigInteger> faces, int first)
         {
             HasValue = false;
-            for (var i = 0; i < numbers.Length; i++) Unknown(i);
+            transform.localRotation = Quaternion.identity;
+            for (var i = 0; i < numbers.Length; i++)
+            {
+                if (faces == null || faces.Count == 0) { Unknown(i); continue; }
+                var face = faces[(first + i) % faces.Count];
+                dim[i].SetActive(face.IsZero);
+                numbers[i].Show(face, TextFaceHeight, face.IsZero ? ArtPalette.Blood : ArtPalette.Ink,
+                    maxWidth: Size * FaceInset * 0.94f);
+            }
             detail.gameObject.SetActive(false);
         }
 

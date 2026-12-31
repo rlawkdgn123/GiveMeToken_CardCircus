@@ -5,6 +5,23 @@ namespace Game.Presentation.Art
     /// <summary>판의 앞면은 z=0, 몸체는 +Z 쪽이다. 글자와 입력 영역은 호출자가 별도로 둔다.</summary>
     public static class PanelModels
     {
+        /// <summary>
+        /// 카메라 앞에 띄우는 정보판·확인판을 테이블 조명에서 떼어 낸다. 스포트라이트 가까이 떠 있어 테두리가 하얗게 타고
+        /// 테이블에 큰 그림자를 드리우던 문제를 막는다. 실제 그림(카탈로그)의 재질은 건드리지 않는다.
+        /// </summary>
+        public static void AsScreenPanel(Transform root)
+        {
+            foreach (var renderer in root.GetComponentsInChildren<Renderer>(true))
+            {
+                renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                renderer.receiveShadows = false;
+                var material = renderer.sharedMaterial;
+                if (material == null || material.hideFlags != HideFlags.HideAndDontSave ||
+                    !material.shader.name.EndsWith("/Lit", System.StringComparison.Ordinal)) continue;
+                renderer.sharedMaterial = MaterialLibrary.Unlit(ArtPalette.Darken(material.GetColor("_BaseColor"), 0.15f));
+            }
+        }
+
         internal static void RegisterAll()
         {
             ArtResolver.RegisterPlaceholderIfAbsent(ArtSlotKeys.TableHealthMeter, slot =>
@@ -22,11 +39,39 @@ namespace Game.Presentation.Art
                 Board(slot, "PhaseMark", ArtPalette.Blood, 0.06f));
             ArtResolver.RegisterPlaceholderIfAbsent(ArtSlotKeys.TableGoalBoard, Sign);
             ArtResolver.RegisterPlaceholderIfAbsent(ArtSlotKeys.ShopRowSign, Sign);
-            ArtResolver.RegisterPlaceholderIfAbsent(ArtSlotKeys.ShopExitSign, Sign);
+            ArtResolver.RegisterPlaceholderIfAbsent(ArtSlotKeys.ShopExitSign, ArrowSign);
             ArtResolver.RegisterPlaceholderIfAbsent(ArtSlotKeys.ShopItemCard, slot =>
                 Board(slot, "ItemCard", ArtPalette.Bone, 0.065f));
             ArtResolver.RegisterPlaceholderIfAbsent(ArtSlotKeys.ShopGradeMark, slot =>
                 Board(slot, "GradeMark", ArtPalette.Bone, 0.022f));
+        }
+
+        /// <summary>오른쪽을 가리키는 화살표 판자. 슬롯 scale = (너비, 높이, 1), 앞면 z=0.</summary>
+        private static GameObject ArrowSign(ArtSlot slot)
+        {
+            var root = PrimitiveFactory.Empty(slot.transform, "ArrowSign");
+            ModelMesh.Part(root.transform, "ArrowRim", MaterialLibrary.Lit(ArtPalette.Mustard, 0.45f), m => Arrow(m, 0f, 0f, 0.1f));
+            ModelMesh.Part(root.transform, "ArrowFace", MaterialLibrary.Unlit(ArtPalette.Rail), m => Arrow(m, 0.028f, -0.012f, 0.02f));
+            return root;
+        }
+
+        private static void Arrow(ModelMesh m, float inset, float front, float depth)
+        {
+            var y = 0.44f - inset * 2.4f;
+            var tip = 0.5f - inset * 1.6f;
+            var p = new[]
+            {
+                new Vector3(-0.5f + inset, -y, front), new Vector3(0.24f, -y, front), new Vector3(tip, 0f, front),
+                new Vector3(0.24f, y, front), new Vector3(-0.5f + inset, y, front)
+            };
+            var back = Vector3.forward * depth;
+            for (var i = 0; i < p.Length; i++)
+            {
+                var a = p[i];
+                var b = p[(i + 1) % p.Length];
+                m.Triangle(new Vector3(0f, 0f, front), b, a);
+                m.Quad(a, b, b + back, a + back);
+            }
         }
 
         private static GameObject Sign(ArtSlot slot) => Board(slot, "Sign", ArtPalette.Rail, 0.10f);

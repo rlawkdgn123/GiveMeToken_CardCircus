@@ -29,8 +29,9 @@ namespace Game.Presentation.Events
         private const float FadeSeconds = 0.5f;
         private const float OptionWidth = 2.6f;
         private const float OptionHeight = OptionWidth * 7f / 5f; // 선택지 간판 카드 5:7
+        private static readonly Vector3 HealthSpot = new Vector3(-4.85f, 0.75f, -3.55f); // 상점·노드 화면과 같은 좌하단
 
-        private static readonly Vector3 Target = new Vector3(0f, 0f, 0.4f);
+        private static readonly Vector3 Target = new Vector3(0f, 1.7f, 0.4f); // 선 간판(높이 약 3.7)과 두루마리가 화면 가운데에 온다
 
         [SerializeField] private ArtSlotCatalog catalog;
         [SerializeField] private Camera targetCamera;
@@ -62,6 +63,7 @@ namespace Game.Presentation.Events
         private bool cardPicked;
         private readonly Dictionary<Collider, int> productHits = new Dictionary<Collider, int>();
         private readonly Dictionary<Collider, EventModificationTarget> targetHits = new Dictionary<Collider, EventModificationTarget>();
+        private GameObject rewardTitle;
         private Transform targetRoot;
         private int pendingProduct = -1;
 
@@ -101,7 +103,7 @@ namespace Game.Presentation.Events
             SetFade(1f);
             StartCoroutine(Tween.Run(FadeSeconds, Ease.Linear, t => SetFade(1f - t)));
 
-            healthMeter = HealthMeterView.Create(stageRoot, catalog, new Vector3(-6.6f, 0.75f, -2.6f), CameraPose.SelectPitch);
+            healthMeter = HealthMeterView.Create(stageRoot, catalog, HealthSpot, CameraPose.SelectPitch);
             healthMeter.Show(run.Health);
 
             switch (run.Phase)
@@ -119,6 +121,7 @@ namespace Game.Presentation.Events
 
         private void Update()
         {
+            if(SettingsOverlay.Blocked)return;
             if (run == null || busy || finished) return;
             var mouse = Mouse.current;
             var keyboard = Keyboard.current;
@@ -391,6 +394,7 @@ namespace Game.Presentation.Events
             cardPanel = CardListPanel.Open(transform, cam, catalog, CardListPanel.CenterInFront(cam), CameraPose.SelectPitch,
                 UiText.Get("event.reward.pickCard", "보상 카드를 한 장 고르세요"), entries,
                 index => StartCoroutine(Busy(PickCard(index))), null, null, run.BaseCardFaceBonus);
+            cardPanel.RequirePick();
             cardPanel.Closed += () =>
             {
                 if (!cardPicked && !finished) OpenCardChoices();
@@ -414,6 +418,7 @@ namespace Game.Presentation.Events
             var title = PrimitiveFactory.Text(stageRoot, "RewardTitle", UiText.Get("event.reward.pickMod", "주사위 개조를 하나 고르세요"),
                 3f, ArtPalette.Mustard, new Vector3(0f, OptionHeight + 0.3f, 1.2f), true);
             title.transform.rotation = Quaternion.Euler(CameraPose.SelectPitch, 0f, 0f);
+            rewardTitle = title.gameObject;
 
             for (var i = 0; i < products.Count; i++)
             {
@@ -425,19 +430,39 @@ namespace Game.Presentation.Events
                 var y = OptionHeight * 0.5f - 0.5f;
                 Line(card, names.ModificationName(products[i].Id), 2.4f, ArtPalette.Bone, ref y, true);
                 Line(card, names.ModificationEffect(products[i].Id), 1.8f, ArtPalette.BoneDim, ref y);
+                DieFace(card, new Vector3(0f, -0.75f, -0.02f), 1.1f);
             }
+        }
+
+        /// <summary>주사위 개조 상품이라는 그림(눈 5). 상점 개조 상품과 같은 뜻이다.</summary>
+        private static void DieFace(Transform parent, Vector3 center, float size)
+        {
+            PrimitiveFactory.Quad(parent, "Die", new Vector2(size, size), MaterialLibrary.Unlit(ArtPalette.Bone), center);
+            var pip = MaterialLibrary.Unlit(ArtPalette.Soot);
+            for (var x = -1; x <= 1; x++)
+            for (var y = -1; y <= 1; y++)
+                if (Mathf.Abs(x) == Mathf.Abs(y))
+                    PrimitiveFactory.Quad(parent, "Pip", new Vector2(size * 0.15f, size * 0.15f), pip,
+                        center + new Vector3(x * size * 0.27f, y * size * 0.27f, -0.01f));
+        }
+
+        private void SetProductsVisible(bool visible)
+        {
+            rewardTitle.SetActive(visible);
+            foreach (var hit in productHits.Keys) hit.transform.parent.gameObject.SetActive(visible);
         }
 
         /// <summary>대상 고르기: 주사위를 줄로, 각 줄에 면 6개. 코어가 준 대상(GetEventModificationTargets)만 Mustard로 누를 수 있다.</summary>
         private IEnumerator ShowTargets(int product)
         {
             targetHits.Clear();
-            foreach (var hit in productHits.Keys) hit.transform.parent.gameObject.SetActive(false);
+            SetProductsVisible(false);
             var targets = run.GetEventModificationTargets(product);
             var wholeDie = targets.Count > 0 && !targets[0].FaceIndex.HasValue;
 
             targetRoot = PrimitiveFactory.Empty(stageRoot, "Targets").transform;
-            targetRoot.SetPositionAndRotation(new Vector3(0f, 2.6f, 0.4f), Quaternion.Euler(CameraPose.SelectPitch, 0f, 0f));
+            targetRoot.SetPositionAndRotation(new Vector3(0f, 2.75f, 0.2f), Quaternion.Euler(CameraPose.SelectPitch, 0f, 0f));
+            PanelModels.Create(targetRoot, "TargetBoard", new Vector2(8.3f, 5.3f), new Vector3(0f, -0.1f, 0.12f), ArtPalette.Soot, 0.1f);
             var hint = PrimitiveFactory.Text(targetRoot, "Hint",
                 (wholeDie ? ShopStrings.ChooseDie : ShopStrings.ChooseFace) + "   " + ShopStrings.CancelHint, 2.2f, ArtPalette.Mustard,
                 new Vector3(0f, 1.9f, -0.02f), true);
@@ -448,7 +473,7 @@ namespace Game.Presentation.Events
             {
                 var rowY = 1.1f - d * 0.75f;
                 var label = PrimitiveFactory.Text(targetRoot, $"Die{d}", UiText.Format("event.mod.die", "{0}번 주사위", BigNumberFormat.ToText(d + 1)),
-                    2f, ArtPalette.Bone, new Vector3(-3.6f, rowY, -0.02f), true);
+                    2f, ArtPalette.Bone, new Vector3(-2.9f, rowY, -0.02f), true);
                 label.rectTransform.sizeDelta = new Vector2(1.8f, 0.5f);
                 for (var f = 0; f < dice[d].Faces.Count; f++)
                 {
@@ -456,7 +481,7 @@ namespace Game.Presentation.Events
                     var die = d;
                     var matches = targets.Where(t => t.DieIndex == die && (wholeDie || t.FaceIndex == face)).ToList();
                     var eligible = matches.Count > 0;
-                    var local = new Vector3(-2.1f + f * 0.85f, rowY, 0f);
+                    var local = new Vector3(-1.4f + f * 0.85f, rowY, 0f);
                     var plate = PanelModels.Create(targetRoot, $"Face{d}_{f}", new Vector2(0.72f, 0.6f), local + new Vector3(0f, 0f, 0.01f),
                         eligible ? ArtPalette.Rail : ArtPalette.Soot, 0.06f);
                     PrimitiveFactory.Text(targetRoot, "Value", BigNumberFormat.ToText(dice[d].Faces[f]), 2.2f,
@@ -476,7 +501,7 @@ namespace Game.Presentation.Events
                 Destroy(targetRoot.gameObject);
                 targetRoot = null;
                 targetHits.Clear();
-                foreach (var plate in productHits.Keys) plate.transform.parent.gameObject.SetActive(true);
+                SetProductsVisible(true);
                 return;
             }
 

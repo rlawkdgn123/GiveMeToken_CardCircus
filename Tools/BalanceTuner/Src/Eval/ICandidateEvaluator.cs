@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using BalanceTuner.Input;
 
 namespace BalanceTuner.Eval
@@ -31,5 +33,8 @@ namespace BalanceTuner.Eval
 
         /// <summary>쓴 전투 수(스텁은 0).</summary>
         public long Battles { get; set; }
+
+        /// <summary>탈락 사유(탈락하지 않았으면 비어 있음). 로그·지문에는 들어가지 않고 search_detail.tsv에만 쓴다.</summary>
+        public IReadOnlyList<string> Reasons { get; set; } = Array.Empty<string>();
     }
 }

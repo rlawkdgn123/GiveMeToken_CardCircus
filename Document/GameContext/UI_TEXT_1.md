@@ -13,7 +13,7 @@
 | battle.enemy.attackResult | 타격 합 {0} → 피해 {1} | Hit total {0} → damage {1} | {0} 레버리지 전 적 턴 타격 합(T91), {1} 최종 피해. T91 구현 전에는 적 공격 주사위 눈 합을 넣고 문구는 그대로 쓴다(지금 적 주사위는 전부 공격이라 눈 합 = 타격 합, 2026-12-16) |
 | battle.enemy.attackResultLeverage | 타격 합 {0} × {1} (올림) → 피해 {2} | Hit total {0} × {1} (rounded up) → damage {2} | {0} 레버리지 전 적 턴 타격 합(T91), {1} 레버리지 소수(T61), {2} 최종 피해 |
 | battle.enemy.next | 다음 행동: {0}장 · {1} | Next turn: {0} cards · {1} | {0} 다음 적 턴 장수, {1} 카드 이름 목록(이름 사이 「, 」, 영어도 「, 」). 적 카드 예고(T91, ART_BIBLE 6.4.2) |
-| battle.enemy.dieFaces | {0}번 {1} | Die {0}: {1} | {0} 적 주사위 번호(1~4), {1} 그 주사위의 면 목록(행 상수 그대로, 예 [0,1,2,2,2,2]). 적 주사위는 주사위별 면 목록으로 표시(T98), 팩 2는 1·3번과 2·4번이 다름(ENEMY_DECK_1 1절) |
+| battle.enemy.dieFaces | {0}번 {1} | Die {0}: {1} | {0} 적 주사위 번호(1~4, 면이 같은 주사위는 「1·3」처럼 묶음), {1} 그 주사위의 면 목록(행 상수 그대로, 예 [0,1,2,2,2,2]). 적 주사위는 주사위별 면 목록으로 표시(T98), 팩 2는 1·3번과 2·4번이 다름(ENEMY_DECK_1 1절) |
 | battle.card.damage | 피해: {0}번 주사위 눈 | Damage: die {0} face | {0} 주사위 번호 |
 | battle.card.unsupported | 아직 효과가 구현되지 않은 카드입니다 | This card's effect is not implemented yet | — |
 | battle.boss.phase | 보스가 본모습을 드러냅니다 | The boss reveals its true form | — |
@@ -183,10 +183,10 @@
 |---|---|---|---|
 | battle.leverage.title | 레버리지 | Leverage | — (간판 제목) |
 | battle.leverage.confirm | 이 배율로 시작 | Start at this rate | — (확정 버튼) |
-| battle.leverage.damage | 적 공격 피해 × {0} (올림) | Enemy attack damage × {0} (rounded up) | {0} 고른 레버리지 L(1.0~5.0, 0.1 단위, 소수 한 자리) |
-| battle.leverage.reward | 승리 보상 {0} · 오버킬이면 {1} | Victory reward {0} · {1} with overkill | {0} = ceil(적 시작 인력 × L), {1} = ceil((적 시작 인력 + 오버킬 보상 5) × L) (GAME_CONTEXT 5-1, N18) |
+| battle.leverage.damage | 적 공격 피해 × {0} (올림) | Enemy attack damage × {0} (rounded up) | {0} 고른 레버리지 L(1.0~3.0, 0.1 단위, 소수 한 자리) |
+| battle.leverage.reward | 승리 보상 × {2} → {0} · 오버킬이면 {1} | Victory reward × {2} → {0} · {1} with overkill | {2} 보상 배율 R = 1 + (L − 1) × 0.5(1.0~2.0, T148), {0} = ceil(적 시작 인력 × R), {1} = ceil((적 시작 인력 + 오버킬 보상 5) × R) (GAME_CONTEXT 5-1, N18) |
 
-- **규칙 대조:** 레버리지는 적 공격 피해와 승리 보상에만 곱하고 내가 주는 피해에는 곱하지 않는다(GAME_CONTEXT 5-1). 문구도 그 두 가지만 보인다.
+- **규칙 대조:** 레버리지는 적 공격 피해에 그대로, 승리 보상에는 보상 배율 R로 곱하고(N52) 내가 주는 피해에는 곱하지 않는다(GAME_CONTEXT 5-1). 문구도 그 두 가지만 보인다.
 - **이벤트 전투:** 레버리지 1.0 고정(T42)이라 이 간판을 띄우지 않는다.
 - **첫 선택값:** 1.0(T111).
 

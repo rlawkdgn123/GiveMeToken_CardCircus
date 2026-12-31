@@ -17,7 +17,7 @@ namespace BalanceTuner
             var combat = data.Combat;
             var rules = combat.Rules;
             text.AppendLine("데이터 파일: " + string.Join(", ", data.SourceFiles));
-            text.AppendLine($"전투 규칙: 시작 체력 {rules.StartingHealth}, L {rules.MinimumLeverageTenths / 10m:F1}~{rules.MaximumLeverageTenths / 10m:F1} 단위 {rules.LeverageStepTenths / 10m:F1}, 오버킬 {rules.OverkillReward}, 보스 기본 카드 강화 {rules.BossFaceBonus}");
+            text.AppendLine($"전투 규칙: 시작 체력 {rules.StartingHealth}, L {rules.MinimumLeverageTenths / 10m:F1}~{rules.MaximumLeverageTenths / 10m:F1} 단위 {rules.LeverageStepTenths / 10m:F1}, 보상 증가 {rules.LeverageRewardPercent} %, 오버킬 {rules.OverkillReward}, 보스 기본 카드 강화 {rules.BossFaceBonus}");
             var setup = combat.BattleSetup;
             string basics = string.Join(", ", combat.Cards.Where(card => card.IsBasic).Select(card => $"{card.Id}(주사위 {card.DiceCount}개, 비용 {card.Cost})"));
             string startingDeck = string.Join(" ", setup.StartingDeck.GroupBy(id => id, StringComparer.Ordinal).Select(group => $"{group.Key}×{group.Count()}"));

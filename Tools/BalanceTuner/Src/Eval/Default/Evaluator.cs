@@ -269,7 +269,7 @@ namespace BalanceTuner.Eval.Default
             }
 
             items.Add(Item("보스 L=2.0 승률", "bossL2", distance2, count2, outside2));
-            items.Add(Item("보스 L=5.0 승률", "bossL5", distance5, count5, outside5));
+            items.Add(Item("보스 L=3.0 승률", "bossL5", distance5, count5, outside5));
         }
 
         private void EvaluateEasy(DeckDraft candidate, IReadOnlyDictionary<CellKey, CellResult> cells,
@@ -306,7 +306,7 @@ namespace BalanceTuner.Eval.Default
             }
 
             items.Add(Item("일반 1번째 쉬움 L=1.0 승률", "easyL1", distance1, count1, outside1));
-            items.Add(Item("일반 1번째 쉬움 L=5.0 승률", "easyL5", distance5, count5, outside5));
+            items.Add(Item("일반 1번째 쉬움 L=3.0 승률", "easyL5", distance5, count5, outside5));
         }
 
         public static string EventTermKey(string group) => group switch

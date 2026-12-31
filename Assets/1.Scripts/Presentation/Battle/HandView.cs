@@ -49,6 +49,37 @@ namespace Game.Presentation.Battle
         private int pressIndex = -1;
         private bool pressRefused;
         private Vector2 pressPosition;
+        private Vector2? downPoint;
+        private Vector2? upPoint;
+        private static readonly bool TraceInput = Array.IndexOf(Environment.GetCommandLineArgs(), "-traceCardDrag") >= 0;
+
+        // Windows에서 한 프레임 안에 누르고 움직이면 Mouse.current는 누른 시점에도
+        // 이미 이동한 좌표를 준다. 원본 버튼 이벤트의 위치를 보존하고 Update에서만 게임을 진행한다.
+        private void OnGUI() { if(!SettingsOverlay.Blocked) CapturePointer(Event.current); }
+
+        private void CapturePointer(Event e)
+        {
+            if (e.button != 0 || (e.rawType != EventType.MouseDown && e.rawType != EventType.MouseUp)) return;
+            var point = new Vector2(e.mousePosition.x, Screen.height - e.mousePosition.y);
+            if (e.rawType == EventType.MouseDown)
+            {
+                if (!upPoint.HasValue) downPoint = point;
+            }
+            else if (downPoint.HasValue || pressIndex >= 0 || IsDragging)
+            {
+                upPoint = point;
+            }
+        }
+
+        private void OnDisable() => ResetPointerState();
+
+        private void OnApplicationFocus(bool focused)
+        {
+            if (focused) return;
+            downPoint = upPoint = null;
+            pressIndex = -1;
+            if (IsDragging) EndDrag(false);
+        }
         private int dragIndex = -1;
         private Vector3 dragWorldPoint;
         private float dragTilt;
@@ -179,6 +210,7 @@ namespace Game.Presentation.Battle
 
         private void ResetPointerState()
         {
+            downPoint = upPoint = null;
             pressIndex = -1;
             pressRefused = false;
             dragIndex = -1;
@@ -192,6 +224,7 @@ namespace Game.Presentation.Battle
 
         private void Update()
         {
+            if(SettingsOverlay.Blocked){OnApplicationFocus(false);return;}
             UpdateHover();
             Layout();
         }
@@ -199,6 +232,9 @@ namespace Game.Presentation.Battle
         private void UpdateHover()
         {
             var mouse = Mouse.current;
+            var down = downPoint;
+            var up = upPoint;
+            downPoint = upPoint = null;
             if (mouse == null || cam == null)
             {
                 hoveredIndex = -1;
@@ -211,35 +247,60 @@ namespace Game.Presentation.Battle
                 return;
             }
 
+            // IMGUI가 버튼 이벤트를 전달하지 않는 프레임에도 새 입력 시스템으로 시작과 끝을 잡는다.
+            // 이미 잡은 카드에는 뒤늦게 들어온 누름을 다시 적용하지 않는다.
+            var point = up ?? mouse.position.ReadValue();
+            if (pressIndex >= 0 || IsDragging) down = null;
+            else if (!down.HasValue && mouse.leftButton.wasPressedThisFrame) down = point;
+            if (!up.HasValue && mouse.leftButton.wasReleasedThisFrame) up = point;
+            var released = up.HasValue;
             if (dragIndex >= 0)
             {
                 hoveredIndex = -1;
-                UpdateDrag(mouse);
+                UpdateDrag(mouse, point, released);
                 return;
             }
 
             var next = -1;
-            var ray = cam.ScreenPointToRay(mouse.position.ReadValue());
+            var ray = cam.ScreenPointToRay(down ?? point);
             if (Physics.Raycast(ray, out var hit, 200f))
             {
                 var card = hit.collider.GetComponentInParent<CardView>();
                 if (card != null) next = views.IndexOf(card);
             }
+            // 호버로 카드가 들려도 원래 자리의 아래쪽은 계속 잡을 수 있게 한다.
+            if (next < 0 && hoveredIndex >= 0 && hoveredIndex < views.Count)
+            {
+                var plane = new Plane(transform.forward, transform.position);
+                if (plane.Raycast(ray, out var distance))
+                {
+                    var pose = Poses()[hoveredIndex];
+                    var local = transform.InverseTransformPoint(ray.GetPoint(distance));
+                    var offset = Quaternion.Euler(0f, 0f, -pose.RollDegrees) * (local - new Vector3(pose.X, pose.Y, 0f));
+                    if (Mathf.Abs(offset.x) <= CardView.Width * 0.5f && Mathf.Abs(offset.y) <= CardView.Height * 0.5f)
+                        next = hoveredIndex;
+                }
+            }
 
-            if (next >= 0 && mouse.leftButton.wasPressedThisFrame)
+            if (next >= 0 && down.HasValue)
             {
                 pressIndex = next;
                 pressRefused = false;
-                pressPosition = mouse.position.ReadValue();
+                pressPosition = down.Value;
             }
+            if (TraceInput && (down.HasValue || up.HasValue))
+                Debug.Log($"CardDrag down={down} up={up} point={point} hit={next} press={pressIndex}");
 
             if (pressIndex >= 0)
             {
-                if (mouse.leftButton.isPressed)
+                TryBeginDrag(point);
+                if (IsDragging)
                 {
-                    TryBeginDrag(mouse);
+                    hoveredIndex = -1;
+                    UpdateDrag(mouse, point, released);
+                    return;
                 }
-                else
+                if (released)
                 {
                     // 누르고 뗐다: 끌지 않았으니 선택만 바꾼다(내지 않는다, N45).
                     if (next == pressIndex)
@@ -255,12 +316,13 @@ namespace Game.Presentation.Battle
             hoveredIndex = dragIndex >= 0 ? -1 : next;
         }
 
-        private void TryBeginDrag(Mouse mouse)
+        private void TryBeginDrag(Vector2 point)
         {
             if (pressRefused || pressIndex >= views.Count) return;
-            if (Vector2.Distance(mouse.position.ReadValue(), pressPosition) < DragThresholdPixels) return;
+            if (Vector2.Distance(point, pressPosition) < DragThresholdPixels) return;
             if (CanBeginDrag == null || !CanBeginDrag(pressIndex))
             {
+                if (TraceInput) Debug.Log($"CardDrag refused index={pressIndex}");
                 pressRefused = true; // 한 번만 묻는다(거절 안내가 프레임마다 뜨지 않게). 떼면 선택만 바뀐다.
                 return;
             }
@@ -270,11 +332,11 @@ namespace Game.Presentation.Battle
             selectedIndex = -1;
             dragTilt = 0f;
             IsOverLine = false;
-            if (TryPointerPoints(mouse, out var cardPoint, out _)) dragWorldPoint = cardPoint;
+            if (TryPointerPoints(point, out var cardPoint, out _)) dragWorldPoint = cardPoint;
             DragStarted?.Invoke(dragIndex);
         }
 
-        private void UpdateDrag(Mouse mouse)
+        private void UpdateDrag(Mouse mouse, Vector2 point, bool released)
         {
             var keyboard = Keyboard.current;
             var cancel = mouse.rightButton.wasPressedThisFrame || (keyboard != null && keyboard.escapeKey.wasPressedThisFrame);
@@ -284,7 +346,7 @@ namespace Game.Presentation.Battle
                 return;
             }
 
-            if (TryPointerPoints(mouse, out var cardPoint, out var tablePoint))
+            if (TryPointerPoints(point, out var cardPoint, out var tablePoint))
             {
                 var speedX = Time.unscaledDeltaTime > 0f ? (cardPoint.x - dragWorldPoint.x) / Time.unscaledDeltaTime : 0f;
                 // 끄는 방향으로 기울인다(위쪽이 가는 쪽으로). 화면 기준 오른쪽으로 가면 시계 방향 = 음의 Z 회전.
@@ -294,7 +356,16 @@ namespace Game.Presentation.Battle
                 IsOverLine = IsOverSubmitLine != null && IsOverSubmitLine(tablePoint);
             }
 
-            if (!mouse.leftButton.isPressed) EndDrag(IsOverLine);
+            if (released) EndDrag(IsOverLine && cam.pixelRect.Contains(point));
+        }
+
+        // 손패 위를 지나는 동안에는 이웃 카드에 파묻히지 않게 보는 방향으로 당긴다. 화면 위치는 그대로고, 손패에서 멀어지면 원래 높이로 돌아간다.
+        private Vector3 InFrontOfHand(Vector3 local)
+        {
+            var eye = transform.InverseTransformPoint(cam.transform.position) - local;
+            if (local.z <= -HoverTowardCamera || eye.z >= 0f) return local;
+            var near = Mathf.Clamp01(2f - Mathf.Abs(local.y));
+            return local + eye * ((-HoverTowardCamera - local.z) / eye.z * near);
         }
 
         private void EndDrag(bool dropped)
@@ -303,6 +374,7 @@ namespace Game.Presentation.Battle
             dragIndex = -1;
             dragTilt = 0f;
             var over = IsOverLine && dropped;
+            if (TraceInput) Debug.Log($"CardDrag end index={index} submit={over}");
             IsOverLine = false;
             DragEnded?.Invoke(index, over);
         }
@@ -311,11 +383,11 @@ namespace Game.Presentation.Battle
         /// 포인터 광선과 두 평면의 교점: cardPoint = 카드가 따라갈 y = 0.6 평면, tablePoint = 테이블 면(y = 0).
         /// 제출선은 테이블 면에 그려져 있어 선을 넘었는지는 화면에서 보이는 대로 tablePoint로 판정한다.
         /// </summary>
-        private bool TryPointerPoints(Mouse mouse, out Vector3 cardPoint, out Vector3 tablePoint)
+        private bool TryPointerPoints(Vector2 point, out Vector3 cardPoint, out Vector3 tablePoint)
         {
             cardPoint = default;
             tablePoint = default;
-            var ray = cam.ScreenPointToRay(mouse.position.ReadValue());
+            var ray = cam.ScreenPointToRay(point);
             var cardPlane = new Plane(Vector3.up, new Vector3(0f, DragHeight, 0f));
             var tablePlane = new Plane(Vector3.up, Vector3.zero);
             if (!cardPlane.Raycast(ray, out var cardDistance) || !tablePlane.Raycast(ray, out var tableDistance)) return false;
@@ -333,7 +405,7 @@ namespace Game.Presentation.Battle
                 if (i == dragIndex)
                 {
                     // 끄는 카드: 포인터 아래 0.6 높이 평면. 제출선을 넘으면 기울기 0.
-                    views[i].SetTarget(transform.InverseTransformPoint(dragWorldPoint), IsOverLine ? 0f : dragTilt, 1f);
+                    views[i].SetTarget(InFrontOfHand(transform.InverseTransformPoint(dragWorldPoint)), IsOverLine ? 0f : dragTilt, 1f);
                     views[i].SetHovered(true);
                     views[i].SetSelected(false);
                     continue;

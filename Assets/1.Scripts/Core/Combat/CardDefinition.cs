@@ -163,7 +163,12 @@ namespace Game.Core.Combat
         public bool IsBasic => Tier == CardTier.Basic;
 
         /// <summary>호환용: 이름은 문자열 표에 있으므로 id를 돌려준다.</summary>
-        public string Name => Id;
+        public string Name => DraftName ?? Id;
+        public int DraftNumber { get; }
+        public string DraftName { get; }
+        public string DraftText { get; }
+        public string DraftRarity { get; }
+        public CardCycle Cycle { get; }
 
         /// <summary>
         /// 이 카드가 막힌 양·막히지 않은 양을 읽는가(30005·30105). 적 덱에는 넣을 수 없다(적 편 막힘은 미정, 6-2).
@@ -171,7 +176,8 @@ namespace Game.Core.Combat
         /// </summary>
         public bool ReadsDamageOutcome { get; }
 
-        public CardDefinition(string id, CardTier tier, int cost, int? price, bool removable, IEnumerable<CardDie> dice)
+        public CardDefinition(string id, CardTier tier, int cost, int? price, bool removable, IEnumerable<CardDie> dice,
+            CardCycle cycle = null, string draftName = null, string draftText = null, string draftRarity = null, int draftNumber = 0)
         {
             if (string.IsNullOrWhiteSpace(id))
                 throw new ArgumentException("A card ID is required.", nameof(id));
@@ -193,6 +199,11 @@ namespace Game.Core.Combat
             }
 
             Id = id;
+            Cycle = cycle ?? CardCycle.None;
+            DraftNumber = draftNumber;
+            DraftName = draftName;
+            DraftText = draftText;
+            DraftRarity = draftRarity;
             Tier = tier;
             Cost = cost;
             Price = price;
@@ -298,6 +309,9 @@ namespace Game.Core.Combat
             if (op.Times != null) Value(card, n, k, op.Times);
             switch (op.Kind)
             {
+                case CardOpKind.ResultAdd:
+                    if (phase != CardPhase.Before) throw Fail(card, n, "result modifiers must precede resolution.");
+                    break;
                 case CardOpKind.Add:
                 case CardOpKind.Sub:
                 case CardOpKind.Mul:

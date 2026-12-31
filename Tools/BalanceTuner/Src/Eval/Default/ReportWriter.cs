@@ -46,9 +46,9 @@ namespace BalanceTuner.Eval.Default
 
         private static void Boss(StringBuilder text, EvaluationResult result)
         {
-            text.AppendLine("### 보스 36칸 (9행 × 균등·집중 × L 2.0·5.0)");
+            text.AppendLine("### 보스 36칸 (9행 × 균등·집중 × L 2.0·3.0)");
             text.AppendLine();
-            text.AppendLine("시작 체력은 진입 순서 1·2·3번째에 60·100·160, 상점은 6·12·18회 뒤 빌드(균등·집중). 승률 허용은 L=2.0이 55~85 %, L=5.0이 35 % 이하(탈락선), 점수 목표 구간은 입력 설정 파일(scoring)이 정한다(표의 「점수 목표」 열).");
+            text.AppendLine("시작 체력은 진입 순서 1·2·3번째에 60·100·160, 상점은 6·12·18회 뒤 빌드(균등·집중). 승률 허용은 L=2.0이 55~85 %, L=3.0이 35 % 이하(탈락선), 점수 목표 구간은 입력 설정 파일(scoring)이 정한다(표의 「점수 목표」 열).");
             text.AppendLine();
             text.AppendLine("| 팩(보스) | 진입 순서 | 상점 | 빌드 | 시작 체력 | L | 승/전체 | 승률 | 점수 목표 | 판정 | 단계 전환 | 평균 받은 피해 |");
             text.AppendLine("| ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: | --- | --- | ---: | ---: |");
@@ -79,9 +79,9 @@ namespace BalanceTuner.Eval.Default
 
         private static void Easy(StringBuilder text, EvaluationResult result)
         {
-            text.AppendLine("### 일반 1번째 쉬움 (테마 3 × L 1.0·5.0, 기본 덱·상점 0)");
+            text.AppendLine("### 일반 1번째 쉬움 (테마 3 × L 1.0·3.0, 기본 덱·상점 0)");
             text.AppendLine();
-            text.AppendLine("시작 체력은 데이터 JSON의 시작 체력. 탈락선은 L=1.0이 90 % 미만, L=5.0이 80 % 초과(무위험). 점수 목표 구간은 입력 설정 파일(scoring)이 정한다.");
+            text.AppendLine("시작 체력은 데이터 JSON의 시작 체력. 탈락선은 L=1.0이 90 % 미만, L=3.0이 80 % 초과(무위험). 점수 목표 구간은 입력 설정 파일(scoring)이 정한다.");
             text.AppendLine();
             text.AppendLine("| 팩 | L | 승/전체 | 승률 | 점수 목표 | 판정 | 평균 받은 피해 |");
             text.AppendLine("| ---: | ---: | ---: | ---: | --- | --- | ---: |");

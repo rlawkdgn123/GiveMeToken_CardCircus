@@ -15,6 +15,9 @@ namespace Game.Core.Combat
     {
         public int InstanceId { get; }
         public CardDefinition Definition { get; }
+        public int Preservation { get; internal set; }
+        public int Retentions { get; internal set; }
+        public int DiscardCount { get; internal set; }
 
         internal BattleCard(int instanceId, CardDefinition definition)
         {
@@ -28,8 +31,9 @@ namespace Game.Core.Combat
         private readonly HealthPaymentPreview payment;
 
         public BattleCard Card { get; }
-        public int Cost => Card.Definition.Cost;
+        public int Cost { get; }
         public BigInteger HealthAfterPayment => payment.HealthAfterPayment;
+        public bool CanAfford => HealthAfterPayment >= 0;
         public bool WouldBeFatal => payment.WouldBeFatal;
 
         /// <summary>
@@ -37,10 +41,11 @@ namespace Game.Core.Combat
         /// </summary>
         public bool HasSupportedEffect => true;
 
-        internal CardPlayPreview(BattleCard card, BigInteger playerHealth)
+        internal CardPlayPreview(BattleCard card, BigInteger playerHealth, int? cost = null)
         {
             Card = card;
-            payment = new HealthPaymentPreview(playerHealth, card.Definition.Cost);
+            Cost = cost ?? card.Definition.Cost;
+            payment = new HealthPaymentPreview(playerHealth, Cost);
         }
     }
 
@@ -51,7 +56,10 @@ namespace Game.Core.Combat
     public sealed class BattleActionResult
     {
         public BattleCard Card { get; internal set; }
-        public int PaidCost => Card?.Definition.Cost ?? 0;
+        public CardSubmission Submission { get; internal set; }
+        public IReadOnlyList<int> EchoInstanceIds { get; internal set; } = Array.Empty<int>();
+        public int AppliedWarmup { get; internal set; }
+        public int PaidCost { get; internal set; }
 
         private static readonly IReadOnlyList<PileMove> NoMoves = Array.AsReadOnly(Array.Empty<PileMove>());
 

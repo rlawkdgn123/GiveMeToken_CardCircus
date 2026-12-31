@@ -131,16 +131,18 @@ namespace Game.App.Runs
 
         /// <summary>적 덱(N40)의 카드 id를 전투 데이터의 카드 카탈로그(기본 카드 포함)에서 찾고, 없으면 상점 카드 목록에서 찾는다.</summary>
         private CardDefinition FindCatalogCard(string cardId) =>
-            combat.FindCard(cardId) ?? shopSettings.Cards?.Products.FirstOrDefault(product => product.Card.Id == cardId)?.Card;
+            combat.FindEnemyCard(cardId) ?? shopSettings.Cards?.Products.FirstOrDefault(product => product.Card.Id == cardId)?.Card;
 
         public IReadOnlyList<SixSidedDie> Dice => run.Dice;
         public IReadOnlyList<ShopOffer> ModificationOffers => Phase == RunPhase.Shop ? run.ModificationOffers : Array.Empty<ShopOffer>();
         public IReadOnlyList<ShopCardOffer> CardOffers => Phase == RunPhase.Shop ? run.CardOffers : Array.Empty<ShopCardOffer>();
         public BigInteger? NextRerollCost => Phase == RunPhase.Shop ? run.NextRerollCost : null;
 
+        private readonly bool shopAfterElite;
         public RunProgression(CombatData combat, ShopSettings shopSettings, IReadOnlyList<SixSidedDie> startingDice,
-            int seed, EventCatalog events = null, IEnumerable<InnovationDefinition> innovations = null)
+            int seed, EventCatalog events = null, IEnumerable<InnovationDefinition> innovations = null, bool shopAfterElite = true)
         {
+            this.shopAfterElite = shopAfterElite;
             this.combat = combat ?? throw new ArgumentNullException(nameof(combat));
             this.shopSettings = shopSettings ?? throw new ArgumentNullException(nameof(shopSettings));
             // 데이터 불변식: 챕터마다 이벤트 노드 EventCount개가 있으니 그만큼 이벤트가 뽑혀야 한다. 어긋나면 챕터 중간에
@@ -245,7 +247,7 @@ namespace Game.App.Runs
         /// <summary>레버리지 고르기 간판(ART_BIBLE 6.12)의 최솟값(10 = 1.0). <c>combat.Rules</c> 그대로.</summary>
         public int LeverageMinimumTenths => combat.Rules.MinimumLeverageTenths;
 
-        /// <summary>레버리지 고르기 간판의 최댓값(50 = 5.0). <c>combat.Rules</c> 그대로.</summary>
+        /// <summary>레버리지 고르기 간판의 최댓값(30 = 3.0). <c>combat.Rules</c> 그대로.</summary>
         public int LeverageMaximumTenths => combat.Rules.MaximumLeverageTenths;
 
         /// <summary>레버리지 고르기 간판의 한 칸(1 = 0.1). <c>combat.Rules</c> 그대로.</summary>
@@ -254,8 +256,8 @@ namespace Game.App.Runs
         /// <summary>
         /// 레버리지 간판의 「승리 보상 {0} · 오버킬이면 {1}」 미리보기(battle.leverage.reward, UI_TEXT_1 9절). 코어 승리 보상 식
         /// <see cref="CombatRules.VictoryReward"/>를 그대로 쓰며, 대기 적의 시작 인력 M을 한 번에 쓰러뜨리는 때로 계산한다:
-        /// 오버킬 아님 = 마무리 타격이 남은 인력과 같은 경우 = ceil(M × L)({0}), 오버킬 = 마무리 타격이 남은 인력보다 1 큰 경우
-        /// = ceil((M + 오버킬 보상) × L)({1}). 실제 승리 보상은 마무리 타격 직전 남은 인력과 무관하게 이 두 값 중 하나다.
+        /// 오버킬 아님 = 마무리 타격이 남은 인력과 같은 경우 = ceil(M × R)({0}), 오버킬 = 마무리 타격이 남은 인력보다 1 큰 경우
+        /// = ceil((M + 오버킬 보상) × R)({1}), R = <see cref="CombatRules.RewardFactorThousandths"/>. 실제 승리 보상은 마무리 타격 직전 남은 인력과 무관하게 이 두 값 중 하나다.
         /// 전투 시작 전(BattleReady)이고 L이 범위·간격 안일 때만 값이 있고, 그 밖(이벤트 전투는 이미 Battle 단계)이면 null.
         /// </summary>
         public BigInteger? PreviewVictoryReward(int leverageTenths, bool overkill)
@@ -267,6 +269,10 @@ namespace Game.App.Runs
             return combat.Rules.VictoryReward(manpower, manpower, overkill ? manpower + 1 : manpower, leverageTenths);
         }
 
+        /// <summary>레버리지 간판에 보이는 보상 배율(1000 = 1.0). L이 범위·간격 밖이면 null.</summary>
+        public int? PreviewRewardFactorThousandths(int leverageTenths) =>
+            combat.Rules.IsValidLeverage(leverageTenths) ? combat.Rules.RewardFactorThousandths(leverageTenths) : (int?)null;
+
         public void StartBattle(int leverageTenths)
         {
             RequirePhase(RunPhase.BattleReady);
@@ -276,7 +282,7 @@ namespace Game.App.Runs
         /// <param name="eventBattle">이벤트 전투면 일반 승리 보상이 없다(T83).</param>
         private void StartPendingBattle(int leverageTenths, bool eventBattle = false)
         {
-            run.StartBattle(pendingEnemy, battleRandom, leverageTenths, BaseCardFaceBonus, rerollStacks,
+            run.StartBattle(pendingEnemy, battleRandom, leverageTenths, BaseCardFaceBonus, rerollStacks + extraBattleRerolls,
                 grantsVictoryReward: !eventBattle, enemyCards: FindCatalogCard);
             Phase = RunPhase.Battle;
         }
@@ -319,6 +325,14 @@ namespace Game.App.Runs
                 return;
             }
 
+            if (!shopAfterElite && battle.Enemy.Tier == EnemyTier.Elite)
+            {
+                run.FinishBattleWithoutShop(battle.PlayerHealth);
+                CompleteNodeCard();
+                pendingEnemy = null;
+                AdvanceNodes();
+                return;
+            }
             run.OpenShop(shopSettings, ShopVisits + 1, shopRandom, shopCardRandom);
             ShopVisits++;
             CompleteNodeCard();
@@ -388,6 +402,7 @@ namespace Game.App.Runs
         {
             RequirePhase(RunPhase.Shop);
             run.LeaveShop();
+            if (shopExitHealing > 0) run.AddEventHealth(shopExitHealing);
             AdvanceNodes();
         }
 

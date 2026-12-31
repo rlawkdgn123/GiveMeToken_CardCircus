@@ -14,10 +14,14 @@ namespace Game.Presentation.Battle
     /// </summary>
     public sealed class LeverageBoardView : MonoBehaviour
     {
-        public const float Width = 6.6f;
-        public const float Height = 3.2f;
+        public const float Width = 5.55f;
+        public const float Height = 2.38f;
         private const float BarWidth = 4.6f;
-        private const float BarY = -0.05f;
+        private const float BarY = -0.25f;
+        private Transform controls;
+        private Transform outcome;
+        private bool entering;
+        public bool IsDragging { get; private set; }
 
         private int minimum;
         private int maximum;
@@ -51,6 +55,7 @@ namespace Game.Presentation.Battle
             view.step = stepTenths;
             view.Build();
             view.Set(initialTenths, false);
+            view.SlideIn();
             return view;
         }
 
@@ -68,6 +73,7 @@ namespace Game.Presentation.Battle
         public bool HandleClick(RaycastHit hit, out bool confirmed)
         {
             confirmed = false;
+            if (entering) return false;
             var collider = hit.collider;
             if (collider == null) return false;
             if (collider == minusButton) { Nudge(-1); return true; }
@@ -75,11 +81,30 @@ namespace Game.Presentation.Battle
             if (collider == confirmButton) { confirmed = true; return true; }
             if (collider != barHit) return false;
 
-            var local = transform.InverseTransformPoint(hit.point);
+            IsDragging = true;
+            SetFromPoint(hit.point);
+            return true;
+        }
+
+        // 막대 밖으로 손을 움직여도 손을 뗄 때까지 같은 평면 위의 가로 좌표를 추적한다.
+        public void Drag(Ray ray, bool isPressed)
+        {
+            var plane = new Plane(controls.forward, barHit.transform.position);
+            if (plane.Raycast(ray, out var distance)) SetFromPoint(ray.GetPoint(distance));
+            IsDragging = isPressed;
+        }
+
+        private void OnApplicationFocus(bool focused)
+        {
+            if (!focused) IsDragging = false;
+        }
+
+        private void SetFromPoint(Vector3 point)
+        {
+            var local = controls.InverseTransformPoint(point);
             var t = Mathf.Clamp01((local.x + BarWidth * 0.5f) / BarWidth);
             var stepsFromMin = Mathf.RoundToInt(t * (maximum - minimum) / step);
             Set(minimum + stepsFromMin * step, true);
-            return true;
         }
 
         /// <summary>「1.0」처럼 소수 한 자리로 적는다(코어 값 tenths를 그대로 옮겨 적을 뿐 계산하지 않는다).</summary>
@@ -100,57 +125,76 @@ namespace Game.Presentation.Battle
         private float BarX(int tenths) =>
             maximum == minimum ? 0f : -BarWidth * 0.5f + BarWidth * (tenths - minimum) / (float)(maximum - minimum);
 
+        private void SlideIn()
+        {
+            entering = true;
+            StartCoroutine(Tween.Run(0.34f, Ease.OutCubic, t =>
+            {
+                var x = Mathf.Lerp(15f, Width * 0.5f + 0.2f, t);
+                controls.localPosition = new Vector3(-x, -0.94f, 0f);
+                outcome.localPosition = new Vector3(x, -0.94f, 0f);
+                if (t >= 1f) entering = false;
+            }));
+        }
+
         private void Build()
         {
-            PanelModels.Create(transform, "Board", new Vector2(Width, Height), new Vector3(0f, 0f, 0.02f), ArtPalette.Soot, 0.12f);
+            controls = PrimitiveFactory.Empty(transform, "Multiplier").transform;
+            outcome = PrimitiveFactory.Empty(transform, "Stakes").transform;
+            foreach (var panel in new[] {controls, outcome})
+                PanelModels.Create(panel, "Board", new Vector2(Width, Height), new Vector3(0f, 0f, 0.02f), ArtPalette.Soot, 0.12f);
 
-            var title = PrimitiveFactory.Text(transform, "Title", UiText.Get("battle.leverage.title", "레버리지"), 2.2f, ArtPalette.Mustard,
-                new Vector3(-Width * 0.5f + 0.3f, Height * 0.5f - 0.3f, -0.03f), true, TextAlignmentOptions.Left);
-            title.rectTransform.pivot = new Vector2(0f, 0.5f);
+            PrimitiveFactory.Text(controls, "Title", UiText.Get("battle.leverage.title", "레버리지"), 2f, ArtPalette.Mustard,
+                new Vector3(0f, 0.85f, -0.03f), true);
 
-            valueText = PrimitiveFactory.Text(transform, "Value", string.Empty, 5f, ArtPalette.Candle, new Vector3(0f, 0.75f, -0.03f), true);
-            minusButton = Button("Minus", "−", new Vector3(-1.55f, 0.75f, 0f), new Vector2(0.6f, 0.5f), ArtPalette.Bone);
-            plusButton = Button("Plus", "+", new Vector3(1.55f, 0.75f, 0f), new Vector2(0.6f, 0.5f), ArtPalette.Bone);
+            valueText = PrimitiveFactory.Text(controls, "Value", string.Empty, 4.7f, ArtPalette.Candle, new Vector3(0f, 0.35f, -0.03f), true);
+            minusButton = Button(controls, "Minus", "−", new Vector3(-1.97f, 0.38f, 0f), new Vector2(0.65f, 0.5f), ArtPalette.Bone);
+            plusButton = Button(controls, "Plus", "+", new Vector3(1.97f, 0.38f, 0f), new Vector2(0.65f, 0.5f), ArtPalette.Bone);
 
             // 범위 막대: Rail 띠 + 정수 배율 눈금·숫자 + Candle 표식. 띠를 누르면 가장 가까운 간격 값으로.
-            var bar = PrimitiveFactory.Quad(transform, "Bar", new Vector2(BarWidth, 0.12f), MaterialLibrary.Unlit(ArtPalette.Rail),
+            var bar = PrimitiveFactory.Quad(controls, "Bar", new Vector2(BarWidth, 0.12f), MaterialLibrary.Unlit(ArtPalette.Rail),
                 new Vector3(0f, BarY, -0.02f));
-            var hitBox = PrimitiveFactory.Empty(transform, "BarHit", new Vector3(0f, BarY, -0.02f));
+            var hitBox = PrimitiveFactory.Empty(controls, "BarHit", new Vector3(0f, BarY, -0.02f));
             var box = hitBox.AddComponent<BoxCollider>();
-            box.size = new Vector3(BarWidth + 0.2f, 0.45f, 0.05f);
+            box.size = new Vector3(BarWidth + 0.3f, 0.6f, 0.05f);
             barHit = box;
             for (var tick = (minimum + 9) / 10 * 10; tick <= maximum; tick += 10)
             {
-                PrimitiveFactory.Quad(transform, "Tick", new Vector2(0.03f, 0.22f), MaterialLibrary.Unlit(ArtPalette.Mustard),
+                PrimitiveFactory.Quad(controls, "Tick", new Vector2(0.03f, 0.22f), MaterialLibrary.Unlit(ArtPalette.Mustard),
                     new Vector3(BarX(tick), BarY, -0.03f));
-                PrimitiveFactory.Text(transform, "TickLabel", (tick / 10).ToString(CultureInfo.InvariantCulture), 1.5f, ArtPalette.BoneDim,
+                PrimitiveFactory.Text(controls, "TickLabel", (tick / 10).ToString(CultureInfo.InvariantCulture), 1.5f, ArtPalette.BoneDim,
                     new Vector3(BarX(tick), BarY - 0.25f, -0.03f));
             }
 
-            marker = PrimitiveFactory.Quad(transform, "Marker", new Vector2(0.1f, 0.34f), MaterialLibrary.Unlit(ArtPalette.Candle),
+            marker = PrimitiveFactory.Quad(controls, "Marker", new Vector2(0.16f, 0.32f), MaterialLibrary.Unlit(ArtPalette.Candle),
                 new Vector3(0f, BarY, -0.04f)).transform;
             bar.name = "Bar";
 
-            damageLine = Line("DamageLine", -0.6f);
-            rewardLine = Line("RewardLine", -0.9f);
-            confirmButton = Button("Confirm", UiText.Get("battle.leverage.confirm", "이 배율로 시작"),
-                new Vector3(Width * 0.5f - 1.25f, -Height * 0.5f + 0.32f, 0f), new Vector2(2.2f, 0.45f), ArtPalette.Mustard);
+            PrimitiveFactory.Text(controls, "Hint", "막대를 끌어 배율 조절", 1.6f, ArtPalette.Bone,
+                new Vector3(0f, -0.85f, -0.03f), false);
+            damageLine = Line("DamageLine", 0.68f);
+            rewardLine = Line("RewardLine", 0.22f);
+            confirmButton = Button(outcome, "Confirm", UiText.Get("battle.leverage.confirm", "이 배율로 시작"),
+                new Vector3(0f, -0.54f, 0f), new Vector2(4.65f, 0.67f), ArtPalette.Mustard);
         }
 
         private TextMeshPro Line(string name, float y)
         {
-            var line = PrimitiveFactory.Text(transform, name, string.Empty, 1.7f, ArtPalette.Bone,
+            var line = PrimitiveFactory.Text(outcome, name, string.Empty, 2f, ArtPalette.Bone,
                 new Vector3(-Width * 0.5f + 0.3f, y, -0.03f), false, TextAlignmentOptions.Left);
             line.rectTransform.pivot = new Vector2(0f, 0.5f);
             line.rectTransform.sizeDelta = new Vector2(Width - 0.6f, 0.3f);
             line.textWrappingMode = TextWrappingModes.NoWrap;
+            line.enableAutoSizing = true;
+            line.fontSizeMin = 1.25f;
+            line.fontSizeMax = 2f;
             return line;
         }
 
-        private Collider Button(string name, string label, Vector3 localPosition, Vector2 size, Color32 color)
+        private Collider Button(Transform panel, string name, string label, Vector3 localPosition, Vector2 size, Color32 color)
         {
-            var board = PanelModels.Create(transform, name, size, localPosition + new Vector3(0f, 0f, 0.005f), ArtPalette.Rail, 0.06f);
-            PrimitiveFactory.Text(transform, name + "Label", label, size.y * 4.4f, color, localPosition + new Vector3(0f, 0f, -0.04f), true);
+            var board = PanelModels.Create(panel, name, size, localPosition + new Vector3(0f, 0f, 0.005f), ArtPalette.Rail, 0.06f);
+            PrimitiveFactory.Text(panel, name + "Label", label, size.y * 4.4f, color, localPosition + new Vector3(0f, 0f, -0.04f), true);
             return board.AddComponent<BoxCollider>(); // 간판 루트 localScale이 크기라 단위 상자가 간판을 덮는다
         }
     }

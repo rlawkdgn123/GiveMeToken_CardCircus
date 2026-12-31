@@ -22,6 +22,7 @@ namespace Game.Presentation.Flow
 
         private void Update()
         {
+            if(SettingsOverlay.Blocked)return;
             var keyboard = Keyboard.current;
             var flow = GameFlow.Current;
             if (keyboard == null || flow == null || flow.Run == null)

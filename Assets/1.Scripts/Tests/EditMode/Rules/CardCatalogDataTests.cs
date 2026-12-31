@@ -235,9 +235,12 @@ namespace Game.Rules.Tests
                     if (card.Tier != CardTier.Strong || card.Cost != 4 || card.Price != 10)
                         failures.Add($"{card.Id}: strong card must be cost 4, price 10 (got {card.Tier} {card.Cost} {card.Price})");
                 }
-                else if (card.Tier != CardTier.Normal || card.Cost != 3 || card.Price != 6)
+                else
                 {
-                    failures.Add($"{card.Id}: normal card must be cost 3, price 6 (got {card.Tier} {card.Cost} {card.Price})");
+                    var value = Expected.Single(row => row.Id == card.Id);
+                    int price = value.Damage + value.Block >= 14 ? 8 : 6;
+                    if (card.Tier != CardTier.Normal || card.Cost != 3 || card.Price != price)
+                        failures.Add($"{card.Id}: normal card must be cost 3, price {price} (got {card.Tier} {card.Cost} {card.Price})");
                 }
             }
 
@@ -277,9 +280,9 @@ namespace Game.Rules.Tests
         [Test]
         public void ShopCardsAreSellableThroughTheirTier()
         {
-            // 상점 상품은 카드의 등급에서 온다(기본 카드는 상품이 될 수 없다).
-            foreach (var card in Catalog().Where(card => !card.IsBasic))
-                Assert.That(card.Price, Is.EqualTo(card.Tier == CardTier.Strong ? 10 : 6), card.Id);
+            var shop = Game.Core.Shop.ShopCardSettings.FromCatalog(3, 6, 10, Catalog(), 80, 20);
+            Assert.That(shop.Products.Count, Is.EqualTo(101));
+            Assert.That(shop.Products.Count(product => product.Card.Price == 8), Is.EqualTo(22));
         }
 
         // ---- 형식 대표 사례(JSON → 모델) ----

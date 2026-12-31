@@ -1187,7 +1187,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1521442456854542
-    m_Localized: "Victory reward {0} \xB7 {1} with overkill"
+    m_Localized: "Victory reward \xD7 {2} \u2192 {0} \xB7 {1} with overkill"
     m_Metadata:
       m_Items: []
   - m_Id: 1604675223674895

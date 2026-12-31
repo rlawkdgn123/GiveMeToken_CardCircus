@@ -33,6 +33,8 @@ namespace Game.Project.Tests
             Assert.That(run.PreviewVictoryReward(20, false), Is.Not.Null);
             Assert.That(run.PreviewVictoryReward(9, false), Is.Null, "below the minimum");
             Assert.That(run.PreviewVictoryReward(51, true), Is.Null, "above the maximum");
+            Assert.That(run.PreviewRewardFactorThousandths(20), Is.EqualTo(2000), "this fixture pays the full leverage");
+            Assert.That(run.PreviewRewardFactorThousandths(51), Is.Null, "above the maximum");
 
             run.StartBattle(20);
             Assert.That(run.PreviewVictoryReward(20, false), Is.Null, "the battle has started");

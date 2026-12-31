@@ -32,6 +32,8 @@ namespace Game.Presentation.Battle
         private RectTransform panel;
         private TextMeshProUGUI text;
 
+        internal Vector2 Size => panel.sizeDelta;
+        internal void PlaceAt(float x,float y) => panel.anchoredPosition = new Vector2(x,y);
         public bool IsShown => panel != null && panel.gameObject.activeSelf;
 
         public static HoverInfoPanel Create(Transform parent)

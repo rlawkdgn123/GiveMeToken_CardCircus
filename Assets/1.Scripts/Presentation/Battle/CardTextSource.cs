@@ -20,11 +20,14 @@ namespace Game.Presentation.Battle
         public static string EffectTextKey(string cardId) => "card." + cardId + ".text";
 
         public static string GetName(CardDefinition card) =>
-            card == null ? string.Empty : UiText.Get($"card.{card.Id}.name", card.Name);
+            card == null ? string.Empty : card.DraftName ?? UiText.Get($"card.{card.Id}.name", card.Name);
 
         public string Describe(CardDefinition card, BigInteger baseCardFaceBonus = default)
         {
             if (card == null) return string.Empty;
+            if (card.DraftText != null) return card.DraftText;
+            if (card.IsBasic && card.DraftName != null) return DescribeDamage(card) +
+                (baseCardFaceBonus > 0 ? $" (눈 +{baseCardFaceBonus})" : "");
 
             var key = EffectTextKey(card.Id);
             if (card.IsBasic && baseCardFaceBonus > 0)

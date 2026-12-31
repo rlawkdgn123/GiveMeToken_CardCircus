@@ -23,6 +23,7 @@ namespace Game.App.Runs
         public IReadOnlyList<ShopOffer> ModificationOffers => shop?.Offers ?? Array.Empty<ShopOffer>();
         public IReadOnlyList<ShopCardOffer> CardOffers => shop?.CardOffers ?? Array.Empty<ShopCardOffer>();
         public BigInteger? NextRerollCost => shop?.NextRerollCost;
+        public BigInteger? NextCardRerollCost => shop?.NextCardRerollCost;
 
         public RunState(CombatData balance, IReadOnlyList<SixSidedDie> startingDice)
         {
@@ -86,6 +87,7 @@ namespace Game.App.Runs
             shop?.PreviewPurchase(option, health);
 
         public HealthPaymentPreview? PreviewReroll() => shop?.PreviewReroll(health);
+        public HealthPaymentPreview? PreviewCardReroll() => shop?.PreviewCardReroll(health);
 
         /// <summary>이번 판에 완료한 카드 제거 횟수(T76 가격 누적 기준).</summary>
         public int CardRemovals { get; private set; }
@@ -145,6 +147,15 @@ namespace Game.App.Runs
                 return false;
 
             health = result.RemainingBalance;
+            return true;
+        }
+
+        public bool TryCardReroll(out BigInteger remainingHealth)
+        {
+            remainingHealth = Health;
+            if (shop == null || health <= 0 || !shop.TryCardReroll(health, out remainingHealth))
+                return false;
+            health = remainingHealth;
             return true;
         }
 

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using Game.Core.Combat;
+using Game.Core.Dice;
 using Game.Core.Events;
 using Game.Core.Shop;
 
@@ -20,6 +21,10 @@ namespace Game.App.Runs
         public BigInteger BaseCardFaceBonus { get; private set; }
         public int RerollStacks => Battle?.RemainingRerollStacks ?? rerollStacks;
         public BigInteger LastBossHealthReward { get; private set; }
+        public BigInteger BossFaceReward => combat.Rules.BossFaceBonus;
+        public int BossRerollReward => combat.BossRewards?.RerollStacks ?? 0;
+        private int extraBattleRerolls;
+        private int shopExitHealing;
         public IReadOnlyList<InnovationDefinition> OwnedInnovations { get; }
         public IReadOnlyList<InnovationDefinition> InnovationChoices { get; private set; } = Array.Empty<InnovationDefinition>();
         public EventDefinition CurrentEvent { get; private set; }
@@ -181,8 +186,42 @@ namespace Game.App.Runs
             var innovation = InnovationChoices.FirstOrDefault(choice => choice.Id == id);
             if (innovation == null)
                 throw new ArgumentException("The innovation was not offered.", nameof(id));
+            ApplyInnovation(innovation);
             ownedInnovations.Add(innovation);
             FinishBossReward();
+        }
+
+        // A-10 이전 시험 풀. 교체할 때는 GameFlow.CreateRun에 정식 목록을 주입한다.
+        public static InnovationDefinition[] TrialInnovations() => new[]
+        {
+            new InnovationDefinition("encore", "앙코르", "전투를 시작할 때마다\n재굴림 1회 추가", "battleRerolls", "1", 1),
+            new InnovationDefinition("rest", "막간 휴식", "상점을 떠날 때마다\n체력 2 회복", "shopHeal", "2", 1),
+            new InnovationDefinition("training", "기본기", "기본 공격과 수비의\n주사위 눈금 +1", "baseBonus", "1", 1),
+            new InnovationDefinition("net", "안전망", "각 주사위의 가장 낮은\n면 하나에 +2", "lowestFace", "2", 1),
+            new InnovationDefinition("trapeze", "공중곡예", "각 주사위의 가장 높은\n면 하나에 +1", "highestFace", "1", 1)
+        };
+
+        private void ApplyInnovation(InnovationDefinition innovation)
+        {
+            int amount = int.Parse(innovation.Parameters, System.Globalization.CultureInfo.InvariantCulture);
+            switch (innovation.Kind)
+            {
+                case "battleRerolls": extraBattleRerolls += amount; break;
+                case "shopHeal": shopExitHealing += amount; break;
+                case "baseBonus": BaseCardFaceBonus += amount; break;
+                case "lowestFace":
+                case "highestFace":
+                    int face = innovation.Kind == "lowestFace" ? 0 : SixSidedDie.FaceCount - 1;
+                    var upgraded = run.Dice.Select(die =>
+                    {
+                        var faces = die.Faces.ToArray();
+                        faces[face] += amount;
+                        return new SixSidedDie(faces);
+                    }).ToArray();
+                    run.ReplaceEventDice(Array.AsReadOnly(upgraded));
+                    break;
+                default: throw new InvalidOperationException($"Unknown innovation kind: {innovation.Kind}");
+            }
         }
 
         private void CompleteEventBattle(BattleState battle)

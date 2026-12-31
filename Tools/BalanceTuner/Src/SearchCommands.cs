@@ -77,14 +77,17 @@ namespace BalanceTuner
             string tablePath = Path.Combine(options.Out, "final_candidates.md");
             File.WriteAllText(logPath, log, new UTF8Encoding(false));
             File.WriteAllText(tablePath, table, new UTF8Encoding(false));
+            string detailPath = Path.Combine(options.Out, "search_detail.tsv");
+            string detail = DetailTable.Format(first, first.EvaluatorName, baseline.OldPool);
+            File.WriteAllText(detailPath, detail, new UTF8Encoding(false));
             Console.WriteLine("[" + Notice.Banner(baseline.OldPool) + "]");
             Console.WriteLine($"평가 {first.Evaluations}회(상한 {options.MaxEvals}), 후보 {first.CandidatesTotal}개 중 {first.CandidatesSkipped}개 미평가, 전투 {first.Battles:N0}회");
-            Console.WriteLine($"로그 지문: {first.LogFingerprint}  출력: {ProjectPaths.Relative(data.ProjectRoot, logPath)}, {ProjectPaths.Relative(data.ProjectRoot, tablePath)}");
+            Console.WriteLine($"로그 지문: {first.LogFingerprint}  출력: {ProjectPaths.Relative(data.ProjectRoot, logPath)}, {ProjectPaths.Relative(data.ProjectRoot, tablePath)}, {ProjectPaths.Relative(data.ProjectRoot, detailPath)}");
 
             if (options.CheckReproducible)
             {
                 var second = RunOnce(data, options, baseline, Enumerate(data, options, baseline), out string again, out string tableAgain);
-                bool same = again == log && tableAgain == table;
+                bool same = again == log && tableAgain == table && DetailTable.Format(second, second.EvaluatorName, baseline.OldPool) == detail;
                 Console.WriteLine($"재현: {(same ? "동일" : "다름")} — 1회 {first.LogFingerprint}, 2회 {second.LogFingerprint}");
                 return same ? 0 : 3;
             }

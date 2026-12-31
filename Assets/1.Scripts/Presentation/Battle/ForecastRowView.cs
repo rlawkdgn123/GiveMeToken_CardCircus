@@ -57,12 +57,12 @@ namespace Game.Presentation.Battle
             view.catalog = catalog;
             view.textSource = new DefaultCardTextSource();
 
-            // 적 덱·적 버린 더미: 플레이어 더미와 같은 모형이지만 이름 없이 장수만, 누를 수 없다.
+            // 예고 칸 왼쪽의 두 숫자가 적 카드 수임을 명시한다.
             view.deckPile = PileView.Create(go.transform, ArtSlotKeys.TableDeckDraw, catalog,
-                BattleLayout.OnTable(BattleLayout.EnemyDeckPileSpot), pitchDegrees, camera, false);
+                BattleLayout.OnTable(BattleLayout.EnemyDeckPileSpot), pitchDegrees, camera, caption: "적이 뽑을 카드", plateBehind: true);
             view.deckPile.SetInteractable(false);
             view.discardPile = PileView.Create(go.transform, ArtSlotKeys.TableDeckDiscard, catalog,
-                BattleLayout.OnTable(BattleLayout.EnemyDiscardPileSpot), pitchDegrees, camera, false);
+                BattleLayout.OnTable(BattleLayout.EnemyDiscardPileSpot), pitchDegrees, camera, caption: "적이 버린 카드", plateBehind: true);
             view.discardPile.SetInteractable(false);
 
             view.EnsureFrames(BattleLayout.ForecastBaseSlotCount);

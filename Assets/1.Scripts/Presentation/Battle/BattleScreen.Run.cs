@@ -104,13 +104,16 @@ namespace Game.Presentation.Battle
             if (sampleRoll != null) StopCoroutine(sampleRoll);
             sampleRoll = null;
             sequenceBusy = false;
+            drawPile.gameObject.SetActive(true);
+            discardPile.gameObject.SetActive(true);
+            passBell.gameObject.SetActive(true);
             HookPileClicks();
 
             var battle = run.Battle;
             ShowEnemy(battle.Enemy);
 
             for (var i = 0; i < playerDice.Count && i < run.Dice.Count; i++) playerDice.SetFaces(i, run.Dice[i].Faces);
-            playerDice.ShowUnknown();
+            playerDice.ShowReady();
 
             // 적 덱 행(N40-LIVE)이면 주사위마다 자기 면(코어 EnemyDiceFaces)만 읽고, 옛 공격 필드(AttackFaces)는 읽지 않는다(휴면값).
             // 공격 주사위 적(EnemyDiceFaces == null)만 전부 같은 공격 면을 쓴다.
@@ -125,7 +128,7 @@ namespace Game.Presentation.Battle
             }
 
             if (deckFaces != null) enemyInfo.SetDeckFaces(deckFaces);
-            opponentDice.ShowUnknown();
+            opponentDice.ShowReady();
 
             RefreshFromState();
         }
@@ -137,10 +140,6 @@ namespace Game.Presentation.Battle
             hand.SetCards(battle.Hand.Select(card => new HandEntry(card.Definition, card)).ToList(), run.BaseCardFaceBonus);
             MarkSupported(battle);
             var ongoing = battle.Status == BattleStatus.Ongoing;
-            if (ongoing)
-            {
-                for (var i = 0; i < battle.Hand.Count; i++) hand.SetFatalWarning(i, battle.PreviewCard(i).WouldBeFatal);
-            }
 
             drawPile.SetCount(battle.DrawCount);
             discardPile.SetCount(battle.DiscardPile.Count);
@@ -155,7 +154,9 @@ namespace Game.Presentation.Battle
             // 덱 행은 상대 주사위 4자리 고정(DiceCount)이고 옛 공격 주사위 수(CurrentAttackDiceCount)는 읽지 않는다.
             ShowOpponentDiceCount(battle.EnemyDiceFaces != null ? EnemyDeckDefinition.DiceCount : battle.CurrentAttackDiceCount);
             playerDice.ShowRerollStack(battle.RemainingRerollStacks);
-            passBell.SetInteractable(ongoing && !sequenceBusy);
+            passBell.SetInteractable(ongoing && !sequenceBusy && battle.PendingPreservation == 0);
+            if (ongoing && battle.PendingPreservation > 0)
+                ShowBanner($"보존 {battle.PendingPreservation}을 받을 카드를 누르세요", ArtPalette.Candle);
         }
 
         /// <summary>효과가 구현되지 않은 카드(PreviewCard.HasSupportedEffect = false)는 감광한다. 낼 수 없는 카드라 사망 경고와 달리 어둡게 한다.</summary>
@@ -163,7 +164,12 @@ namespace Game.Presentation.Battle
         {
             if (battle.Status != BattleStatus.Ongoing) return;
             for (var i = 0; i < battle.Hand.Count && i < hand.Count; i++)
-                hand.ViewAt(i).SetSupported(battle.PreviewCard(i).HasSupportedEffect);
+            {
+                var preview = battle.PreviewCard(i);
+                hand.ViewAt(i).SetSupported(preview.HasSupportedEffect && preview.CanAfford);
+                hand.ViewAt(i).ShowPayableCost(preview.Cost);
+                hand.SetFatalWarning(i, preview.CanAfford && preview.WouldBeFatal);
+            }
         }
 
         /// <summary>상대 주사위 자리는 현재 공격 주사위 수(코어 값, 보스 단계 전환 반영)만큼만 보인다.</summary>
@@ -205,7 +211,7 @@ namespace Game.Presentation.Battle
         {
             if (run == null || healthMeter == null) return;
             UpdateFastForward();
-            if (IsDragBusy) return; // 끄는 중·확인 간판: 체력 미리보기는 끌기 시작 때 띄운 값을 그대로 둔다(BattleScreen.Drag.cs)
+            if (IsDragBusy || ChoosingPreservation) return; // 끄는 중·확인 간판: 체력 미리보기는 끌기 시작 때 띄운 값을 그대로 둔다(BattleScreen.Drag.cs)
             var battle = run.Battle;
             var index = hand.HoveredIndex;
             if (sequenceBusy || PileListOpen || battle == null || battle.Status != BattleStatus.Ongoing || index < 0 || index >= battle.Hand.Count)
@@ -216,6 +222,12 @@ namespace Game.Presentation.Battle
             }
 
             var preview = battle.PreviewCard(index);
+            if (!preview.CanAfford)
+            {
+                healthMeter.HidePreview();
+                ShowBanner("칩이 부족합니다", ArtPalette.Blood, true);
+                return;
+            }
             healthMeter.ShowPreview(battle.PlayerHealth, preview.HealthAfterPayment, preview.WouldBeFatal);
 
             // 사망 경고 호버 문구(§6.11).
@@ -230,6 +242,11 @@ namespace Game.Presentation.Battle
         {
             if (run == null || sequenceBusy || PileListOpen || IsDragBusy || run.Battle.Status != BattleStatus.Ongoing) return;
             if (index < 0 || index >= run.Battle.Hand.Count) return;
+            if (ChoosingPreservation)
+            {
+                SelectPreservation(index);
+                return;
+            }
 
             if (!run.Battle.PreviewCard(index).HasSupportedEffect)
             {
@@ -241,6 +258,7 @@ namespace Game.Presentation.Battle
         private void OnPassClicked()
         {
             if (run == null || sequenceBusy || PileListOpen || IsDragBusy || run.Battle.Status != BattleStatus.Ongoing) return;
+            if (ChoosingPreservation) return;
             StartCoroutine(PassSequence());
         }
 
@@ -278,6 +296,14 @@ namespace Game.Presentation.Battle
             // 3) T105: 카드 결과 재생. 코어 Evaluation.Entries를 일어난 순서대로(주사위 사용 = 굴림 → 결과, 사건 = 추가 피해·방어도 변화 등)
             //    재생하고, 지금 처리하는 칸을 카드 주사위 칸 줄에서 빛낸다. 피해·방어도 숫자는 모두 코어 값이다(PlayCardEntries).
             yield return PlayCardEntries(result, played);
+            var afterCard = battle.PlayerHealth + result.EnemyHealthLost - result.VictoryReward;
+            var delta = afterCard - healthAfterPayment;
+            if (!delta.IsZero)
+            {
+                healthMeter.Show(afterCard);
+                FloatingText.Spawn(this, transform, BigNumberFormat.Signed(delta),
+                    delta.Sign > 0 ? ArtPalette.Teal : ArtPalette.Blood, healthMeter.FloatAnchor, CameraPose.BattlePitch);
+            }
 
             // 4) 적 인력: 중간 차감 계산 없이 코어 최종값으로 한 번에 갱신
             enemyInfo.SetManpower(battle.EnemyManpower);
@@ -310,29 +336,6 @@ namespace Game.Presentation.Battle
                 HideBanner();
             }
 
-            if (result.Status == BattleStatus.Won)
-            {
-                if (enemyInfo != null) enemyInfo.Block.Show(BigInteger.Zero); // 쓰러진 적의 방패는 치운다
-                if (enemyStandee != null) yield return enemyStandee.PlayKnockOut();
-                if (result.DidOverkill)
-                {
-                    if (enemyInfo != null) enemyInfo.ShowOverkill(); // T84: 인력은 0으로, 옆에 오버킬 표식(넘친 양 숫자 없음)
-                    ShowBanner(UiText.Get("battle.overkill", "오버킬"), ArtPalette.Candle);
-                    yield return new WaitForSecondsRealtime(0.6f);
-                }
-
-                // 이벤트 전투는 끝나면 체력이 전투 전으로 복원되고(BOSS_EVENT_1 §5) 승리 보상이 체력에 남지 않는다.
-                // 전투 보상 「+n」을 띄우면 실제와 다른 숫자가 되므로 이벤트 전투에서는 띄우지 않는다(복원 값 표시는 API 대기).
-                if (battle.GrantsVictoryReward) // 코어 판정(이벤트 전투는 false, T83)
-                {
-                    FloatingText.Spawn(this, transform, BigNumberFormat.Signed(result.VictoryReward), ArtPalette.Candle,
-                        healthMeter.FloatAnchor, CameraPose.BattlePitch);
-                    healthMeter.Show(battle.PlayerHealth);
-                }
-                yield return FinishSequence(result.Status);
-                yield break;
-            }
-
             // 6) 적 카운트
             if (result.EnemyAttacked)
             {
@@ -340,7 +343,7 @@ namespace Game.Presentation.Battle
                 yield return enemyInfo.PunchCount();
                 yield return EnemyAttackSequence(result);
             }
-            else
+            else if (result.Status == BattleStatus.Ongoing)
             {
                 ShowEnemyCount(battle.RemainingEnemyCount);
                 yield return enemyInfo.PunchCount();
@@ -348,12 +351,36 @@ namespace Game.Presentation.Battle
 
             if (battle.Status != BattleStatus.Ongoing)
             {
+                if (battle.Status == BattleStatus.Won) yield return PlayVictory(result);
                 yield return FinishSequence(battle.Status);
                 yield break;
             }
 
             sequenceBusy = false;
             RefreshFromState();
+        }
+
+        // 반격으로 승리한 경우에도 적 턴 연출이 끝난 뒤 보상을 표시한다.
+        private IEnumerator PlayVictory(BattleActionResult result)
+        {
+            var battle = run.Battle;
+            if (enemyInfo != null) enemyInfo.Block.Show(BigInteger.Zero); // 쓰러진 적의 방패는 치운다
+            if (enemyStandee != null) yield return enemyStandee.PlayKnockOut();
+            if (result.DidOverkill)
+            {
+                if (enemyInfo != null) enemyInfo.ShowOverkill(); // T84: 인력은 0으로, 옆에 오버킬 표식(넘친 양 숫자 없음)
+                ShowBanner(UiText.Get("battle.overkill", "오버킬"), ArtPalette.Candle);
+                yield return new WaitForSecondsRealtime(0.6f);
+            }
+
+            // 이벤트 전투는 끝나면 체력이 전투 전으로 복원되고(BOSS_EVENT_1 §5) 승리 보상이 체력에 남지 않는다.
+            // 전투 보상 「+n」을 띄우면 실제와 다른 숫자가 되므로 이벤트 전투에서는 띄우지 않는다(복원 값 표시는 API 대기).
+            if (battle.GrantsVictoryReward) // 코어 판정(이벤트 전투는 false, T83)
+            {
+                FloatingText.Spawn(this, transform, BigNumberFormat.Signed(result.VictoryReward), ArtPalette.Candle,
+                    healthMeter.FloatAnchor, CameraPose.BattlePitch);
+                healthMeter.Show(battle.PlayerHealth);
+            }
         }
 
         private IEnumerator PassSequence()
@@ -371,6 +398,7 @@ namespace Game.Presentation.Battle
 
             if (run.Battle.Status != BattleStatus.Ongoing)
             {
+                if (run.Battle.Status == BattleStatus.Won) yield return PlayVictory(result);
                 yield return FinishSequence(run.Battle.Status);
                 yield break;
             }
@@ -574,14 +602,14 @@ namespace Game.Presentation.Battle
         /// 적 공격(T67 후속, T105): 적 덱 행이면 적 방어도가 사라진(코어: 턴 시작 0) 뒤 카드별(Plays 순서) 기록을 재생한다 — 상대 주사위가 굴러
         /// 타격 숫자가 뜨고 적이 방어도를 얻으면 적 방패가 선다. 공격 주사위 적은 코어가 굴린 눈(EnemyAttackRolls)으로 굴러 멈춘다.
         /// 그 뒤 결과 명판(타격 합 → 피해, 내 방어도가 막았으면 한 줄 더), 스탠디가 앞으로 튀고, 체력이 줄어든 양(EnemyHealthLost)만큼 줄며,
-        /// 내 방어도가 막았으면 「막음 n」 뒤 방패가 사라진다(코어: 적 턴 뒤 PlayerBlock 0). 화면은 합·배율·막힌 양을 따로 계산하지 않는다.
+        /// 내 방어도가 막았으면 「막음 n」 뒤 방벽으로 남은 방어도만 표시한다. 화면은 합·배율·막힌 양을 따로 계산하지 않는다.
         /// </summary>
         private IEnumerator EnemyAttackSequence(BattleActionResult result)
         {
             var battle = run.Battle;
             var turn = result.EnemyTurn;
             var rolls = result.EnemyAttackRolls;
-            if (rolls != null && rolls.Count > 0)
+            if (turn != null || (rolls != null && rolls.Count > 0))
             {
                 if (turn != null)
                 {
@@ -618,19 +646,21 @@ namespace Game.Presentation.Battle
                 ShowAttackResult(result);
             }
 
-            if (enemyStandee != null) yield return enemyStandee.PlayAttack();
+            if (enemyStandee != null && result.EnemyHitTotal.Sign > 0) yield return enemyStandee.PlayAttack();
             var healthLost = result.EnemyHealthLost;
             if (healthLost.Sign > 0)
                 FloatingText.Spawn(this, transform, "-" + BigNumberFormat.ToText(healthLost), ArtPalette.Blood,
                     healthMeter.FloatAnchor, CameraPose.BattlePitch);
-            healthMeter.Show(battle.PlayerHealth);
+            healthMeter.Show(battle.PlayerHealth - result.VictoryReward);
+            enemyInfo.SetManpower(battle.EnemyManpower);
             if (healthMeter.Block.IsShown)
             {
                 if (result.EnemyBlockedByPlayer.Sign > 0)
                     FloatingText.Spawn(this, transform,
                         UiText.Format("battle.hit.blocked", "막음 {0}", BigNumberFormat.ToText(result.EnemyBlockedByPlayer)),
                         ArtPalette.BoneDim, healthMeter.Block.FloatAnchor, CameraPose.BattlePitch, 2.8f, 0.8f);
-                yield return healthMeter.Block.Vanish(Pace);
+                if (result.PlayerBlockAfter > 0) healthMeter.Block.Show(result.PlayerBlockAfter);
+                else yield return healthMeter.Block.Vanish(Pace);
             }
 
             if (healthLost.Sign > 0) yield return Tween.Shake(healthMeter.transform, 0.08f, 0.25f);
@@ -688,7 +718,7 @@ namespace Game.Presentation.Battle
         /// </summary>
         private void OpenPileList(bool draw)
         {
-            if (run == null || run.Battle == null || sequenceBusy || PileListOpen || IsDragBusy) return;
+            if (run == null || run.Battle == null || sequenceBusy || PileListOpen || IsDragBusy || ChoosingPreservation) return;
 
             var battle = run.Battle;
             var cards = draw ? battle.DrawPileCards : battle.DiscardPile;

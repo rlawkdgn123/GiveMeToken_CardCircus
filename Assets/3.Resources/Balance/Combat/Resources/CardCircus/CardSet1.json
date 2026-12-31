@@ -18,7 +18,7 @@
    {"kind":"attack","roll":{"mode":"single"},"effects":[{"phase":"before","if":{"t":"odd","v":{"cur":"self"}},"do":[{"op":"add","to":"self","v":6}]},{"phase":"after","if":{"t":"even","v":{"cur":"self"}},"do":[{"op":"extraBlock","v":{"orig":"self"}}]}]}]},
   {"id":"10008","tier":"normal","cost":3,"price":6,"removable":true,"dice":[
    {"kind":"attack","roll":{"mode":"single"},"effects":[{"phase":"before","if":{"t":"mulOf","v":{"cur":"self"},"n":3},"do":[{"op":"add","to":"self","v":9}]}]}]},
-  {"id":"10009","tier":"normal","cost":3,"price":6,"removable":true,"dice":[
+  {"id":"10009","tier":"normal","cost":3,"price":8,"removable":true,"dice":[
    {"kind":"attack","roll":{"mode":"single"},"effects":[{"phase":"before","do":[{"op":"set","to":"self","v":0}]},{"phase":"after","do":[{"op":"randomDamage","min":0,"max":30}]}]}]},
   {"id":"10100","tier":"basic","cost":3,"price":null,"removable":false,"dice":[
    {"kind":"guard","roll":{"mode":"single"},"effects":[]}]},
@@ -99,7 +99,7 @@
   {"id":"20203","tier":"normal","cost":3,"price":6,"removable":true,"dice":[
    {"kind":"guard","roll":{"mode":"single"},"effects":[{"phase":"before","if":{"t":"mulOf","v":{"cur":"self"},"n":3},"do":[{"op":"add","to":"next","v":6}]}]},
    {"kind":"attack","roll":{"mode":"single"},"effects":[]}]},
-  {"id":"20204","tier":"normal","cost":3,"price":6,"removable":true,"dice":[
+  {"id":"20204","tier":"normal","cost":3,"price":8,"removable":true,"dice":[
    {"kind":"guard","roll":{"mode":"single"},"effects":[{"phase":"before","if":{"t":"le","v":{"cur":"self"},"w":6},"do":[{"op":"set","to":"self","v":0},{"op":"add","to":"next","v":12}]}]},
    {"kind":"attack","roll":{"mode":"single"},"effects":[]}]},
   {"id":"20205","tier":"normal","cost":3,"price":6,"removable":true,"dice":[
@@ -124,11 +124,11 @@
    {"kind":"attack","roll":{"mode":"single"},"effects":[]},
    {"kind":"attack","roll":{"mode":"single"},"effects":[]},
    {"kind":"attack","roll":{"mode":"single"},"effects":[]}]},
-  {"id":"30001","tier":"normal","cost":3,"price":6,"removable":true,"dice":[
+  {"id":"30001","tier":"normal","cost":3,"price":8,"removable":true,"dice":[
    {"kind":"attack","roll":{"mode":"single"},"effects":[{"phase":"before","do":[{"op":"add","to":"self","v":2}]}]},
    {"kind":"attack","roll":{"mode":"single"},"effects":[{"phase":"before","do":[{"op":"add","to":"self","v":2}]}]},
    {"kind":"attack","roll":{"mode":"single"},"effects":[{"phase":"before","do":[{"op":"add","to":"self","v":2}]}]}]},
-  {"id":"30002","tier":"normal","cost":3,"price":6,"removable":true,"dice":[
+  {"id":"30002","tier":"normal","cost":3,"price":8,"removable":true,"dice":[
    {"kind":"attack","roll":{"mode":"single"},"effects":[{"phase":"before","if":{"t":"mulOf","v":{"cur":"self"},"n":3},"do":[{"op":"add","to":"self","v":3}]}]},
    {"kind":"attack","roll":{"mode":"single"},"effects":[{"phase":"before","if":{"t":"mulOf","v":{"cur":"self"},"n":3},"do":[{"op":"add","to":"self","v":6}]}]},
    {"kind":"attack","roll":{"mode":"single"},"effects":[{"phase":"before","if":{"t":"mulOf","v":{"cur":"self"},"n":3},"do":[{"op":"add","to":"self","v":9}]}]}]},
@@ -140,7 +140,7 @@
    {"kind":"attack","roll":{"mode":"single"},"effects":[{"phase":"before","if":{"t":"le","v":{"cur":"self"},"w":3},"do":[{"op":"add","to":"last","v":3}]}]},
    {"kind":"attack","roll":{"mode":"single"},"effects":[{"phase":"before","if":{"t":"le","v":{"cur":"self"},"w":3},"do":[{"op":"add","to":"last","v":3}]}]},
    {"kind":"attack","roll":{"mode":"single"},"effects":[]}]},
-  {"id":"30005","tier":"normal","cost":3,"price":6,"removable":true,"dice":[
+  {"id":"30005","tier":"normal","cost":3,"price":8,"removable":true,"dice":[
    {"kind":"attack","roll":{"mode":"single"},"effects":[]},
    {"kind":"attack","roll":{"mode":"single"},"effects":[]},
    {"kind":"attack","roll":{"mode":"single"},"effects":[{"phase":"after","do":[{"op":"extraBlock","v":{"unblockedThisDie":true}}]}]}]},
@@ -148,7 +148,7 @@
    {"kind":"attack","roll":{"mode":"single"},"effects":[]},
    {"kind":"attack","roll":{"mode":"single"},"effects":[]},
    {"kind":"attack","roll":{"mode":"single"},"effects":[{"phase":"before","do":[{"op":"add","to":"self","v":{"minCur":[1,2,3]}}]}]}]},
-  {"id":"30101","tier":"normal","cost":3,"price":6,"removable":true,"dice":[
+  {"id":"30101","tier":"normal","cost":3,"price":8,"removable":true,"dice":[
    {"kind":"attack","roll":{"mode":"single"},"effects":[{"phase":"before","if":{"t":"odd","v":{"cur":"self"}},"do":[{"op":"add","to":"self","v":6}]}]},
    {"kind":"attack","roll":{"mode":"single"},"effects":[{"phase":"before","if":{"t":"even","v":{"cur":"self"}},"do":[{"op":"add","to":"self","v":6}]}]},
    {"kind":"guard","roll":{"mode":"single"},"effects":[]}]},
@@ -156,7 +156,7 @@
    {"kind":"attack","roll":{"mode":"single"},"effects":[]},
    {"kind":"attack","roll":{"mode":"single"},"effects":[]},
    {"kind":"guard","roll":{"mode":"single"},"effects":[{"phase":"before","do":[{"op":"add","to":"self","v":{"mul":[6,{"countCur":{"dice":[1,2,3],"eq":1}}]}}]}]}]},
-  {"id":"30103","tier":"normal","cost":3,"price":6,"removable":true,"dice":[
+  {"id":"30103","tier":"normal","cost":3,"price":8,"removable":true,"dice":[
    {"kind":"attack","roll":{"mode":"single"},"effects":[{"phase":"before","if":{"t":"ge","v":{"cur":"self"},"w":6},"do":[{"op":"add","to":"self","v":6}]}]},
    {"kind":"attack","roll":{"mode":"single"},"effects":[{"phase":"before","if":{"t":"ge","v":{"cur":"self"},"w":6},"do":[{"op":"add","to":"self","v":6}]}]},
    {"kind":"guard","roll":{"mode":"single"},"effects":[{"phase":"before","if":{"t":"le","v":{"cur":"self"},"w":3},"do":[{"op":"add","to":"self","v":6}]}]}]},
@@ -180,7 +180,7 @@
    {"kind":"attack","roll":{"mode":"single"},"effects":[{"phase":"before","if":{"t":"odd","v":{"cur":"self"}},"do":[{"op":"add","to":"self","v":3}]}]},
    {"kind":"guard","roll":{"mode":"single"},"effects":[{"phase":"before","if":{"t":"even","v":{"cur":"self"}},"do":[{"op":"add","to":"self","v":3}]}]},
    {"kind":"attack","roll":{"mode":"single"},"effects":[{"phase":"after","if":{"t":"odd","v":{"cur":"self"}},"do":[{"op":"extraDamage","v":{"cur":1}}],"else":[{"op":"extraBlock","v":{"cur":2}}]}]}]},
-  {"id":"30203","tier":"normal","cost":3,"price":6,"removable":true,"dice":[
+  {"id":"30203","tier":"normal","cost":3,"price":8,"removable":true,"dice":[
    {"kind":"attack","roll":{"mode":"single"},"effects":[{"phase":"before","if":{"t":"mulOf","v":{"cur":"self"},"n":3},"do":[{"op":"add","to":"next","v":6}]}]},
    {"kind":"guard","roll":{"mode":"single"},"effects":[{"phase":"before","if":{"t":"mulOf","v":{"cur":"self"},"n":3},"do":[{"op":"add","to":"next","v":6}]}]},
    {"kind":"attack","roll":{"mode":"single"},"effects":[{"phase":"before","if":{"t":"mulOf","v":{"cur":"self"},"n":3},"do":[{"op":"add","to":"self","v":6}]}]}]},
@@ -192,7 +192,7 @@
    {"kind":"attack","roll":{"mode":"single"},"effects":[]},
    {"kind":"guard","roll":{"mode":"single"},"effects":[]},
    {"kind":"guard","roll":{"mode":"single"},"effects":[]}]},
-  {"id":"30301","tier":"normal","cost":3,"price":6,"removable":true,"dice":[
+  {"id":"30301","tier":"normal","cost":3,"price":8,"removable":true,"dice":[
    {"kind":"attack","roll":{"mode":"single"},"effects":[{"phase":"before","do":[{"op":"add","to":"self","v":6}]}]},
    {"kind":"guard","roll":{"mode":"single"},"effects":[]},
    {"kind":"guard","roll":{"mode":"single"},"effects":[]}]},
@@ -208,7 +208,7 @@
    {"kind":"attack","roll":{"mode":"single"},"effects":[{"phase":"before","do":[{"op":"sub","to":"self","v":6}]}]},
    {"kind":"guard","roll":{"mode":"single"},"effects":[{"phase":"after","do":[{"op":"extraDamage","v":{"half":{"cur":"self"},"round":"ceil"}}]}]},
    {"kind":"guard","roll":{"mode":"single"},"effects":[{"phase":"after","do":[{"op":"extraDamage","v":{"half":{"cur":"self"},"round":"ceil"}}]}]}]},
-  {"id":"30305","tier":"normal","cost":3,"price":6,"removable":true,"dice":[
+  {"id":"30305","tier":"normal","cost":3,"price":8,"removable":true,"dice":[
    {"kind":"attack","roll":{"mode":"single"},"effects":[]},
    {"kind":"guard","roll":{"mode":"single"},"effects":[{"phase":"before","if":{"t":"lt","v":{"cur":"self"},"w":{"cur":1}},"do":[{"op":"add","to":"self","v":6}]}]},
    {"kind":"guard","roll":{"mode":"single"},"effects":[{"phase":"before","if":{"t":"lt","v":{"cur":"self"},"w":{"cur":1}},"do":[{"op":"add","to":"self","v":6}]}]}]},
@@ -220,7 +220,7 @@
    {"kind":"guard","roll":{"mode":"single"},"effects":[]},
    {"kind":"attack","roll":{"mode":"single"},"effects":[]},
    {"kind":"attack","roll":{"mode":"single"},"effects":[]}]},
-  {"id":"30401","tier":"normal","cost":3,"price":6,"removable":true,"dice":[
+  {"id":"30401","tier":"normal","cost":3,"price":8,"removable":true,"dice":[
    {"kind":"guard","roll":{"mode":"single"},"effects":[{"phase":"before","if":{"t":"mulOf","v":{"cur":"self"},"n":3},"do":[{"op":"add","to":"nextTwo","v":6}]}]},
    {"kind":"attack","roll":{"mode":"single"},"effects":[]},
    {"kind":"attack","roll":{"mode":"single"},"effects":[]}]},
@@ -264,7 +264,7 @@
    {"kind":"guard","roll":{"mode":"single"},"effects":[{"phase":"before","if":{"t":"not","of":{"t":"faces","die":"self","test":"distinct"}},"do":[{"op":"half","to":"last","round":"floor"}]}]},
    {"kind":"guard","roll":{"mode":"single"},"effects":[{"phase":"before","if":{"t":"not","of":{"t":"faces","die":"self","test":"same"}},"do":[{"op":"half","to":"last","round":"floor"}]}]},
    {"kind":"attack","roll":{"mode":"single"},"effects":[{"phase":"before","do":[{"op":"mul","to":"self","v":4}]}]}]},
-  {"id":"40000","tier":"normal","cost":3,"price":6,"removable":true,"dice":[
+  {"id":"40000","tier":"normal","cost":3,"price":8,"removable":true,"dice":[
    {"kind":"attack","roll":{"mode":"single"},"effects":[]},
    {"kind":"attack","roll":{"mode":"single"},"effects":[]},
    {"kind":"attack","roll":{"mode":"single"},"effects":[]},
@@ -274,7 +274,7 @@
    {"kind":"attack","roll":{"mode":"single"},"effects":[{"phase":"before","if":{"t":"mulOf","v":{"cur":"self"},"n":3},"do":[{"op":"add","to":"last","v":3}]}]},
    {"kind":"attack","roll":{"mode":"single"},"effects":[{"phase":"before","if":{"t":"mulOf","v":{"cur":"self"},"n":3},"do":[{"op":"add","to":"last","v":3}]}]},
    {"kind":"attack","roll":{"mode":"single"},"effects":[{"phase":"after","if":{"t":"ge","v":{"cur":"self"},"w":15},"do":[{"op":"reuse","to":"self","times":1,"max":1}]}]}]},
-  {"id":"40002","tier":"normal","cost":3,"price":6,"removable":true,"dice":[
+  {"id":"40002","tier":"normal","cost":3,"price":8,"removable":true,"dice":[
    {"kind":"attack","roll":{"mode":"single"},"effects":[]},
    {"kind":"attack","roll":{"mode":"single"},"effects":[]},
    {"kind":"attack","roll":{"mode":"single"},"effects":[]},
@@ -289,7 +289,7 @@
    {"kind":"attack","roll":{"mode":"single"},"effects":[{"phase":"before","do":[{"op":"set","to":"self","v":0}]}]},
    {"kind":"attack","roll":{"mode":"single"},"effects":[{"phase":"before","do":[{"op":"set","to":"self","v":0}]}]},
    {"kind":"attack","roll":{"mode":"single"},"effects":[{"phase":"after","if":{"t":"ge","v":{"lostSum":[1,2,3]},"w":18},"do":[{"op":"reuse","to":"self","times":2,"max":2}]}]}]},
-  {"id":"40101","tier":"normal","cost":3,"price":6,"removable":true,"dice":[
+  {"id":"40101","tier":"normal","cost":3,"price":8,"removable":true,"dice":[
    {"kind":"attack","roll":{"mode":"single"},"effects":[]},
    {"kind":"attack","roll":{"mode":"single"},"effects":[]},
    {"kind":"attack","roll":{"mode":"single"},"effects":[]},
@@ -304,7 +304,7 @@
    {"kind":"attack","roll":{"mode":"single"},"effects":[]},
    {"kind":"guard","roll":{"mode":"single"},"effects":[{"phase":"before","if":{"t":"mulOf","v":{"cur":"self"},"n":3},"do":[{"op":"add","to":"self","v":9}]}]},
    {"kind":"attack","roll":{"mode":"single"},"effects":[]}]},
-  {"id":"40202","tier":"normal","cost":3,"price":6,"removable":true,"dice":[
+  {"id":"40202","tier":"normal","cost":3,"price":8,"removable":true,"dice":[
    {"kind":"attack","roll":{"mode":"single"},"effects":[{"phase":"before","if":{"t":"eq","v":{"cur":"self"},"w":1},"do":[{"op":"add","to":3,"v":6}]}]},
    {"kind":"attack","roll":{"mode":"single"},"effects":[{"phase":"before","if":{"t":"eq","v":{"cur":"self"},"w":0},"do":[{"op":"add","to":4,"v":10}]}]},
    {"kind":"guard","roll":{"mode":"single"},"effects":[]},
@@ -314,7 +314,7 @@
    {"kind":"attack","roll":{"mode":"single"},"effects":[]},
    {"kind":"guard","roll":{"mode":"single"},"effects":[]},
    {"kind":"attack","roll":{"mode":"single"},"effects":[{"phase":"before","if":{"t":"faces","die":"all","test":"distinct"},"do":[{"op":"add","to":"self","v":{"sumOrig":[1,2,3]}}]}]}]},
-  {"id":"40500","tier":"normal","cost":3,"price":6,"removable":true,"dice":[
+  {"id":"40500","tier":"normal","cost":3,"price":8,"removable":true,"dice":[
    {"kind":"attack","roll":{"mode":"single"},"effects":[]},
    {"kind":"guard","roll":{"mode":"single"},"effects":[]},
    {"kind":"attack","roll":{"mode":"single"},"effects":[]},
@@ -329,7 +329,7 @@
    {"kind":"guard","roll":{"mode":"single"},"effects":[{"phase":"before","if":{"t":"faces","die":"self","test":"distinct"},"do":[{"op":"add","to":"self","v":3}]}]},
    {"kind":"attack","roll":{"mode":"single"},"effects":[{"phase":"before","if":{"t":"faces","die":"self","test":"distinct"},"do":[{"op":"add","to":"self","v":6}]}]},
    {"kind":"guard","roll":{"mode":"single"},"effects":[{"phase":"before","if":{"t":"faces","die":"self","test":"distinct"},"do":[{"op":"add","to":"self","v":6}]}]}]},
-  {"id":"40503","tier":"normal","cost":3,"price":6,"removable":true,"dice":[
+  {"id":"40503","tier":"normal","cost":3,"price":8,"removable":true,"dice":[
    {"kind":"attack","roll":{"mode":"single"},"effects":[{"phase":"before","if":{"t":"eq","v":{"cur":"self"},"w":{"faceMax":"self"}},"do":[{"op":"add","to":"self","v":3}]}]},
    {"kind":"guard","roll":{"mode":"single"},"effects":[{"phase":"before","if":{"t":"eq","v":{"cur":"self"},"w":{"faceMax":"self"}},"do":[{"op":"add","to":"self","v":3}]}]},
    {"kind":"attack","roll":{"mode":"single"},"effects":[{"phase":"before","if":{"t":"eq","v":{"cur":"self"},"w":{"faceMax":"self"}},"do":[{"op":"add","to":"self","v":3}]}]},
@@ -339,7 +339,7 @@
    {"kind":"guard","roll":{"mode":"single"},"effects":[{"phase":"before","if":{"t":"eq","v":{"cur":"self"},"w":0},"do":[{"op":"set","to":"self","v":10}],"else":[{"op":"set","to":"self","v":0}]}]},
    {"kind":"attack","roll":{"mode":"single"},"effects":[{"phase":"before","if":{"t":"eq","v":{"cur":"self"},"w":0},"do":[{"op":"set","to":"self","v":10}],"else":[{"op":"set","to":"self","v":0}]}]},
    {"kind":"guard","roll":{"mode":"single"},"effects":[{"phase":"before","if":{"t":"eq","v":{"cur":"self"},"w":0},"do":[{"op":"set","to":"self","v":10}],"else":[{"op":"set","to":"self","v":0}]}]}]},
-  {"id":"40800","tier":"normal","cost":3,"price":6,"removable":true,"dice":[
+  {"id":"40800","tier":"normal","cost":3,"price":8,"removable":true,"dice":[
    {"kind":"guard","roll":{"mode":"single"},"effects":[]},
    {"kind":"attack","roll":{"mode":"single"},"effects":[]},
    {"kind":"attack","roll":{"mode":"single"},"effects":[]},
@@ -349,22 +349,22 @@
    {"kind":"attack","roll":{"mode":"single"},"effects":[{"phase":"before","if":{"t":"eq","v":{"orig":"self"},"w":{"orig":"prev"}},"do":[{"op":"set","to":"self","v":0}]}]},
    {"kind":"attack","roll":{"mode":"single"},"effects":[{"phase":"before","if":{"t":"eq","v":{"orig":"self"},"w":{"orig":"prev"}},"do":[{"op":"set","to":"self","v":0}]}]},
    {"kind":"attack","roll":{"mode":"single"},"effects":[{"phase":"after","if":{"t":"distinctValues","v":[{"orig":1},{"orig":2},{"orig":3},{"orig":4}]},"do":[{"op":"reuse","to":"self","times":1,"max":1}]}]}]},
-  {"id":"41201","tier":"normal","cost":3,"price":6,"removable":true,"dice":[
+  {"id":"41201","tier":"normal","cost":3,"price":8,"removable":true,"dice":[
    {"kind":"guard","roll":{"mode":"single"},"effects":[]},
    {"kind":"guard","roll":{"mode":"single"},"effects":[]},
    {"kind":"attack","roll":{"mode":"single"},"effects":[]},
    {"kind":"attack","roll":{"mode":"single"},"effects":[{"phase":"before","do":[{"op":"add","to":"self","v":{"minCur":[1,2,3]}}]}]}]},
-  {"id":"41401","tier":"normal","cost":3,"price":6,"removable":true,"dice":[
+  {"id":"41401","tier":"normal","cost":3,"price":8,"removable":true,"dice":[
    {"kind":"guard","roll":{"mode":"single"},"effects":[{"phase":"before","if":{"t":"le","v":{"cur":"self"},"w":1},"do":[{"op":"add","to":"last","v":3}]}]},
    {"kind":"guard","roll":{"mode":"single"},"effects":[{"phase":"before","if":{"t":"le","v":{"cur":"self"},"w":1},"do":[{"op":"add","to":"last","v":3}]}]},
    {"kind":"guard","roll":{"mode":"single"},"effects":[{"phase":"after","if":{"t":"eq","v":{"cur":"self"},"w":0},"do":[{"op":"reuse","to":"last","times":1,"max":1}]}]},
    {"kind":"attack","roll":{"mode":"single"},"effects":[]}]},
-  {"id":"41402","tier":"normal","cost":3,"price":6,"removable":true,"dice":[
+  {"id":"41402","tier":"normal","cost":3,"price":8,"removable":true,"dice":[
    {"kind":"guard","roll":{"mode":"single"},"effects":[{"phase":"before","if":{"t":"eq","v":{"cur":"self"},"w":1},"do":[{"op":"add","to":"last","v":4}]}]},
    {"kind":"guard","roll":{"mode":"single"},"effects":[{"phase":"before","if":{"t":"eq","v":{"cur":"self"},"w":1},"do":[{"op":"add","to":"last","v":4}]}]},
    {"kind":"guard","roll":{"mode":"single"},"effects":[{"phase":"before","if":{"t":"eq","v":{"cur":"self"},"w":1},"do":[{"op":"add","to":"last","v":4}]}]},
    {"kind":"attack","roll":{"mode":"single"},"effects":[]}]},
-  {"id":"41500","tier":"normal","cost":3,"price":6,"removable":true,"dice":[
+  {"id":"41500","tier":"normal","cost":3,"price":8,"removable":true,"dice":[
    {"kind":"guard","roll":{"mode":"single"},"effects":[]},
    {"kind":"guard","roll":{"mode":"single"},"effects":[]},
    {"kind":"guard","roll":{"mode":"single"},"effects":[]},

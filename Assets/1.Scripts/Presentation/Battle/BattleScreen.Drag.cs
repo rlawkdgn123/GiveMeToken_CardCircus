@@ -40,6 +40,8 @@ namespace Game.Presentation.Battle
         {
             if (run == null || hand == null) return;
             if (!dragHooked) HookDrag();
+            if (preservationSource >= 0 && Mouse.current?.rightButton.wasPressedThisFrame == true)
+                CancelPreservation();
 
             if (hand.IsDragging)
             {
@@ -64,7 +66,12 @@ namespace Game.Presentation.Battle
         /// <summary>끌기를 시작해도 되는가: 연출 중·더미 목록·레버리지 간판·확인 간판·전투 종료면 안 된다(§6.14.4 막힘).</summary>
         private bool CanBeginDrag(int index)
         {
-            if (!CanSubmitNow(index)) return false;
+            if (ChoosingPreservation || !CanSubmitNow(index)) return false;
+            if (!run.Battle.PreviewCard(index).CanAfford)
+            {
+                ShowBanner("칩이 부족합니다", ArtPalette.Blood);
+                return false;
+            }
             if (!run.Battle.PreviewCard(index).HasSupportedEffect)
             {
                 ShowBanner(UiText.Get("battle.card.unsupported", "아직 효과가 구현되지 않은 카드입니다"), ArtPalette.BoneDim);
@@ -104,7 +111,7 @@ namespace Game.Presentation.Battle
             if (submitLine != null) submitLine.SetVisible(false);
             SetSubmitOutlineLit(false);
 
-            // 선 아래·Esc·우클릭: 제출 없이 카드는 손패 제자리로 돌아간다(HandView가 0.2초 안팎으로 따라간다).
+            // 선 아래·우클릭: 제출 없이 카드는 손패 제자리로 돌아간다.
             if (!overLine || !CanSubmitNow(index))
             {
                 healthMeter.HidePreview();
@@ -126,7 +133,125 @@ namespace Game.Presentation.Battle
                 return;
             }
 
-            StartCoroutine(PlayCardSequence(index, preview.HealthAfterPayment));
+            if (!BeginPreservation(index))
+                StartCoroutine(PlayCardSequence(index, preview.HealthAfterPayment));
+        }
+
+        // 제출 대상은 확정 직전에 고른다. 사용 시 보존 대상은 손패 교체 연출 후 새 손패에서 고른다.
+        private int preservationSource = -1;
+        private int preservationNeeded;
+        private readonly List<int> preservationIds = new List<int>();
+        private bool ChoosingPreservation => preservationSource >= 0 || run?.Battle?.PendingPreservation > 0;
+
+        private bool BeginPreservation(int index)
+        {
+            var cards = run.Battle.Hand;
+            if (cards.Count <= 1) return false;
+            var number = cards[index].Definition.DraftNumber;
+            switch (number)
+            {
+                case 7: case 10: case 18: case 20: case 257: case 260:
+                    preservationNeeded = 1;
+                    break;
+                case 15:
+                    preservationNeeded = Mathf.Min(2, cards.Count - 1);
+                    break;
+                default:
+                    if (!NeedsEchoChoice(index)) return false;
+                    preservationEcho = true;
+                    break;
+            }
+            preservationSource = index;
+            preservationIds.Clear();
+            healthMeter.HidePreview();
+            hand.ClearSelection();
+            passBell.SetInteractable(false);
+            UpdatePreservationHint();
+            return true;
+        }
+
+        private bool preservationEcho;
+
+        private bool WillKeep(BattleCard card) =>
+            card.Preservation > 0 || preservationIds.Contains(card.InstanceId);
+
+        private bool NeedsEchoChoice(int source)
+        {
+            var cards = run.Battle.Hand;
+            var number = cards[source].Definition.DraftNumber;
+            if (number == 19 || number == 31) return false;
+            bool echo = false;
+            int kept = 0;
+            for (int i = 0; i < cards.Count; i++)
+            {
+                if (i == source) continue;
+                if (WillKeep(cards[i])) kept++;
+                else if (cards[i].Definition.DraftNumber == 193) echo = true;
+            }
+            return echo && kept > 1;
+        }
+
+        private void UpdatePreservationHint()
+        {
+            for (int i = 0; i < hand.Count; i++)
+            {
+                var copy = run.Battle.Hand[i];
+                bool available = i != preservationSource && (preservationEcho
+                    ? WillKeep(copy) : !preservationIds.Contains(copy.InstanceId));
+                hand.ViewAt(i).SetSupported(available);
+            }
+            var remaining = preservationEcho ? 1 : preservationNeeded - preservationIds.Count;
+            var title = preservationEcho ? "잔향" : "보존";
+            ShowBanner($"{title} 대상 {remaining}장 선택  ·  우클릭 취소", ArtPalette.Candle);
+        }
+
+        private void SelectPreservation(int index)
+        {
+            var battle = run.Battle;
+            if (preservationSource < 0)
+            {
+                battle.AssignPreservation(index);
+                HideBanner();
+                CloseHoverInfo();
+                RefreshFromState();
+                return;
+            }
+
+            var selected = battle.Hand[index];
+            if (index == preservationSource) return;
+            if (preservationEcho)
+            {
+                if (!WillKeep(selected)) return;
+                battle.SetEchoPreservationTarget(selected.InstanceId);
+            }
+            else
+            {
+                if (preservationIds.Contains(selected.InstanceId)) return;
+                preservationIds.Add(selected.InstanceId);
+                if (preservationIds.Count == preservationNeeded)
+                    preservationEcho = NeedsEchoChoice(preservationSource);
+                if (preservationEcho || preservationIds.Count < preservationNeeded)
+                {
+                    UpdatePreservationHint();
+                    return;
+                }
+            }
+
+            int source = preservationSource;
+            battle.SetPreservationTargets(preservationIds.ToArray());
+            CancelPreservation();
+            StartCoroutine(PlayCardSequence(source, battle.PreviewCard(source).HealthAfterPayment));
+        }
+
+        private void CancelPreservation()
+        {
+            preservationSource = -1;
+            preservationEcho = false;
+            preservationIds.Clear();
+            hand.ClearSelection();
+            HideBanner();
+            MarkSupported(run.Battle);
+            passBell.SetInteractable(true);
         }
 
         private void EnsureSubmitLine()
@@ -136,7 +261,7 @@ namespace Game.Presentation.Battle
 
             if (submitOutlines != null) return;
             // 제출 구역 테두리(BuildZoneOutlines가 만든 Submit.N/S/W/E)를 찾아 밝힐 때 재질만 바꾼다.
-            var outlines = tableRoot != null ? tableRoot.Find("ZoneOutlines") : null;
+            var outlines = transform.Find("ZoneOutlines");
             var found = new List<Renderer>();
             if (outlines != null)
             {
@@ -183,8 +308,7 @@ namespace Game.Presentation.Battle
         {
             if (fatalBoard == null) return;
             var mouse = Mouse.current;
-            var keyboard = Keyboard.current;
-            if ((mouse != null && mouse.rightButton.wasPressedThisFrame) || (keyboard != null && keyboard.escapeKey.wasPressedThisFrame))
+            if (mouse != null && mouse.rightButton.wasPressedThisFrame)
             {
                 CancelFatal();
                 return;

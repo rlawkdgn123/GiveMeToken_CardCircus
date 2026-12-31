@@ -84,6 +84,7 @@ namespace Game.Presentation.Battle
 
         private void LateUpdate()
         {
+            if (Game.Presentation.SettingsOverlay.Blocked) return;
             FitVignette();
             UpdateSampleInput();
             UpdateSampleEnemyInput();
@@ -365,7 +366,7 @@ namespace Game.Presentation.Battle
             var enemyFaces = new List<BigInteger>();
             foreach (var face in new[] { 2, 3, 3, 4, 4, 5 }) enemyFaces.Add(face);
             for (var i = 0; i < opponentDice.Count; i++) opponentDice.SetFaces(i, enemyFaces);
-            opponentDice.ShowUnknown();
+            opponentDice.ShowReady();
         }
 
         private List<BigInteger> SampleFaceList(int die)

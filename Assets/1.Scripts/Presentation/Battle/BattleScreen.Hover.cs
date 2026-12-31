@@ -102,13 +102,19 @@ namespace Game.Presentation.Battle
                 case HoverKind.HandCard:
                 {
                     var card = battle.Hand[index].Definition;
-                    return HoverInfoText.Card(card, hoverCardText.Describe(card, run.BaseCardFaceBonus), run.GetCardGrade(card.Id));
+                    var copy = battle.Hand[index];
+                    var body = hoverCardText.Describe(card, run.BaseCardFaceBonus);
+                    if (copy.Preservation > 0 || copy.Retentions > 0)
+                        body += $"\n보존 {copy.Preservation} · 누적 유지 {copy.Retentions}회";
+                    if (copy.DiscardCount > 0) body += $"\n이번 전투 버림 {copy.DiscardCount}회";
+                    body += HoverInfoText.Conditions(battle, true);
+                    return HoverInfoText.Card(card, body, run.GetCardGrade(card.Id), battle.PreviewCard(index).Cost);
                 }
                 case HoverKind.ForecastCard:
                 {
                     // 적 카드: 비용·등급 줄 없이 이름·주사위 칸·효과만(적은 체력을 내지 않고 상점 등급도 없다).
                     var card = battle.EnemyForecast[index];
-                    return HoverInfoText.Card(card, hoverCardText.Describe(card), null);
+                    return HoverInfoText.Card(card, hoverCardText.Describe(card) + HoverInfoText.Conditions(battle, false), null);
                 }
                 default:
                     return HoverInfoText.Enemy(battle);

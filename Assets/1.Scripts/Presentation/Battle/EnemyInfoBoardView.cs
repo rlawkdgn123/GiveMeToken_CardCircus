@@ -21,6 +21,7 @@ namespace Game.Presentation.Battle
         public const float Width = 3.2f;
         public const float Height = 2.1f;
         private const float TextWidth = Width * 0.93f;
+        private const float InnerTextWidth = Width * 0.86f; // 기울어진 간판에서 테두리에 닿지 않는 폭(긴 줄용)
         private const float CountPeakScale = 1.3f;
         private const float BarWidth = 2.0f;
         private const float BarHeight = 0.07f;
@@ -188,20 +189,17 @@ namespace Game.Presentation.Battle
         }
 
         /// <summary>
-        /// 적 덱 행: 주사위 1~4번 각자의 면(코어 EnemyDiceFaces)을 두 줄(1·2번 / 3·4번)로 나눠 적는다.
+        /// 적 덱 행: 주사위 1~4번 면(코어 EnemyDiceFaces)을 최대 두 줄로 적는다(같은 면끼리 묶음, <see cref="DeckFacesText"/>).
         /// 공격 주사위 적에서는 쓰지 않는다(아무 일도 하지 않음).
         /// </summary>
         public void SetDeckFaces(IReadOnlyList<IReadOnlyList<int>> diceFaces)
         {
             if (!isDeckEnemy || diceFaces == null) return;
+            var lines = DeckFacesText.Lines(diceFaces);
             for (var line = 0; line < diceFacesTexts.Length; line++)
             {
-                var entries = new List<string>();
-                for (var die = line * 2; die < diceFaces.Count && die < line * 2 + 2; die++)
-                    entries.Add(UiText.Format("battle.enemy.dieFaces", "{0}번 {1}",
-                        BigNumberFormat.ToText(die + 1), string.Join("/", diceFaces[die])));
-                diceFacesTexts[line].text = string.Join(" · ", entries);
-                FitLine(diceFacesTexts[line], DeckFacesFontSize);
+                diceFacesTexts[line].text = line < lines.Count ? lines[line] : string.Empty;
+                FitLine(diceFacesTexts[line], DeckFacesFontSize, InnerTextWidth);
             }
         }
 
@@ -217,7 +215,7 @@ namespace Game.Presentation.Battle
             if (!hasForecast) return;
             nextText.text = UiText.Format("battle.enemy.next", "다음 행동: {0}장 · {1}",
                 BigNumberFormat.ToText(cardNames.Count), string.Join(", ", cardNames));
-            FitLine(nextText, DeckNextFontSize);
+            FitLine(nextText, DeckNextFontSize, InnerTextWidth);
         }
 
         /// <summary>카운트가 줄 때 숫자가 짧게 튄다(§6.4).</summary>

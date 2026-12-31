@@ -72,6 +72,9 @@ namespace Game.Presentation.Flow
 
         // T114 임시 시험 패널(화면 없는 단계의 안내·확인). Ensure가 같은 오브젝트에 붙인다.
         private TemporaryStepPanel panel;
+        private BossRewardBoard rewardBoard;
+        private RunResultBoard resultBoard;
+        private string startingSet = "basic";
 
         // 이번 보스의 진입 연출(챕터 노드 씬의 보스 확대 → 진입 확인)을 이미 열었는가. 전투를 시작하면 지운다.
         private bool bossShown;
@@ -262,11 +265,15 @@ namespace Game.Presentation.Flow
         }
 
         /// <summary>기본 데이터로 새 런을 만든다(시작 주사위 basic).</summary>
-        public static RunProgression CreateRun(int seed)
+        public static RunProgression CreateRun(int seed) => CreateRunWithSet(seed, "basic");
+
+        public static RunProgression CreateRunWithSet(int seed, string setId)
         {
             var shop = SimulationDataLoader.LoadDefault();
-            return new RunProgression(CombatDataLoader.LoadDefault(), shop.Settings.Shop, shop.StartingDice("basic"),
-                seed, EventDataLoader.LoadDefault());
+            var settings = shop.Settings.Shop;
+            var combat = DiceTrial.Load(CombatDataLoader.LoadDefault(), ref settings);
+            return new RunProgression(combat, settings, shop.StartingDice(setId),
+                seed, EventDataLoader.LoadDefault(), RunProgression.TrialInnovations());
         }
 
         public void ShowTitle()
@@ -278,9 +285,12 @@ namespace Game.Presentation.Flow
             Load(TitleScene);
         }
 
-        public void StartNewRun(int seed)
+        public void StartNewRun(int seed) => StartWithSet(seed, "basic");
+
+        private void StartWithSet(int seed, string setId)
         {
-            Run = CreateRun(seed);
+            startingSet = setId;
+            Run = CreateRunWithSet(seed, setId);
             Mode = FlowMode.FullRun;
             bossShown = false;
             Continue();
@@ -295,7 +305,23 @@ namespace Game.Presentation.Flow
                 return;
             }
 
-            // 화면이 아직 없는 단계는 임시 단계로 처리한다(T114: 안내·확인 뒤 진행. Event·BossReward 씬이 빌드 목록에 들어오면 그 화면을 쓴다).
+            // 보스전의 테이블 위에 보상 간판을 띄운다. 선택이 끝날 때까지 전투 씬을 유지한다.
+            if (Run.Phase == RunPhase.BossReward)
+            {
+                if (rewardBoard != null) return;
+                var run = Run;
+                rewardBoard = new GameObject("BossRewardBoard").AddComponent<BossRewardBoard>();
+                rewardBoard.Open(run, id =>
+                {
+                    if (Run != run || run.Phase != RunPhase.BossReward) return;
+                    if (id == null) run.ContinueBossReward();
+                    else run.ChooseInnovation(id);
+                    Continue();
+                });
+                return;
+            }
+
+            // 이벤트 씬이 없는 빌드에서만 임시 처리를 쓴다.
             for (int guard = 0; guard < 8; guard++)
             {
                 var auto = AutoStepFor(Run.Phase, Application.CanStreamedLevelBeLoaded(EventScene),
@@ -309,7 +335,7 @@ namespace Game.Presentation.Flow
             var scene = SceneFor(Run.Phase, bossNext, bossShown);
             if (scene == TitleScene)
             {
-                ShowTitle(); // 사망·클리어: 런을 끝내고 타이틀로
+                ShowResult(); // 사망·클리어: 결과판을 보인 뒤 다시 도전 또는 타이틀로
                 return;
             }
 
@@ -318,6 +344,21 @@ namespace Game.Presentation.Flow
                 bossShown = true;
 
             Load(scene);
+        }
+
+        // 마지막 화면(전투·상점·이벤트) 위에 결과판을 세운다. 바로가기 모드는 전처럼 바로 타이틀로 간다.
+        private void ShowResult()
+        {
+            if (Mode != FlowMode.FullRun || Camera.main == null)
+            {
+                ShowTitle();
+                return;
+            }
+
+            if (resultBoard != null) return;
+            if (rewardBoard != null) Destroy(rewardBoard.gameObject); // 마지막 보스 뒤에는 씬을 바꾸지 않으므로 보상판을 직접 치운다
+            resultBoard = new GameObject("RunResultBoard").AddComponent<RunResultBoard>();
+            resultBoard.Open(Run, () => StartWithSet(Environment.TickCount, startingSet), ShowTitle);
         }
 
         private void Load(string scene)
@@ -354,7 +395,8 @@ namespace Game.Presentation.Flow
             switch (sceneName)
             {
                 case TitleScene:
-                    Require<TitleScreen>(sceneName)?.Initialize(OnTitleMenu);
+                    var title = Require<TitleScreen>(sceneName);
+                    title?.Initialize(menu => OnTitleMenu(menu, title.SelectedDiceSet));
                     break;
                 case ChapterNodeScene:
                     Require<ChapterNodeScreen>(sceneName)?.Initialize(Run, Continue);
@@ -536,14 +578,6 @@ namespace Game.Presentation.Flow
 
         private string DescribeTemporaryReward(AutoStep step)
         {
-            if (step == AutoStep.BossReward)
-            {
-                if (Run.InnovationChoices.Count == 0)
-                    return "보스 보상(체력·기본 카드 강화·재굴림)은 이미 규칙대로 지급됐습니다. 혁신 선택지가 없어 그대로 계속합니다.";
-                var innovation = Run.InnovationChoices[0];
-                return $"혁신 선택지 중 첫 번째 「{innovation.Name}」({innovation.Id})을 고릅니다.";
-            }
-
             if (Run.EventCardChoices.Count > 0)
             {
                 var card = Run.EventCardChoices[0];
@@ -568,12 +602,7 @@ namespace Game.Presentation.Flow
             var before = Run.Phase;
             try
             {
-                if (step == AutoStep.BossReward)
-                {
-                    if (Run.InnovationChoices.Count == 0) Run.ContinueBossReward();
-                    else Run.ChooseInnovation(Run.InnovationChoices[0].Id);
-                }
-                else if (Run.EventCardChoices.Count > 0)
+                if (Run.EventCardChoices.Count > 0)
                 {
                     Run.ChooseEventCard(0);
                 }
@@ -609,23 +638,23 @@ namespace Game.Presentation.Flow
             return screen;
         }
 
-        private void OnTitleMenu(TitleMenu menu)
+        private void OnTitleMenu(TitleMenu menu, string setId)
         {
             int seed = Environment.TickCount;
             switch (menu)
             {
                 case TitleMenu.NewGame:
-                    StartNewRun(seed);
+                    StartWithSet(seed, setId);
                     break;
                 case TitleMenu.BattleOnly:
-                    StartShortcut(seed, FlowMode.BattleOnly, ToFirstGeneralBattle);
+                    StartShortcut(seed, FlowMode.BattleOnly, ToFirstGeneralBattle, setId);
                     break;
                 case TitleMenu.ShopOnly:
                     StartShortcut(seed, FlowMode.ShopOnly,
-                        run => ToFirstGeneralBattle(run) && WinFirstBattleForShop(run, LeverageTenths));
+                        run => ToFirstGeneralBattle(run) && WinFirstBattleForShop(run, LeverageTenths), setId);
                     break;
                 case TitleMenu.EventBattle:
-                    StartShortcut(seed, FlowMode.EventBattle, ToFirstEventBattle);
+                    StartShortcut(seed, FlowMode.EventBattle, ToFirstEventBattle, setId);
                     break;
                 case TitleMenu.Quit:
 #if UNITY_EDITOR
@@ -638,11 +667,11 @@ namespace Game.Presentation.Flow
         }
 
         // 확인용 바로가기: 실제 런을 코어 명령으로 그 지점까지 진행한다(화면이 규칙을 건너뛰지 않음).
-        private bool TryStartShortcutRun(int seed, FlowMode mode, Func<RunProgression, bool> advance)
+        private bool TryStartShortcutRun(int seed, FlowMode mode, Func<RunProgression, bool> advance, string setId = "basic")
         {
             for (int attempt = 0; attempt < 200; attempt++)
             {
-                var run = CreateRun(seed + attempt);
+                var run = CreateRunWithSet(seed + attempt, setId);
                 if (!advance(run)) continue;
                 Run = run;
                 Mode = mode;
@@ -654,9 +683,9 @@ namespace Game.Presentation.Flow
             return false;
         }
 
-        private void StartShortcut(int seed, FlowMode mode, Func<RunProgression, bool> advance)
+        private void StartShortcut(int seed, FlowMode mode, Func<RunProgression, bool> advance, string setId)
         {
-            if (TryStartShortcutRun(seed, mode, advance))
+            if (TryStartShortcutRun(seed, mode, advance, setId))
                 Continue();
         }
 

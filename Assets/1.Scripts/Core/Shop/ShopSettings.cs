@@ -99,6 +99,11 @@ namespace Game.Core.Shop
             Products = Array.AsReadOnly(catalog.OrderBy(product => product.Id).ToArray());
         }
 
+        public ShopSettings WithCards(ShopCardSettings cards, int? phaseSize = null) =>
+            new ShopSettings(phaseSize ?? PhaseSize, FixedTargetSlots, ChoiceTargetSlots, RerollPriceStep,
+                DieChoiceSurcharge, FaceChoiceSurcharge, Products, tierPrices, rarityWeights,
+                phasePriceWeights, cards, CardRemoval);
+
         public int GetPhaseIndex(int visitNumber)
         {
             if (visitNumber < 1 || visitNumber > VisitCount)

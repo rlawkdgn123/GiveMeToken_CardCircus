@@ -74,14 +74,18 @@ namespace Game.Core.Shop
         private ProductPool[] pools;
         private ShopOffer[] offers;
         private ShopCardOffer[] cardOffers;
-        private BigInteger rerolls;
+        private int rerolls;
+        private int cardRerolls;
 
         public int VisitNumber { get; }
         public int PhaseIndex { get; }
         public IReadOnlyList<SixSidedDie> Dice { get; private set; }
         public IReadOnlyList<ShopOffer> Offers { get; private set; }
         public IReadOnlyList<ShopCardOffer> CardOffers { get; private set; }
-        public BigInteger NextRerollCost => settings.RerollPriceStep * (rerolls + 1);
+        public BigInteger NextRerollCost => new BigInteger(settings.RerollPriceStep) << rerolls;
+        // 카드 리롤 단가 미확정. 개조와 같은 설정 단가를 쓰되 횟수는 따로 센다.
+        public BigInteger? NextCardRerollCost => cardOffers.Length == 0
+            ? (BigInteger?)null : new BigInteger(settings.RerollPriceStep) << cardRerolls;
         public BigInteger MinimumPurchaseCost => GetMinimumPurchaseCost(GetPools());
 
         public ShopState(ShopSettings settings, int visitNumber, IReadOnlyList<SixSidedDie> dice, Random random,
@@ -187,6 +191,29 @@ namespace Game.Core.Shop
             return true;
         }
 
+        public HealthPaymentPreview? PreviewCardReroll(BigInteger balance) =>
+            balance > 0 && NextCardRerollCost is BigInteger cost
+                ? new HealthPaymentPreview(balance, cost)
+                : (HealthPaymentPreview?)null;
+
+        public bool TryCardReroll(BigInteger balance, out BigInteger remainingBalance)
+        {
+            remainingBalance = balance;
+            if (!(NextCardRerollCost is BigInteger cost) || !TryGetPayment(balance, cost, out var payment))
+                return false;
+
+            remainingBalance = payment.HealthAfterPayment;
+            if (chargeFatalPayments && payment.WouldBeFatal) return true;
+
+            var replacement = GenerateCardOffers();
+            foreach (var oldOffer in cardOffers)
+                oldOffer.IsAvailable = false;
+            cardOffers = replacement;
+            CardOffers = Array.AsReadOnly(cardOffers);
+            cardRerolls++;
+            return true;
+        }
+
         public bool TryReroll(BigInteger balance, out BigInteger remainingBalance)
         {
             remainingBalance = balance;
@@ -204,13 +231,10 @@ namespace Game.Core.Shop
             }
 
             var replacement = GenerateOffers(marketPools);
-            var cardReplacement = GenerateCardOffers();
             foreach (var oldOffer in offers)
                 oldOffer.IsAvailable = false;
-            foreach (var oldOffer in cardOffers)
-                oldOffer.IsAvailable = false;
-
-            SetOffers(replacement, cardReplacement);
+            offers = replacement;
+            Offers = Array.AsReadOnly(offers);
             rerolls++;
             remainingBalance = payment.HealthAfterPayment;
             return true;
@@ -417,7 +441,7 @@ namespace Game.Core.Shop
             for (int slot = 0; slot < result.Length; slot++)
             {
                 var product = cards.Draw(cardRandom);
-                result[slot] = new ShopCardOffer(slot, product, product == null ? (int?)null : cards.Price(product.Tier));
+                result[slot] = new ShopCardOffer(slot, product, product?.Card.Price);
             }
             return result;
         }

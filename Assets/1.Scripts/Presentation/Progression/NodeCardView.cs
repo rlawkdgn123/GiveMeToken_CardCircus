@@ -207,7 +207,7 @@ namespace Game.Presentation.Progression
             title.fontSize = 1.53f;
             var width = title.GetPreferredValues(title.text).x;
             if (width > Width * 0.82f) title.fontSize *= Width * 0.82f / width;
-            title.color = ColorFor(face);
+            title.color = ArtPalette.Ink; // 종류 색은 그림·테두리가 맡고 글자는 종이 위에서 읽히게 Ink
             trim.sharedMaterial = ring.GetComponent<Renderer>().sharedMaterial = MaterialLibrary.Unlit(ColorFor(face));
             for (int i = 0; i < symbols.Length; i++) if (symbols[i] != null) symbols[i].SetActive(i == (int)face);
         }
@@ -239,8 +239,9 @@ namespace Game.Presentation.Progression
             yield return Tween.Run(duration, Ease.Linear, t =>
             {
                 float turn = Mathf.Clamp01((t - 0.15f) / 0.85f);
-                pivot.localPosition = Vector3.back * (0.08f * Mathf.Min(1f, t / 0.15f, (1f - t) / 0.15f));
-                pivot.localRotation = Quaternion.Euler(0f, 180f * (1f - Ease.InOutCubic(turn)), 0f);
+                float angle = 180f * (1f - Ease.InOutCubic(turn));
+                pivot.localPosition = Vector3.back * ((Width * 0.5f + 0.04f) * Mathf.Sin(angle * Mathf.Deg2Rad));
+                pivot.localRotation = Quaternion.Euler(0f, angle, 0f);
                 IsFaceUp = turn >= 0.5f;
                 front.SetActive(IsFaceUp);
                 back.SetActive(!IsFaceUp);

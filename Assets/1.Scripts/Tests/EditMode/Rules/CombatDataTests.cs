@@ -14,7 +14,8 @@ namespace Game.Project.Tests
             var balance = CombatDataLoader.LoadDefault();
             Assert.That(balance.Rules.StartingHealth, Is.EqualTo(30));
             Assert.That(balance.Rules.MinimumLeverageTenths, Is.EqualTo(10));
-            Assert.That(balance.Rules.MaximumLeverageTenths, Is.EqualTo(50));
+            Assert.That(balance.Rules.MaximumLeverageTenths, Is.EqualTo(30));
+            Assert.That(balance.Rules.LeverageRewardPercent, Is.EqualTo(50), "N52");
             Assert.That(balance.Rules.LeverageStepTenths, Is.EqualTo(1));
             Assert.That(balance.Rules.BossFaceBonus, Is.EqualTo(2));
 
@@ -33,19 +34,19 @@ namespace Game.Project.Tests
             Assert.That(balance.Enemies.All.Count, Is.EqualTo(45), "36 general/elite rows (3 packs x 3 orders x 4 tiers) + 9 boss rows (T86, N40-LIVE)");
 
             var elite = balance.Enemies.Get(1, 3, EnemyTier.Elite);
-            Assert.That(elite.Manpower, Is.EqualTo(70));
-            Assert.That(elite.CardsPerAction, Is.EqualTo(2));
+            Assert.That(elite.Manpower, Is.EqualTo(46));
+            Assert.That(elite.CardsPerAction, Is.EqualTo(1));
             Assert.That(elite.AttackDiceCount, Is.EqualTo(2));
             Assert.That(elite.AttackFaces, Is.EqualTo(new[] { 4, 5, 5, 6, 6, 7 }));
             Assert.That(elite.IsActionDueAfterCard(0), Is.False);
-            Assert.That(elite.IsActionDueAfterCard(1), Is.False);
+            Assert.That(elite.IsActionDueAfterCard(1), Is.True);
             Assert.That(elite.IsActionDueAfterCard(2), Is.True);
         }
 
-        // T86: 보스 × 진입 순서 9행. 공격 면은 진입 순서의 원래 보스 면, 카운트 2, 공격 2개, 전환은 보스 고유.
-        [TestCase(1, 1, 36)] [TestCase(1, 2, 90)] [TestCase(1, 3, 192)]
-        [TestCase(2, 1, 29)] [TestCase(2, 2, 72)] [TestCase(2, 3, 154)]
-        [TestCase(3, 1, 24)] [TestCase(3, 2, 60)] [TestCase(3, 3, 128)]
+        // T86: 보스 × 진입 순서 9행. 공격 면은 진입 순서의 원래 보스 면, 첫 카운트는 덱 행의 첫 간격, 공격 2개, 전환은 보스 고유.
+        [TestCase(1, 1, 40)] [TestCase(1, 2, 42)] [TestCase(1, 3, 130)]
+        [TestCase(2, 1, 40)] [TestCase(2, 2, 42)] [TestCase(2, 3, 130)]
+        [TestCase(3, 1, 40)] [TestCase(3, 2, 42)] [TestCase(3, 3, 130)]
         public void BossRowsAreConstantsForEveryBossAtEveryEntryOrder(int boss, int order, int manpower)
         {
             var enemies = CombatDataLoader.LoadDefault().Enemies;
@@ -58,7 +59,7 @@ namespace Game.Project.Tests
             Assert.That(row.BossOf, Is.EqualTo(boss));
             Assert.That(row.NameId, Is.EqualTo($"chapter-{boss}-boss"));
             Assert.That(row.Manpower, Is.EqualTo(manpower));
-            Assert.That(row.CardsPerAction, Is.EqualTo(2));
+            Assert.That(row.CardsPerAction, Is.EqualTo(row.Deck.Refill.ValueAt(0)));
             Assert.That(row.AttackDiceCount, Is.EqualTo(2));
             Assert.That(row.AttackFaces, Is.EqualTo(faces[order]));
             switch (boss)
@@ -101,7 +102,9 @@ namespace Game.Project.Tests
             var asset = new UnityEngine.TextAsset(json);
             asset.name = "deck-row-test";
             var cards = new[] { Game.Rules.Tests.TestCards.C10000(), Game.Rules.Tests.TestCards.C10100() };
-            var enemies = CombatDataLoader.Load(asset, cards).Enemies;
+            var loaded = CombatDataLoader.Load(asset, cards);
+            Assert.That(loaded.Rules.LeverageRewardPercent, Is.EqualTo(100), "omitted in this JSON");
+            var enemies = loaded.Enemies;
 
             var easy = enemies.Get(1, 1, EnemyTier.Easy);
             Assert.That((easy.Id, easy.NameId, easy.Pack, easy.Chapter), Is.EqualTo(("pack-1-order-1-easy", "chapter-1-easy", 1, 1)),
@@ -154,13 +157,36 @@ namespace Game.Project.Tests
         }
 
         [Test]
+        public void RewardGrowsByHalfOfTheLeverageWhileEnemyDamageTakesAllOfIt()
+        {
+            var rules = CombatDataLoader.LoadDefault().Rules;
+
+            Assert.That(new[] { 10, 11, 20, 30 }.Select(rules.RewardFactorThousandths), Is.EqualTo(new[] { 1000, 1050, 1500, 2000 }));
+            Assert.That(rules.VictoryReward(40, 40, 40, 10), Is.EqualTo(new BigInteger(40)));
+            Assert.That(rules.VictoryReward(40, 40, 40, 30), Is.EqualTo(new BigInteger(80)));
+            Assert.That(rules.VictoryReward(40, 40, 41, 30), Is.EqualTo(new BigInteger(90)));
+            Assert.That(rules.ScaleEnemyAttack(40, 30), Is.EqualTo(new BigInteger(120)));
+            Assert.That(rules.IsValidLeverage(31), Is.False);
+        }
+
+        // 보상 증가율을 적지 않은 자료와 생성자 기본값은 옛 규칙(보상도 배율 그대로)이다.
+        [Test]
+        public void OmittedRewardGrowthKeepsTheFullLeverageReward()
+        {
+            var full = new CombatRules(30, 10, 50, 1, 5, 2);
+            Assert.That(full.LeverageRewardPercent, Is.EqualTo(100));
+            Assert.That(full.VictoryReward(12, 4, 5, 11), Is.EqualTo(new BigInteger(19)));
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => new CombatRules(30, 10, 50, 1, 5, 2, 101));
+        }
+
+        [Test]
         public void LeverageRoundsUpAfterScalingAndOnlyStrictOverkillAddsReward()
         {
             var rules = CombatDataLoader.LoadDefault().Rules;
 
             Assert.That(rules.ScaleEnemyAttack(3, 11), Is.EqualTo(new BigInteger(4)));
-            Assert.That(rules.VictoryReward(12, 4, 4, 11), Is.EqualTo(new BigInteger(14)));
-            Assert.That(rules.VictoryReward(12, 4, 5, 11), Is.EqualTo(new BigInteger(19)));
+            Assert.That(rules.VictoryReward(12, 4, 4, 11), Is.EqualTo(new BigInteger(13)), "ceil(12 × 1.05)");
+            Assert.That(rules.VictoryReward(12, 4, 5, 11), Is.EqualTo(new BigInteger(18)), "ceil(17 × 1.05)");
         }
     }
 }

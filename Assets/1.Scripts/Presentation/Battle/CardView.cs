@@ -57,6 +57,7 @@ namespace Game.Presentation.Battle
             ICardTextSource textSource, BigInteger baseCardFaceBonus)
         {
             Definition = definition;
+            KeywordTips.Bind(gameObject,definition);
             Card = card;
 
             var box = gameObject.AddComponent<BoxCollider>();
@@ -138,7 +139,17 @@ namespace Game.Presentation.Battle
                 // 글꼴 하한에서도 넘치는 여러 줄 문구에만 TMP의 줄 간격 축소를 허용한다.
                 body.fontSizeMax = body.fontSizeMin;
                 body.lineSpacingAdjustment = -18f;
+                body.fontSizeMin = 0.74f;
                 body.ForceMeshUpdate(true);
+            }
+
+            if (card != null && (card.Preservation > 0 || card.Retentions > 0))
+            {
+                var mark = PrimitiveFactory.Text(transform, "Preservation", $"보존 {card.Preservation} · 유지 {card.Retentions}",
+                    1.3f, ArtPalette.Candle, new Vector3(0f, Height * 0.5f + 0.13f, -0.032f), true); // 그림의 주사위 번호와 겹치지 않게 카드 위 꼬리표로 단다
+                PanelModels.Create(transform, "PreservationPlate", new Vector2(Width * 0.92f, 0.24f),
+                    new Vector3(0f, Height * 0.5f + 0.13f, -0.012f), ArtPalette.Soot, 0.03f);
+                Fit(mark, Width * 0.82f);
             }
 
             dim = ModelMesh.Part(transform, "DisabledCard", MaterialLibrary.Unlit(
@@ -147,6 +158,13 @@ namespace Game.Presentation.Battle
             dim.transform.localPosition = Vector3.back * 0.045f;
             dim.SetActive(false);
             ApplyImmediate(Vector3.zero, 0f, 1f);
+        }
+
+        public void ShowPayableCost(int cost)
+        {
+            if (cost == Definition.Cost) return;
+            costText.text = BigNumberFormat.ToText(cost);
+            Fit(costText, 0.27f);
         }
 
         public void SetSupported(bool supported) => dim.SetActive(!supported);

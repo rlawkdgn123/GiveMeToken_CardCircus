@@ -19,7 +19,7 @@ namespace Game.Editor
         private const int CohortSeed = 20261214;
         private const int BattleSeed = 138149;
         private static readonly int[] BossStartingHealth = { 60, 100, 160 };
-        private static readonly int[] BossLeverage = { 20, 50 };
+        private static readonly int[] BossLeverage = { 20, 30 };
 
         [MenuItem("CardCircus/Run Boss and Event Benchmark")]
         public static void Run()

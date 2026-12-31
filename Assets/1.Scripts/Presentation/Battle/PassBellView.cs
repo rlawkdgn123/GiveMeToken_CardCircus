@@ -68,6 +68,7 @@ namespace Game.Presentation.Battle
 
         private void Update()
         {
+            if(SettingsOverlay.Blocked)return;
             var mouse = Mouse.current;
             if (mouse == null || cam == null) return;
             var ray = cam.ScreenPointToRay(mouse.position.ReadValue());

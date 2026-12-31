@@ -93,8 +93,8 @@ namespace Game.Presentation.Battle
         public static readonly Vector2 EnemySubmitSpot = new Vector2(-4.2f, OpponentDiceZone.Center.y);
 
         public static readonly Vector2 HealthMeterSpot = new Vector2(-4.85f, -0.78f + TableShiftZ);
-        public static readonly Vector2 DrawPileSpot = new Vector2(-4.85f, -3.17f + TableShiftZ);
-        public static readonly Vector2 DiscardPileSpot = new Vector2(4.85f, -3.17f + TableShiftZ);
+        public static readonly Vector2 DrawPileSpot = new Vector2(-4.85f, -2.98f + TableShiftZ);
+        public static readonly Vector2 DiscardPileSpot = new Vector2(4.85f, -2.98f + TableShiftZ);
         public static readonly Vector2 PassObjectSpot = new Vector2(6.03f, -0.8f + TableShiftZ);
         // 체력 왼쪽에 나란히 놓아 간판 위의 결제 미리보기와 증감 숫자를 비워 둔다.
         public static readonly Vector2 RerollStackSpot = new Vector2(-6.85f, HealthMeterSpot.y);

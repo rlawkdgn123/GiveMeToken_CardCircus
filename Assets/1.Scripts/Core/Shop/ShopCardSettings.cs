@@ -55,6 +55,22 @@ namespace Game.Core.Shop
         private readonly ShopCardProduct[] strongPool;
         private readonly int normalDrawWeight;
         private readonly int totalDrawWeight;
+        private readonly int[] cumulative;
+
+        public ShopCardSettings(int slots, int normal, int strong, IEnumerable<ShopCardProduct> products,
+            Func<CardDefinition, int> weight) : this(slots, normal, strong, products)
+        {
+            if (weight == null) throw new ArgumentNullException(nameof(weight));
+            cumulative = new int[Products.Count];
+            for (int i = 0; i < cumulative.Length; i++)
+            {
+                int value = weight(Products[i].Card);
+                if (value < 0) throw new ArgumentOutOfRangeException(nameof(weight));
+                cumulative[i] = checked((i == 0 ? 0 : cumulative[i - 1]) + value);
+            }
+            if (cumulative.Length == 0 || cumulative.Last() == 0)
+                throw new ArgumentException("A weighted pool must have a positive total.", nameof(weight));
+        }
 
         public int SlotCount { get; }
         public int NormalPrice { get; }
@@ -90,13 +106,16 @@ namespace Game.Core.Shop
             if (catalog.Select(product => product.Card.Id).Distinct(StringComparer.Ordinal).Count() != catalog.Length)
                 throw new ArgumentException("Card IDs must be unique in the catalog.", nameof(products));
 
-            // 화면에 보이는 가격과 실제 결제 가격이 같아야 한다: 카드 데이터의 price = 상점 등급 가격.
+            // 등급 기본가는 항상 허용한다. 일반 등급의 추가 가격만 두 기본가 사이로 제한한다.
             foreach (var product in catalog)
             {
-                int tierPrice = product.Tier == ShopCardTier.Normal ? normalPrice : strongPrice;
-                if (product.Card.Price != tierPrice)
+                var price = product.Card.Price;
+                bool valid = product.Tier == ShopCardTier.Normal
+                    ? price == normalPrice || (price > normalPrice && price < strongPrice)
+                    : price == strongPrice;
+                if (!valid)
                     throw new ArgumentException(
-                        $"Card '{product.Card.Id}' price {product.Card.Price?.ToString() ?? "none"} does not match the {product.Tier} shop price {tierPrice}.",
+                        $"Card '{product.Card.Id}' price {price?.ToString() ?? "none"} is invalid for {product.Tier}.",
                         nameof(products));
             }
 
@@ -147,6 +166,18 @@ namespace Game.Core.Shop
 
         internal ShopCardProduct Draw(Random random)
         {
+            if (cumulative != null)
+            {
+                int roll = random.Next(cumulative[cumulative.Length - 1]);
+                int left = 0, right = cumulative.Length - 1;
+                while (left < right)
+                {
+                    int mid = left + (right - left) / 2;
+                    if (roll < cumulative[mid]) right = mid;
+                    else left = mid + 1;
+                }
+                return Products[left];
+            }
             if (flatPool != null)
                 return flatPool.Count == 0 ? null : flatPool[random.Next(flatPool.Count)];
 
@@ -154,6 +185,5 @@ namespace Game.Core.Shop
             return tier[random.Next(tier.Length)];
         }
 
-        internal int Price(ShopCardTier tier) => tier == ShopCardTier.Normal ? NormalPrice : StrongPrice;
     }
 }

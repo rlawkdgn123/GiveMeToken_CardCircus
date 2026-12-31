@@ -24,6 +24,7 @@ namespace BalanceTuner.Search
         public int Evaluations { get; set; }
         public int CandidatesTotal { get; set; }
         public int CandidatesSkipped { get; set; }
+        public string EvaluatorName { get; set; }
         public long Battles { get; set; }
         public string LogFingerprint { get; set; }
         public int LogEvaluationLines { get; set; }
@@ -57,7 +58,7 @@ namespace BalanceTuner.Search
                 .Select(g => $"{Candidate.AxisName(g.Key)}={g.Count()}")));
 
             var records = new List<EvaluationRecord>();
-            var summary = new SearchSummary { CandidatesTotal = candidates.Count };
+            var summary = new SearchSummary { CandidatesTotal = candidates.Count, EvaluatorName = evaluator.Name };
             var baseResult = evaluator.Evaluate(baseline, baseline);
             summary.Evaluations = 1;
             summary.Battles += baseResult.Battles;
@@ -118,6 +119,35 @@ namespace BalanceTuner.Search
 
             if (ranked.Length == 0)
                 text.Append("| - | - | (탈락하지 않은 후보 없음) | | | | | |\n");
+            return text.ToString();
+        }
+    }
+
+    /// <summary>
+    /// 평가한 후보 전부(기준 평가 포함)를 한 줄씩 적는 탭 구분 표(output/search_detail.tsv). 탈락 사유까지 남긴다.
+    /// 로그·지문에는 들어가지 않으므로 search_log.txt의 내용과 지문은 이 표가 있어도 같다. 같은 입력·시드면 글자까지 같다.
+    /// </summary>
+    public static class DetailTable
+    {
+        public static string Format(SearchSummary summary, string evaluatorName, bool oldPool = false)
+        {
+            var text = new StringBuilder();
+            text.Append("# ").Append(Notice.Banner(oldPool)).Append('\n');
+            text.Append("# 평가기 ").Append(evaluatorName).Append(string.Create(CultureInfo.InvariantCulture,
+                $", 평가 {summary.Evaluations}회, 후보 {summary.CandidatesTotal}개 중 {summary.CandidatesSkipped}개 미평가. 사유는 ' ; '로 구분.\n"));
+            text.Append("평가번호\t후보\t축\t행\t변경(old → new)\t탈락\t점수\t사유수\t지문\t전투\t사유\n");
+            foreach (var record in summary.Records)
+            {
+                var result = record.Result;
+                string reasons = string.Join(" ; ", result.Reasons ?? Array.Empty<string>());
+                string id = record.Candidate == null ? "BASE" : record.Candidate.Id;
+                string axis = record.Candidate == null ? "-" : Candidate.AxisName(record.Candidate.Axis);
+                string row = record.Candidate == null ? "기준 입력" : record.Candidate.Row.Label;
+                string change = record.Candidate == null ? "-" : record.Candidate.Description;
+                text.Append(string.Create(CultureInfo.InvariantCulture,
+                    $"{record.Number}\t{id}\t{axis}\t{row}\t{change}\t{(result.Eliminated ? 1 : 0)}\t{result.Score:R}\t{(result.Reasons?.Count ?? 0)}\t{result.Fingerprint}\t{result.Battles}\t{reasons}\n"));
+            }
+
             return text.ToString();
         }
     }

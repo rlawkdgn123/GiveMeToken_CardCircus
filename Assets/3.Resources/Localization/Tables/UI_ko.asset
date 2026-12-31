@@ -1187,7 +1187,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1521442456854542
-    m_Localized: "\uC2B9\uB9AC \uBCF4\uC0C1 {0} \xB7 \uC624\uBC84\uD0AC\uC774\uBA74 {1}"
+    m_Localized: "\uC2B9\uB9AC \uBCF4\uC0C1 \xD7 {2} \u2192 {0} \xB7 \uC624\uBC84\uD0AC\uC774\uBA74 {1}"
     m_Metadata:
       m_Items: []
   - m_Id: 1604675223674895

@@ -75,13 +75,22 @@ namespace Game.Presentation.Battle
             if (hand.Count == battle.Hand.Count) MarkSupported(battle);
         }
 
-        // 손패에 남은 카드(낸 카드는 이미 손패에서 떼어져 있다)를 모두 버린 더미로 날린다.
+        // 손패에서 버리기로 결정된 복사본만 버린 더미로 날린다.
         // 화면 카드 모형과 코어 기록은 **카드 인스턴스(CardView.Card.InstanceId = 기록의 Card.InstanceId)**로 짝짓고, 날리는 순서는 기록 순서다.
         // 그 기록의 직후 장수(DrawCountAfter·DiscardCountAfter)는 짝이 된 모형이 닿을 때 그대로 쓴다. 기록에 없는 모형은 숫자 갱신 없이 날리기만 한다.
         private IEnumerator PlayHandDiscarded(IReadOnlyList<PileMove> group)
         {
             var views = new List<CardView>();
-            while (hand.Count > 0) views.Add(hand.Detach(0, transform)); // 월드 자세를 유지한 채 손패에서 뗀다
+            // 보존된 복사본은 제자리에 둔다. 같은 카드 종류도 복사본마다 상태가 다르다.
+            foreach (var move in group)
+            {
+                for (int i = 0; i < hand.Count; i++)
+                {
+                    if (hand.ViewAt(i).Card?.InstanceId != move.Card?.InstanceId) continue;
+                    views.Add(hand.Detach(i, transform));
+                    break;
+                }
+            }
 
             var flights = new List<Coroutine>();
             var launched = 0;
@@ -154,7 +163,7 @@ namespace Game.Presentation.Battle
             PileMove? record = null;
             foreach (var move in result.PileMoves)
             {
-                if (move.Kind == PileMoveKind.PlayedDiscarded) record = move;
+                if (move.Kind == PileMoveKind.PlayedDiscarded || move.Kind == PileMoveKind.PlayedReturned) record = move;
             }
 
             if (record == null)
@@ -163,7 +172,8 @@ namespace Game.Presentation.Battle
                 yield break;
             }
 
-            yield return FlyCard(played, discardPile.TopPoint, PileLying, 1f, PlayedDiscardSeconds, 0f, 0.4f,
+            var destination = record.Value.Kind == PileMoveKind.PlayedReturned ? drawPile.TopPoint : discardPile.TopPoint;
+            yield return FlyCard(played, destination, PileLying, 1f, PlayedDiscardSeconds, 0f, 0.4f,
                 () => ApplyCounts(record));
         }
 

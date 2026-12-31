@@ -21,8 +21,8 @@ namespace BalanceTuner.Eval.Default
         /// <summary>진입 순서 1·2·3번째 보스 전투의 시작 체력(BossEventBenchmarkMenu와 같다).</summary>
         public int[] BossStartingHealth { get; set; } = { 60, 100, 160 };
 
-        public int[] BossLeverageTenths { get; set; } = { 20, 50 };
-        public int[] EasyLeverageTenths { get; set; } = { 10, 50 };
+        public int[] BossLeverageTenths { get; set; } = { 20, 30 };
+        public int[] EasyLeverageTenths { get; set; } = { 10, 30 };
 
         public int MaxParallelism { get; set; } = Math.Max(1, Environment.ProcessorCount);
 

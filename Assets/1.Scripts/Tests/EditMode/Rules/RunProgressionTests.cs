@@ -254,6 +254,69 @@ namespace Game.Rules.Tests
             Assert.That(run.Phase, Is.EqualTo(RunPhase.NodeSelect));
         }
 
+        [TestCase("encore")]
+        [TestCase("rest")]
+        [TestCase("training")]
+        [TestCase("net")]
+        [TestCase("trapeze")]
+        public void BossOffersApplyChosenTrialInnovationOnceAndExcludeItNextTime(string id)
+        {
+            var pool = RunProgression.TrialInnovations();
+            var wanted = pool.Single(item => item.Id == id);
+            // 첫 보상에 원하는 후보가 반드시 나오도록 나머지 둘은 두 번째 보스부터 연다.
+            var others = pool.Where(item => item.Id != id).ToArray();
+            var available = new[] { others[0], wanted, others[1] }.Concat(others.Skip(2).Select(item =>
+                new InnovationDefinition(item.Id, item.Name, item.Description, item.Kind, item.Parameters, 2)));
+            var run = new RunProgression(CombatDataLoader.LoadDefault(), SimulationDataLoader.LoadDefault().Settings.Shop,
+                StrongDice(), 41, innovations: available);
+            for (int chapter = 1; chapter <= 2; chapter++)
+            {
+                run.SelectChapter(chapter);
+                run.ConfirmNodePreview();
+                while (!run.IsBossNext)
+                {
+                    FlipPending(run);
+                    if (run.SelectNode(run.AvailableNodes.First(node => node.IsFaceUp).Id) == NodeKind.Event)
+                    {
+                        run.CompleteUnconfiguredEvent();
+                        continue;
+                    }
+
+                    int stacks = run.RerollStacks;
+                    WinBattle(run, "10000");
+                    Assert.That(run.RerollStacks, Is.EqualTo(stacks + (chapter == 2 && id == "encore" ? 1 : 0)));
+                    run.CompleteBattle();
+                    if (run.IsElitePreviewPending) run.ConfirmNodePreview();
+                    var health = run.Health;
+                    run.LeaveShop();
+                    Assert.That(run.Health, Is.EqualTo(health + (chapter == 2 && id == "rest" ? 2 : 0)));
+                }
+                WinBattle(run, "10000");
+                run.CompleteBattle();
+                Assert.That(run.InnovationChoices.Select(item => item.Id).Distinct().Count(), Is.EqualTo(3));
+                Assert.Throws<InvalidOperationException>(() => run.ContinueBossReward());
+                if (chapter == 2)
+                {
+                    Assert.Throws<ArgumentException>(() => run.ChooseInnovation(id));
+                    Assert.That(run.OwnedInnovations.Single(), Is.SameAs(wanted));
+                    break;
+                }
+                var before = run.Dice.ToArray();
+                var bonus = run.BaseCardFaceBonus;
+                run.ChooseInnovation(id);
+                Assert.That(run.Phase, Is.EqualTo(RunPhase.ChapterSelect));
+                Assert.Throws<InvalidOperationException>(() => run.ChooseInnovation(id));
+                Assert.That(run.BaseCardFaceBonus, Is.EqualTo(bonus + (id == "training" ? 1 : 0)));
+                for (int i = 0; i < before.Length; i++)
+                {
+                    var expected = before[i].Faces.ToArray();
+                    if (id == "net") expected[0] += 2;
+                    if (id == "trapeze") expected[5]++;
+                    Assert.That(run.Dice[i].Faces, Is.EqualTo(expected.OrderBy(face => face)));
+                }
+            }
+        }
+
         // 플레이어가 뒷면 카드를 앞에서부터 골라 앞면 3장(T87)을 채운다.
         private static void FlipPending(RunProgression run)
         {

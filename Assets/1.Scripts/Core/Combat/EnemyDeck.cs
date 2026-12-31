@@ -388,23 +388,25 @@ namespace Game.Core.Combat
         /// <summary>패스: 남은 카운트와 상관없이 즉시 적 턴.</summary>
         public void Pass() => RemainingCount = 0;
 
+        internal void Delay(int amount) => RemainingCount += amount;
+
         /// <summary>
         /// 예고된 카드를 차례로 내 한 턴을 처리하고, 남은 카운트를 리필 패턴의 다음 값으로 채운 뒤 다음 턴 카드를 예고한다.
         /// </summary>
         /// <param name="playerBlock">적 턴 시작 때의 PlayerBlock(적 카드의 「상대 방어도」, 먼저 피해를 막는다).</param>
         /// <param name="damageFromHits">타격 합 S에서 최종 피해(ceil(S × 레버리지))를 만드는 함수. null이면 S 그대로.</param>
-        public EnemyTurnResult TakeTurn(BigInteger playerBlock = default, Func<BigInteger, BigInteger> damageFromHits = null)
+        public EnemyTurnResult TakeTurn(BigInteger playerBlock = default, Func<BigInteger, BigInteger> damageFromHits = null, BattleState battle = null)
         {
             if (playerBlock.Sign < 0)
                 throw new ArgumentOutOfRangeException(nameof(playerBlock));
 
             // 6-2: 적 방어도는 행동 시작 때 0이고, 적 카드의 「상대 방어도」는 아직 깎이지 않은 PlayerBlock이다.
-            var side = new EnemySide(definition.DiceFaces, random, playerBlock);
+            var side = new EnemySide(definition.DiceFaces, random, playerBlock) { Battle = battle };
             var plays = new List<EnemyCardPlay>(forecast.Count);
             foreach (int index in forecast)
             {
                 var card = definition.Cards[index];
-                plays.Add(new EnemyCardPlay(card, CardEvaluator.Resolve(card, side)));
+                if (!side.Defeated) plays.Add(new EnemyCardPlay(card, CardEvaluator.Resolve(card, side)));
                 discard.Add(index);
             }
 
@@ -533,6 +535,16 @@ namespace Game.Core.Combat
         public BigInteger OwnBlock { get; set; }
         public BigInteger OpponentBlock { get; }
 
+        internal BattleState Battle { get; set; }
+        internal bool Defeated => Battle != null && Battle.EnemyManpower <= 0;
+        internal bool Sealed(int index) => Battle != null && (Battle.Foe.Sealed & (1 << index)) != 0;
+        internal int Weak => Battle?.Foe.Weak ?? 0;
+
+        internal void FinishRoll(bool attack)
+        {
+            if (Battle != null) OwnBlock = Battle.FinishEnemyRoll(OwnBlock,attack);
+        }
+
         public EnemySide(IReadOnlyList<IReadOnlyList<int>> diceFaces, Random random, BigInteger playerBlock)
         {
             this.diceFaces = diceFaces;
@@ -543,7 +555,9 @@ namespace Game.Core.Combat
         public BigInteger Roll(int die)
         {
             var faces = diceFaces[die - 1];
-            return faces[random.Next(faces.Count)];
+            int rolled = faces[random.Next(faces.Count)];
+            if (Battle == null || (Battle.Foe.Luck == 0 && Battle.Foe.Unluck == 0)) return rolled;
+            return Battle.Foe.Fix(rolled, faces.Min(), faces.Max());
         }
 
         public IReadOnlyList<BigInteger> Faces(int die) =>

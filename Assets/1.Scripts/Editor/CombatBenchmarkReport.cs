@@ -100,26 +100,26 @@ namespace Game.Editor
 
         private static void AppendEasyResults(StringBuilder report, IReadOnlyList<CombatBenchmarkRow> rows)
         {
-            report.AppendLine("## 쉬움 전투와 레버리지 5.0");
+            report.AppendLine("## 쉬움 전투와 레버리지 3.0");
             report.AppendLine();
-            // 같은 진입 순서·등급에 팩 1~3 행이 셋이므로 팩을 키에 넣는다(N40-LIVE). 키에 없으면 한 그룹에 L 5.0 행이 여럿이라 Single이 던진다.
+            // 같은 진입 순서·등급에 팩 1~3 행이 셋이므로 팩을 키에 넣는다(N40-LIVE). 키에 없으면 한 그룹에 L 3.0 행이 여럿이라 Single이 던진다.
             var groups = rows.Where(row => row.Enemy.Tier == EnemyTier.Easy)
                 .GroupBy(row => (row.Enemy.Chapter, row.Enemy.Pack, row.Checkpoint, row.Archetype))
                 .OrderBy(group => group.Key.Chapter).ThenBy(group => group.Key.Pack).ThenBy(group => group.Key.Checkpoint).ThenBy(group => group.Key.Archetype)
                 .ToArray();
             int bestByNet = groups.Count(group =>
-                group.Single(row => row.LeverageTenths == 50).Result.MeanNetHealthDelta >=
+                group.Single(row => row.LeverageTenths == 30).Result.MeanNetHealthDelta >=
                 group.Max(row => row.Result.MeanNetHealthDelta));
             int sameWin = groups.Count(group =>
-                group.Single(row => row.LeverageTenths == 50).Result.Wins == group.Max(row => row.Result.Wins));
-            report.AppendLine($"레버리지 5.0이 평균 순이익 최대인 조합은 **{bestByNet}/{groups.Length}개**, 최고 승리 횟수와 같은 조합은 **{sameWin}/{groups.Length}개**였다.");
+                group.Single(row => row.LeverageTenths == 30).Result.Wins == group.Max(row => row.Result.Wins));
+            report.AppendLine($"레버리지 3.0이 평균 순이익 최대인 조합은 **{bestByNet}/{groups.Length}개**, 최고 승리 횟수와 같은 조합은 **{sameWin}/{groups.Length}개**였다.");
             report.AppendLine();
-            report.AppendLine("| 챕터 | 팩 | 상점 | 덱 | 1.0 승률 | 1.0 피해 | 1.0 순익 | 5.0 승률 | 5.0 피해 | 5.0 순익 | 순익 최대 L |");
+            report.AppendLine("| 챕터 | 팩 | 상점 | 덱 | 1.0 승률 | 1.0 피해 | 1.0 순익 | 3.0 승률 | 3.0 피해 | 3.0 순익 | 순익 최대 L |");
             report.AppendLine("| ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |");
             foreach (var group in groups)
             {
                 var low = group.Single(row => row.LeverageTenths == 10).Result;
-                var high = group.Single(row => row.LeverageTenths == 50).Result;
+                var high = group.Single(row => row.LeverageTenths == 30).Result;
                 var best = group.OrderByDescending(row => row.Result.MeanNetHealthDelta).ThenBy(row => row.LeverageTenths).First();
                 report.AppendLine(FormattableString.Invariant(
                     $"| {group.Key.Chapter} | {(group.Key.Pack > 0 ? group.Key.Pack.ToString() : "—")} | {group.Key.Checkpoint} | {Name(group.Key.Archetype)} | {WinRate(low):P1} | {low.MeanIncomingDamage:F2} | {low.MeanNetHealthDelta:F2} | {WinRate(high):P1} | {high.MeanIncomingDamage:F2} | {high.MeanNetHealthDelta:F2} | {best.LeverageTenths / 10m:F1} |"));

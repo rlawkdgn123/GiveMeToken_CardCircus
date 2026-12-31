@@ -78,6 +78,7 @@ namespace Game.Core.Combat
         {
             private readonly CardDefinition card;
             private readonly ICardSide side;
+            private BigInteger resultAdjustment;
             private readonly int k;
 
             private readonly BigInteger[] orig;
@@ -134,13 +135,14 @@ namespace Game.Core.Combat
 
             private void RunDie()
             {
+                if (side is EnemySide foe && (foe.Defeated || foe.Sealed(d))) return;
                 useIndex = 0;
                 while (true)
                 {
                     RunUse();
                     if (stopped)
                         return;
-                    if (pendingReuse[d] <= 0)
+                    if (pendingReuse[d] <= 0 || (side is EnemySide opponent && opponent.Defeated))
                         return;
 
                     pendingReuse[d]--;
@@ -162,6 +164,7 @@ namespace Game.Core.Combat
                 while (true)
                 {
                     orig[d] = original;
+                    resultAdjustment = BigInteger.Zero;
                     cur[d] = original;
                     lost[d] = BigInteger.Zero;
                     foreach (var reservation in pending[d])
@@ -170,6 +173,7 @@ namespace Game.Core.Combat
                     var signal = RunEffects(die, CardPhase.Before);
                     if (signal == Signal.Reroll)
                     {
+                        (side as EnemySide)?.FinishRoll(false);
                         var rerollRolls = new List<BigInteger>();
                         BigInteger next = RollDie(die, rerollRolls);
                         rerolls.Add(new CardReroll(original, next, rerollRolls));
@@ -188,9 +192,12 @@ namespace Game.Core.Combat
                 }
 
                 BigInteger eye = cur[d];
-                BigInteger amount = eye;
+                // 보존·예열은 눈을 바꾸지 않고 실제 피해·방어도 결과에만 더한다.
+                var cycle = side as ICardCycleSide;
+                BigInteger amount = eye + (cycle?.ResultBonus(d + 1) ?? BigInteger.Zero);
                 if (card.IsBasic)
                     amount += side.BasicBonus(die.Kind);
+                amount = NonNegative(amount + resultAdjustment - ((side as EnemySide)?.Weak ?? 0));
 
                 unblockedThisDie = BigInteger.Zero;
                 resultOutcomeUnknown = false;
@@ -216,7 +223,9 @@ namespace Game.Core.Combat
                         BigInteger.Zero, BigInteger.Zero, true));
                 }
 
+                cycle?.AfterResult(d + 1);
                 RunEffects(die, CardPhase.After);
+                (side as EnemySide)?.FinishRoll(die.Kind == CardDieKind.Attack);
             }
 
             private BigInteger RollDie(CardDie die, List<BigInteger> record)
@@ -225,6 +234,7 @@ namespace Game.Core.Combat
                 BigInteger chosen = default;
                 for (int index = 0; index < count; index++)
                 {
+                    if (index > 0) (side as EnemySide)?.FinishRoll(false);
                     BigInteger value = side.Roll(d + 1);
                     if (value.Sign < 0)
                         throw new InvalidOperationException("A die roll cannot be negative.");
@@ -305,6 +315,9 @@ namespace Game.Core.Combat
             {
                 switch (op.Kind)
                 {
+                    case CardOpKind.ResultAdd:
+                        resultAdjustment += Eval(op.Value);
+                        return Signal.None;
                     case CardOpKind.Add:
                     case CardOpKind.Sub:
                     case CardOpKind.Mul:
@@ -408,10 +421,13 @@ namespace Game.Core.Combat
 
             // ---- 값 ----
 
+            // 봉인된 주사위는 굴리지 않으므로 다른 주사위가 참조하면 눈 0으로 읽는다.
+            private bool IsSealed(int index) => (side as EnemySide)?.Sealed(index) == true;
+
             private int Index(CardDieRef die)
             {
                 int index = die.ResolveNumber(d + 1) - 1;
-                if (index < 0 || index >= k || !rolled[index])
+                if (index < 0 || index >= k || !(rolled[index] || IsSealed(index)))
                     throw new InvalidOperationException($"Card '{card.Id}' die {d + 1} refers to die {index + 1}, which is not rolled.");
                 return index;
             }
@@ -485,7 +501,7 @@ namespace Game.Core.Combat
             private int Listed(int dieNumber)
             {
                 int index = dieNumber - 1;
-                if (index < 0 || index >= k || !rolled[index])
+                if (index < 0 || index >= k || !(rolled[index] || IsSealed(index)))
                     throw new InvalidOperationException($"Card '{card.Id}' die {d + 1} lists die {dieNumber}, which is not rolled.");
                 return index;
             }

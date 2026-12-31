@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Numerics;
 using Game.Presentation.Art;
 using Game.Presentation.Common;
@@ -16,6 +17,19 @@ namespace Game.Project.Tests
             Assert.That(BigNumberFormat.Signed(new BigInteger(5)), Is.EqualTo("+5"));
             Assert.That(BigNumberFormat.Signed(new BigInteger(-3)), Is.EqualTo("-3"));
             Assert.That(BigNumberFormat.DigitCount(new BigInteger(-120)), Is.EqualTo(3));
+        }
+
+        [Test]
+        public void EnemyDiceWithTheSameFacesShareOneLine()
+        {
+            var low = new[] { 0, 0, 1, 2, 3, 3 };
+            var high = new[] { 22, 23, 24, 25, 25, 26 };
+            string[] Values(params int[][] dice) => Game.Presentation.Battle.DeckFacesText.Lines(dice)
+                .Select(line => string.Concat(line.Where(c => char.IsDigit(c) || c == '/' || c == '·'))).ToArray();
+
+            Assert.That(Values(high, high, high, high), Is.EqualTo(new[] { "1·2·3·422/23/24/25/25/26" }));
+            Assert.That(Values(low, high, low, high), Is.EqualTo(new[] { "1·30/0/1/2/3/3", "2·422/23/24/25/25/26" }));
+            Assert.That(Values(low, high, new[] { 1, 1, 1, 1, 1, 1 }, new[] { 2, 2, 2, 2, 2, 2 }), Has.Length.EqualTo(2), "four kinds still fit in two lines");
         }
 
         [Test]

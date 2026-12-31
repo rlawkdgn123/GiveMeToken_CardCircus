@@ -26,7 +26,7 @@ namespace Game.Presentation.Common
             {
                 apply(ease(elapsed / duration));
                 yield return null;
-                elapsed += Time.unscaledDeltaTime;
+                if (!SettingsOverlay.Blocked) elapsed += Time.unscaledDeltaTime;
             }
 
             apply(ease(1f));

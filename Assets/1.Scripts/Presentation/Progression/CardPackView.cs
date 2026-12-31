@@ -99,7 +99,7 @@ namespace Game.Presentation.Progression
         {
             bool raised = value && state == PackState.Available;
             glow.SetActive(raised);
-            body.localPosition = raised ? Vector3.up * 0.1f : Vector3.zero;
+            body.localPosition = raised ? Vector3.back * 0.08f : Vector3.zero;
             hitBox.center = body.localPosition;
         }
 
@@ -113,7 +113,7 @@ namespace Game.Presentation.Progression
             });
         }
 
-        public IEnumerator OpenLid(float duration = 0.25f) => MoveLid(115f, duration);
+        public IEnumerator OpenLid(float duration = 0.25f) => MoveLid(-105f, duration);
         public IEnumerator CloseLid(float duration = 0.25f) => MoveLid(0f, duration);
     }
 }

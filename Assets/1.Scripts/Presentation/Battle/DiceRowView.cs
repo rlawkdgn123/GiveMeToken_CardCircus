@@ -118,9 +118,9 @@ namespace Game.Presentation.Battle
             stackText.transform.localPosition = start;
         }
 
-        public void ShowUnknown()
+        public void ShowReady()
         {
-            foreach (var die in dice) die.ShowUnknown();
+            for (int i = 0; i < dice.Count; i++) dice[i].ShowReady(faces[i], i);
         }
 
         public void ShowValue(int index, BigInteger value) => dice[index].ShowValue(value, faces[index]);

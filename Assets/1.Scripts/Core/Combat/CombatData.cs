@@ -11,6 +11,7 @@ namespace Game.Core.Combat
     public sealed class CombatData
     {
         private readonly Dictionary<string, CardDefinition> cardsById;
+        private readonly Dictionary<string, CardDefinition> enemyOnly;
 
         public CombatRules Rules { get; }
         public EnemyCatalog Enemies { get; }
@@ -32,7 +33,7 @@ namespace Game.Core.Combat
         }
 
         public CombatData(CombatRules rules, EnemyCatalog enemies, IEnumerable<CardDefinition> cards, BattleSetup battleSetup,
-            BossRewardSettings bossRewards)
+            BossRewardSettings bossRewards, IEnumerable<CardDefinition> enemyOnlyCards = null)
         {
             Rules = rules ?? throw new ArgumentNullException(nameof(rules));
             Enemies = enemies ?? throw new ArgumentNullException(nameof(enemies));
@@ -44,6 +45,9 @@ namespace Game.Core.Combat
 
             Cards = Array.AsReadOnly(list);
             cardsById = list.ToDictionary(card => card.Id, StringComparer.Ordinal);
+            enemyOnly = enemyOnlyCards?.ToDictionary(card => card.Id, StringComparer.Ordinal);
+            if (enemyOnly != null && enemyOnly.Keys.Any(cardsById.ContainsKey))
+                throw new ArgumentException("Enemy-only IDs must not be in the player catalog.", nameof(enemyOnlyCards));
             BattleSetup = battleSetup;
             BossRewards = bossRewards;
             if (battleSetup != null)
@@ -59,6 +63,9 @@ namespace Game.Core.Combat
         /// <summary>id로 카드를 찾는다. 없으면 null.</summary>
         public CardDefinition FindCard(string id) =>
             id != null && cardsById.TryGetValue(id, out var card) ? card : null;
+
+        public CardDefinition FindEnemyCard(string id) =>
+            id != null && enemyOnly != null && enemyOnly.TryGetValue(id, out var card) ? card : FindCard(id);
 
         /// <summary>id로 카드를 찾는다. 없으면 예외.</summary>
         public CardDefinition GetCard(string id) =>
